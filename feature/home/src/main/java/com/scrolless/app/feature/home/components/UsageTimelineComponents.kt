@@ -78,11 +78,13 @@ import com.scrolless.app.designsystem.theme.facebookColor
 import com.scrolless.app.designsystem.theme.facebookLiteColor
 import com.scrolless.app.designsystem.theme.instagramReelsColor
 import com.scrolless.app.designsystem.theme.snapchatColor
+import com.scrolless.app.designsystem.theme.snapchatLightThemeColor
 import com.scrolless.app.designsystem.theme.tiktokColor
 import com.scrolless.app.designsystem.theme.tiktokLightThemeColor
 import com.scrolless.app.designsystem.theme.tiktokLiteColor
 import com.scrolless.app.designsystem.theme.tiktokLiteLightThemeColor
 import com.scrolless.app.designsystem.theme.youtubeShortsColor
+import com.scrolless.app.designsystem.theme.youtubeShortsLightThemeColor
 import com.scrolless.app.feature.home.AppUsageTotal
 import com.scrolless.app.feature.home.R
 import com.scrolless.app.feature.home.UsageAnalyticsDayUiState
@@ -502,13 +504,16 @@ fun BlockableApp.displayName(context: Context): String = context.getString(
 @Composable
 fun BlockableApp.analyticsDisplayName(): String = displayName(LocalContext.current)
 
-/** The cyan used for TikTok is too bright to read on light surfaces, so light themes get a deeper teal. */
+/**
+ * Snapchat's yellow, Shorts' amber and TikTok's cyan are too bright to read on light surfaces, so light
+ * themes get deeper shades of them.
+ */
 fun BlockableApp.analyticsColor(lightTheme: Boolean = false): Color = when (this) {
     BlockableApp.FACEBOOK -> facebookColor
     BlockableApp.FACEBOOK_LITE -> facebookLiteColor
     BlockableApp.REELS -> instagramReelsColor
-    BlockableApp.SNAPCHAT -> snapchatColor
-    BlockableApp.SHORTS -> youtubeShortsColor
+    BlockableApp.SNAPCHAT -> if (lightTheme) snapchatLightThemeColor else snapchatColor
+    BlockableApp.SHORTS -> if (lightTheme) youtubeShortsLightThemeColor else youtubeShortsColor
     BlockableApp.TIKTOK -> if (lightTheme) tiktokLightThemeColor else tiktokColor
     BlockableApp.TIKTOK_LITE -> if (lightTheme) tiktokLiteLightThemeColor else tiktokLiteColor
 }

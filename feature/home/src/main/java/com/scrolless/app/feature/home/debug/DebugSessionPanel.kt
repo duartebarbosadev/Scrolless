@@ -85,6 +85,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scrolless.app.core.accessibility.AccessibilityServiceConnection
 import com.scrolless.app.core.model.BlockableApp
 import com.scrolless.app.core.model.SessionSegment
+import com.scrolless.app.designsystem.theme.LocalIsLightTheme
 import com.scrolless.app.designsystem.theme.ScrollessTheme
 import com.scrolless.app.designsystem.util.formatMinutes
 import com.scrolless.app.feature.home.BackgroundRestrictionOem
@@ -386,7 +387,7 @@ private fun DebugDayTimelinePanel(
                     DurationOptionChip(
                         label = app.analyticsDisplayName(),
                         selected = app == selectedApp,
-                        selectedColor = app.analyticsColor(),
+                        selectedColor = app.analyticsColor(LocalIsLightTheme.current),
                         useSoftSelection = true,
                         onClick = { selectedApp = app },
                     )
@@ -776,7 +777,7 @@ private fun TimelineSessionBlock(segment: SessionSegment, index: Int, dayStart: 
     val leftOffset = TIMELINE_TRACK_WIDTH * (startMinutes / DAY_TOTAL_MINUTES.toFloat())
     val rawWidth = TIMELINE_TRACK_WIDTH * ((endMinutes - startMinutes) / DAY_TOTAL_MINUTES.toFloat())
     val blockWidth = rawWidth.coerceAtLeast(MIN_TIMELINE_SEGMENT_WIDTH)
-    val appColor = segment.app.analyticsColor()
+    val appColor = segment.app.analyticsColor(LocalIsLightTheme.current)
     val backgroundColor = appColor.copy(alpha = 0.22f + ((index % 2) * 0.08f))
 
     Box(

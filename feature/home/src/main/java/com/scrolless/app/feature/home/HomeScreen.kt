@@ -23,7 +23,6 @@ import android.os.SystemClock
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
@@ -36,7 +35,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -993,7 +991,6 @@ fun HelpButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun SettingsButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
     val hapticHelper = rememberHapticHelper()
@@ -1052,7 +1049,6 @@ private fun HomeBackground(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 fun Modifier.dateSwipeGesture(
     pagerState: PagerState,
     todayPage: Int,

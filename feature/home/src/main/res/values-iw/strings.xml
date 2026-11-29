@@ -94,6 +94,7 @@
     <plurals name="usage_analytics_session_count">
         <item quantity="one">%1$d סשן</item>
         <item quantity="two">%1$d סשנים</item>
+        <item quantity="many">%1$d סשנים</item>
         <item quantity="other">%1$d סשנים</item>
     </plurals>
     <string name="usage_analytics_time_range">%1$s-%2$s</string>
