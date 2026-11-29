@@ -38,12 +38,12 @@ pluginManagement {
 }
 plugins {
     // Keep in sync with androidGradlePlugin in gradle/libs.versions.toml
-    id("com.android.settings") version "9.3.3"
+    id("com.android.settings") version "9.5.3"
 }
 // SDK levels shared by every Android module
 android {
     compileSdk {
-        version = release(37) { minorApiLevel = 1 }
+        version = release(37) { minorApiLevel = 2 }
     }
     minSdk {
         version = release(24)
