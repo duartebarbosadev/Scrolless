@@ -76,8 +76,17 @@ jobs:
           name: lint-reports
           path: 'app/build/reports/lint-results-*.html'
 
-      - name: Upload lint reports (SARIF)
-        if: ${{ !cancelled() && hashFiles('**/*.sarif') != '' }}
+      # Code scanning takes one run per category, so each flavour's report goes up on its own
+      - name: Upload lint report (SARIF, oss)
+        if: ${{ !cancelled() && hashFiles('app/build/reports/lint-results-ossDebug.sarif') != '' }}
         uses: github/codeql-action/upload-sarif@v4
         with:
-          sarif_file: './'
+          sarif_file: app/build/reports/lint-results-ossDebug.sarif
+          category: lint-oss
+
+      - name: Upload lint report (SARIF, play)
+        if: ${{ !cancelled() && hashFiles('app/build/reports/lint-results-playDebug.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: app/build/reports/lint-results-playDebug.sarif
+          category: lint-play

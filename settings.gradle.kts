@@ -36,6 +36,23 @@ pluginManagement {
         mavenCentral()
     }
 }
+plugins {
+    // Keep in sync with androidGradlePlugin in gradle/libs.versions.toml
+    id("com.android.settings") version "9.5.3"
+}
+// SDK levels shared by every Android module
+android {
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+    minSdk {
+        version = release(24)
+    }
+    targetSdk {
+        version = release(37)
+    }
+}
+@Suppress("UnstableApiUsage")
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {

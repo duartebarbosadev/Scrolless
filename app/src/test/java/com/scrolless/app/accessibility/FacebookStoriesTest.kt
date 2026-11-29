@@ -29,7 +29,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE, sdk = [28, 35])
+@Config(manifest = Config.NONE, sdk = [28, 35, 37])
 class FacebookStoriesTest {
     private var includeStories = false
     private val service = Robolectric.buildService(TestAccessibilityService::class.java).create().get()

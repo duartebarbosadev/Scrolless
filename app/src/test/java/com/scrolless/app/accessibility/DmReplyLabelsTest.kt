@@ -33,7 +33,7 @@ import org.robolectric.annotation.Config
 import org.w3c.dom.Element
 
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE, sdk = [28, 35])
+@Config(manifest = Config.NONE, sdk = [28, 35, 37])
 class DmReplyLabelsTest {
     private val labels = requireNotNull(BlockableApp.TIKTOK.getDmExemptionRule()?.replyLabelsBelowPlayer)
 

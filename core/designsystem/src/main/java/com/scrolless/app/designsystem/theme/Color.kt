@@ -244,9 +244,13 @@ val facebookLiteColor = Color(0xFF4FC3F7) // Light blue
 val instagramReelsColor = Color(0xFFE1306C) // Pink/magenta
 val instagramLiteColor = Color(0xFFF48FB1) // Light pink
 val snapchatColor = Color(0xFFFFFC00) // Snapchat yellow
+val snapchatLightThemeColor = Color(0xFFB08F00) // Deep gold, readable on light surfaces
 val tiktokColor = Color(0xFF00F2EA) // Cyan/aqua
 val tiktokLiteColor = Color(0xFF7BF5F0) // Light cyan
+val tiktokLightThemeColor = Color(0xFF00A8A2) // Deeper teal, readable on light surfaces
+val tiktokLiteLightThemeColor = Color(0xFF4CC9C4) // Soft teal, readable on light surfaces
 val youtubeShortsColor = Color(0xFFFFB300) // Amber
+val youtubeShortsLightThemeColor = Color(0xFFD97B00) // Deep amber, readable on light surfaces
 
 val timerOverlayBackgroundColor = Color(0xB3000000) // ~70% alpha black
 

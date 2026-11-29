@@ -35,8 +35,6 @@ plugins {
     alias(libs.plugins.version.catalog.update)
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
-    alias(libs.plugins.kotlin.android) apply false
-    alias(libs.plugins.kotlin.parcelize) apply false
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.ksp) apply false
@@ -52,7 +50,6 @@ subprojects {
         kotlin {
             target("**/*.kt")
             targetExclude(
-                "${layout.buildDirectory}/**/*.kt",
                 "**/ui/ScrollessAppState.kt",
                 "**/ui/tooling/DevicePreviews.kt",
                 "**/GradientScrim.kt",
@@ -70,10 +67,7 @@ subprojects {
 
         kotlinGradle {
             target("*.gradle.kts")
-            targetExclude(
-                "${layout.buildDirectory}/**/*.kt",
-                "build.gradle.kts"
-            )
+            targetExclude("build.gradle.kts")
             ktlint()
             // Look for the first line that doesn't have a block comment (assumed to be the license)
             licenseHeaderFile(rootProject.file("spotless/copyright.kt"), "(^(?![\\/ ]\\*).*$)")
@@ -82,8 +76,7 @@ subprojects {
         format("xml") {
             target("**/*.xml")
             targetExclude(
-                "${layout.buildDirectory}/**/*.xml",
-                "**/build-reports/**/*.xml",
+                "**/build-reports/**",
                 "src/main/res/drawable/ic_launcher_background.xml"
             )
             licenseHeaderFile(rootProject.file("spotless/copyright.xml"), "(<[^!?])")
