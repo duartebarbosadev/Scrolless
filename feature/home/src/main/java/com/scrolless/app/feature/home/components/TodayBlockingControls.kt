@@ -559,17 +559,16 @@ fun PauseButton(
                 checkedContainerColor = MaterialTheme.colorScheme.errorContainer,
                 checkedContentColor = MaterialTheme.colorScheme.onErrorContainer,
             ),
+            // The button's own icon slot spaces the icon from the label
+            icon = {
+                Icon(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+            },
         ) {
-            Icon(
-                painter = painterResource(id = iconRes),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = buttonLabel,
-                style = MaterialTheme.typography.labelLarge,
-            )
+            Text(text = buttonLabel)
         }
 
         AnimatedContent(

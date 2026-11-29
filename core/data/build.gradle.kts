@@ -29,7 +29,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
 */
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.library)
@@ -62,12 +61,6 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget = JvmTarget.JVM_17
-    }
-}
-
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
@@ -93,8 +86,7 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-    androidTestImplementation(libs.mockk.android)
-    testImplementation(libs.mockk.android)
+    testImplementation(libs.mockk.jvm)
 
     coreLibraryDesugaring(libs.core.jdk.desugaring)
 

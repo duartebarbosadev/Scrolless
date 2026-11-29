@@ -26,7 +26,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.scrolless.app.accessibility.ScrollessBlockAccessibilityService
 import com.scrolless.app.debug.DebugOverlayConfig
@@ -56,6 +58,12 @@ class MainActivity : ComponentActivity() {
                         NavDisplay(
                             appState.backStack,
                             onBack = { appState.navigateBack() },
+                            // Each screen keeps its own saved state and ViewModels, which are cleared once it leaves the
+                            // back stack instead of living as long as the activity
+                            entryDecorators = listOf(
+                                rememberSaveableStateHolderNavEntryDecorator(),
+                                rememberViewModelStoreNavEntryDecorator(),
+                            ),
                             entryProvider = entryProvider {
                                 entry<ScrollessRoute.Home> {
                                     HomeScreen(

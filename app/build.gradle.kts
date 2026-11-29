@@ -29,7 +29,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
@@ -143,12 +142,6 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget = JvmTarget.JVM_17
-    }
-}
-
 dependencies {
     implementation(libs.androidx.compose.animation.core)
     val composeBom = platform(libs.androidx.compose.bom)
@@ -156,14 +149,11 @@ dependencies {
     androidTestImplementation(composeBom)
     implementation(libs.androidx.compose.animation)
 
-    implementation(libs.kotlin.stdlib)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.kotlinx.collections.immutable)
     implementation(libs.kotlinx.serialization.core)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
-    implementation(libs.androidx.palette)
 
     // Dependency injection
     implementation(libs.hilt.android)
