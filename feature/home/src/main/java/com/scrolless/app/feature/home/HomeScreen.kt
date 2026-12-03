@@ -495,9 +495,14 @@ fun HomeScreen(
             // a reboot) doesn't pull the app to the front; "Open" sets it again.
             viewModel.setWaitingForAccessibility(false)
         }
+        if (status == AccessibilityServiceStatus.Disabled) viewModel.onServiceDisabled()
         when (status) {
             AccessibilityServiceStatus.EnabledNotRunning -> when (setupSheet) {
-                null -> {
+                // Recreating the activity (theme change, rotation) runs this again, so respect a
+                // dismissal the user already made for this stop.
+                null -> if (viewModel.isServiceStoppedSheetDismissed) {
+                    Timber.d("Accessibility service still not running - recovery sheet was dismissed")
+                } else {
                     Timber.w("Accessibility service enabled but not running - showing recovery sheet")
                     setupSheet = SetupSheet.ServiceStopped
                 }
@@ -545,6 +550,7 @@ fun HomeScreen(
             onDismiss = {
                 setupSheet = null
                 viewModel.setWaitingForAccessibility(false)
+                viewModel.onServiceStoppedSheetDismissed()
             },
         )
 
