@@ -23,18 +23,18 @@ import android.os.SystemClock
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -92,10 +92,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -203,7 +203,7 @@ fun HomeScreen(
 
     var showTimeLimitDialog by remember { mutableStateOf(false) }
     var showHelpDialog by remember { mutableStateOf(false) }
-    var setupSheet by rememberSaveable(stateSaver = SetupSheetSaver) { mutableStateOf<SetupSheet?>(null) }
+    var setupSheet by rememberSaveable(stateSaver = SetupSheetSaver) { mutableStateOf(null) }
     var debugBypassAccessibilityCheck by remember { mutableStateOf(false) }
     var showIntervalTimerDialog by remember { mutableStateOf(false) }
     var pendingIntervalBreak by remember { mutableLongStateOf(DEFAULT_INTERVAL_BREAK_MILLIS) }
@@ -501,9 +501,14 @@ fun HomeScreen(
             // a reboot) doesn't pull the app to the front; "Open" sets it again.
             viewModel.setWaitingForAccessibility(false)
         }
+        if (status == AccessibilityServiceStatus.Disabled) viewModel.onServiceDisabled()
         when (status) {
             AccessibilityServiceStatus.EnabledNotRunning -> when (setupSheet) {
-                null -> {
+                // Recreating the activity (theme change, rotation) runs this again, so respect a
+                // dismissal the user already made for this stop.
+                null -> if (viewModel.isServiceStoppedSheetDismissed) {
+                    Timber.d("Accessibility service still not running - recovery sheet was dismissed")
+                } else {
                     Timber.w("Accessibility service enabled but not running - showing recovery sheet")
                     setupSheet = SetupSheet.ServiceStopped
                 }
@@ -551,6 +556,7 @@ fun HomeScreen(
             onDismiss = {
                 setupSheet = null
                 viewModel.setWaitingForAccessibility(false)
+                viewModel.onServiceStoppedSheetDismissed()
             },
         )
 
@@ -689,12 +695,12 @@ private fun HomeContent(
                     visible = analytics.selectedDate == analytics.today,
                     enter = expandVertically(
                         expandFrom = Alignment.Top,
-                        animationSpec = tween(220),
-                    ) + fadeIn(animationSpec = tween(140)),
+                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                    ) + fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
                     exit = shrinkVertically(
                         shrinkTowards = Alignment.Top,
-                        animationSpec = tween(180),
-                    ) + fadeOut(animationSpec = tween(100)),
+                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                    ) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
                 ) {
                     TodayBlockingControls(
                         uiState = uiState,
@@ -860,7 +866,7 @@ private fun DateNavigator(
 
     Surface(
         modifier = modifier.height(40.dp),
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.largeIncreased,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.52f),
         contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)),
@@ -870,7 +876,12 @@ private fun DateNavigator(
             modifier = Modifier.padding(horizontal = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (canGoBack) {
+            // An arrow with nowhere to go slides away instead of sitting there dimmed
+            AnimatedVisibility(
+                visible = canGoBack,
+                enter = fadeIn() + expandHorizontally(),
+                exit = fadeOut() + shrinkHorizontally(),
+            ) {
                 DateNavButton(
                     onClick = onPrevious,
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
@@ -900,7 +911,11 @@ private fun DateNavigator(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (canGoForward) {
+            AnimatedVisibility(
+                visible = canGoForward,
+                enter = fadeIn() + expandHorizontally(),
+                exit = fadeOut() + shrinkHorizontally(),
+            ) {
                 DateNavButton(
                     onClick = onNext,
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -932,7 +947,7 @@ private fun DateNavButton(onClick: () -> Unit, imageVector: ImageVector, content
 
 @Composable
 private fun LocalDate.formatHeaderDate(): String {
-    val locale = Locale.current.platformLocale
+    val locale = LocalLocale.current.platformLocale
     // Let the locale decide the order and punctuation, e.g. "Wed, Oct 7", "Wed 7 Oct", "10月7日(水)".
     val formatter = remember(locale) {
         DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEMMMd"), locale)
@@ -991,7 +1006,6 @@ fun HelpButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun SettingsButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
     val hapticHelper = rememberHapticHelper()
@@ -1050,7 +1064,6 @@ private fun HomeBackground(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 fun Modifier.dateSwipeGesture(
     pagerState: PagerState,
     todayPage: Int,

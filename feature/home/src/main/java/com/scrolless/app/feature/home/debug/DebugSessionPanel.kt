@@ -85,6 +85,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scrolless.app.core.accessibility.AccessibilityServiceConnection
 import com.scrolless.app.core.model.BlockableApp
 import com.scrolless.app.core.model.SessionSegment
+import com.scrolless.app.designsystem.theme.LocalIsLightTheme
 import com.scrolless.app.designsystem.theme.ScrollessTheme
 import com.scrolless.app.designsystem.util.formatMinutes
 import com.scrolless.app.feature.home.BackgroundRestrictionOem
@@ -211,11 +212,11 @@ internal fun FloatingDebugUsagePanel(
 
             Surface(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(MaterialTheme.shapes.largeIncreased)
                     .clickable(onClick = onToggleExpanded),
                 color = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                shape = RoundedCornerShape(20.dp),
+                shape = MaterialTheme.shapes.largeIncreased,
                 tonalElevation = 6.dp,
             ) {
                 Row(
@@ -313,7 +314,7 @@ private fun DebugDayTimelinePanel(
 
     Card(
         modifier = modifier.heightIn(max = 460.dp),
-        shape = RoundedCornerShape(24.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
         ),
@@ -386,7 +387,7 @@ private fun DebugDayTimelinePanel(
                     DurationOptionChip(
                         label = app.analyticsDisplayName(),
                         selected = app == selectedApp,
-                        selectedColor = app.analyticsColor(),
+                        selectedColor = app.analyticsColor(LocalIsLightTheme.current),
                         useSoftSelection = true,
                         onClick = { selectedApp = app },
                     )
@@ -687,8 +688,8 @@ private fun DayTimeline(
         modifier = modifier
             .height(TIMELINE_VIEWPORT_HEIGHT)
             .onSizeChanged { viewportWidthPx = it.width }
-            .clip(RoundedCornerShape(16.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+            .clip(MaterialTheme.shapes.large)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f), MaterialTheme.shapes.large)
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f))
             .padding(8.dp)
             .horizontalScroll(scrollState),
@@ -715,7 +716,7 @@ private fun DayTimeline(
             modifier = Modifier
                 .width(TIMELINE_TRACK_WIDTH)
                 .height(TIMELINE_TRACK_HEIGHT)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(MaterialTheme.shapes.medium)
                 .background(MaterialTheme.colorScheme.surface),
         ) {
             Row(modifier = Modifier.fillMaxSize()) {
@@ -776,7 +777,7 @@ private fun TimelineSessionBlock(segment: SessionSegment, index: Int, dayStart: 
     val leftOffset = TIMELINE_TRACK_WIDTH * (startMinutes / DAY_TOTAL_MINUTES.toFloat())
     val rawWidth = TIMELINE_TRACK_WIDTH * ((endMinutes - startMinutes) / DAY_TOTAL_MINUTES.toFloat())
     val blockWidth = rawWidth.coerceAtLeast(MIN_TIMELINE_SEGMENT_WIDTH)
-    val appColor = segment.app.analyticsColor()
+    val appColor = segment.app.analyticsColor(LocalIsLightTheme.current)
     val backgroundColor = appColor.copy(alpha = 0.22f + ((index % 2) * 0.08f))
 
     Box(

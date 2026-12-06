@@ -47,3 +47,7 @@ fastlane/report.xml
 app/release/
 gradle/gradle-daemon-jvm.properties
 .worktrees/
+
+# Claude Code
+.claude/worktrees/
+.claude/settings.local.json

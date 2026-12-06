@@ -19,6 +19,7 @@ package com.scrolless.app.feature.home
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.scrolless.app.core.accessibility.AccessibilityServiceConnection
 import com.scrolless.app.core.model.BlockOption
 import com.scrolless.app.core.model.BlockedHours
 import com.scrolless.app.core.model.BlockingConfig
@@ -358,6 +359,34 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             userSettingsStore.setWaitingForAccessibility(waiting)
         }
+    }
+
+    /**
+     * Whether the user closed the stopped service sheet while the service was still down. It lives
+     * here, not in saved state, so a theme change or rotation doesn't bring the sheet back, while a
+     * new process or a fresh visit to the screen checks the service again.
+     */
+    var isServiceStoppedSheetDismissed = false
+        private set
+
+    init {
+        // A connection ends the stop the user dismissed, so the next stop shows the sheet again.
+        // Watched here, not on screen, so a reconnect while the app is in the background counts too.
+        viewModelScope.launch {
+            AccessibilityServiceConnection.isConnectedFlow.collect { connected ->
+                if (connected) isServiceStoppedSheetDismissed = false
+            }
+        }
+    }
+
+    fun onServiceStoppedSheetDismissed() {
+        Timber.d("Service stopped sheet dismissed")
+        isServiceStoppedSheetDismissed = true
+    }
+
+    /** The service was turned off, so a later stop is new and worth showing again. */
+    fun onServiceDisabled() {
+        isServiceStoppedSheetDismissed = false
     }
 
     fun onBackgroundSetupShown() {

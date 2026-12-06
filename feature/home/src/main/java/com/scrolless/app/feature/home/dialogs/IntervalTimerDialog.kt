@@ -36,6 +36,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -97,13 +98,23 @@ fun IntervalTimerDialog(
     }
     var blockedHoursMask by rememberSaveable { mutableIntStateOf(initialBlockedHours.mask) }
     val blockedHours = BlockedHours(blockedHoursMask)
+    val breakSliderState = rememberSliderState(
+        value = breakMinutes.toFloat(),
+        steps = ((MAX_BREAK_MINUTES - MIN_BREAK_MINUTES) / BREAK_STEP_MINUTES) - 1,
+        trackRange = MIN_BREAK_MINUTES.toFloat()..MAX_BREAK_MINUTES.toFloat(),
+    )
+    val allowanceSliderState = rememberSliderState(
+        value = allowanceMinutes.toFloat(),
+        steps = (MAX_ALLOWANCE_MINUTES - MIN_ALLOWANCE_MINUTES) - 1,
+        trackRange = MIN_ALLOWANCE_MINUTES.toFloat()..MAX_ALLOWANCE_MINUTES.toFloat(),
+    )
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Card(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp),
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface,
             ),
@@ -137,7 +148,7 @@ fun IntervalTimerDialog(
                     formattedValue = breakMinutes.formatMinutes(),
                 ) {
                     Slider(
-                        value = breakMinutes.toFloat(),
+                        state = breakSliderState,
                         onValueChange = { rawValue ->
                             val newValue = snapToStepValue(
                                 value = rawValue,
@@ -149,12 +160,11 @@ fun IntervalTimerDialog(
                                 hapticHelper.playTick()
                             }
                             breakMinutes = newValue
+                            breakSliderState.value = newValue.toFloat()
                         },
                         onValueChangeFinished = {
                             hapticHelper.playConfirm()
                         },
-                        valueRange = MIN_BREAK_MINUTES.toFloat()..MAX_BREAK_MINUTES.toFloat(),
-                        steps = ((MAX_BREAK_MINUTES - MIN_BREAK_MINUTES) / BREAK_STEP_MINUTES) - 1,
                     )
                 }
 
@@ -166,7 +176,7 @@ fun IntervalTimerDialog(
                     formattedValue = allowanceMinutes.formatMinutes(),
                 ) {
                     Slider(
-                        value = allowanceMinutes.toFloat(),
+                        state = allowanceSliderState,
                         onValueChange = { rawValue ->
                             val newValue = snapToStepValue(
                                 value = rawValue,
@@ -178,12 +188,11 @@ fun IntervalTimerDialog(
                                 hapticHelper.playTick()
                             }
                             allowanceMinutes = newValue
+                            allowanceSliderState.value = newValue.toFloat()
                         },
                         onValueChangeFinished = {
                             hapticHelper.playConfirm()
                         },
-                        valueRange = MIN_ALLOWANCE_MINUTES.toFloat()..MAX_ALLOWANCE_MINUTES.toFloat(),
-                        steps = (MAX_ALLOWANCE_MINUTES - MIN_ALLOWANCE_MINUTES) - 1,
                     )
                 }
 
