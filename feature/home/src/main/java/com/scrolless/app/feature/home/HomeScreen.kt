@@ -75,7 +75,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -109,7 +108,6 @@ import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.scrolless.app.core.accessibility.AccessibilityServiceConnection
 import com.scrolless.app.core.model.BlockOption
 import com.scrolless.app.core.model.BlockableApp
-import com.scrolless.app.core.model.BlockedHours
 import com.scrolless.app.core.model.BlockingSettings
 import com.scrolless.app.core.model.IntervalUsage
 import com.scrolless.app.core.model.SessionSegment
@@ -127,12 +125,14 @@ import com.scrolless.app.feature.home.components.ProgressCard
 import com.scrolless.app.feature.home.components.TodayBlockingControls
 import com.scrolless.app.feature.home.components.WeekdayAverageSection
 import com.scrolless.app.feature.home.components.analyticsForDate
+import com.scrolless.app.feature.home.components.rememberLocalTime
 import com.scrolless.app.feature.home.debug.FloatingDebugUsagePanel
 import com.scrolless.app.feature.home.debug.ScreenshotMode
 import com.scrolless.app.feature.home.dialogs.AccessibilityExplainerBottomSheet
 import com.scrolless.app.feature.home.dialogs.AccessibilitySuccessBottomSheet
 import com.scrolless.app.feature.home.dialogs.AccessibilitySuccessBottomSheetPreview
 import com.scrolless.app.feature.home.dialogs.BackgroundSetupBottomSheet
+import com.scrolless.app.feature.home.dialogs.BlockedHoursDialog
 import com.scrolless.app.feature.home.dialogs.HelpDialog
 import com.scrolless.app.feature.home.dialogs.IntervalTimerDialog
 import com.scrolless.app.feature.home.dialogs.ServiceNotRunningBottomSheet
@@ -206,9 +206,9 @@ fun HomeScreen(
     var setupSheet by rememberSaveable(stateSaver = SetupSheetSaver) { mutableStateOf(null) }
     var debugBypassAccessibilityCheck by remember { mutableStateOf(false) }
     var showIntervalTimerDialog by remember { mutableStateOf(false) }
+    var showBlockedHoursDialog by remember { mutableStateOf(false) }
     var pendingIntervalBreak by remember { mutableLongStateOf(DEFAULT_INTERVAL_BREAK_MILLIS) }
     var pendingIntervalAllowance by remember { mutableLongStateOf(DEFAULT_INTERVAL_ALLOWANCE_MILLIS) }
-    var pendingIntervalBlockedHours by remember { mutableIntStateOf(BlockedHours.NONE.mask) }
     val pauseRemainingMillis = rememberPauseRemainingTime(uiState.pauseUntilMillis)
     val isPauseActive = pauseRemainingMillis > 0L
 
@@ -315,7 +315,10 @@ fun HomeScreen(
         animationSpec = accentColorAnimationSpec,
         label = "limitAccentColor",
     )
-    val shouldShowHealthyBackground = uiState.blockOption == BlockOption.BlockAll && !isPauseActive
+    // Green whenever everything is blocked: Block All, or a blocked time in any mode
+    val now by rememberLocalTime()
+    val isEverythingBlocked = uiState.blockOption == BlockOption.BlockAll || uiState.settings.blockedHours.isBlockedAt(now)
+    val shouldShowHealthyBackground = isEverythingBlocked && !isPauseActive
     val backgroundAccentTargetColor = when {
         isPauseActive -> progressbar_orange_use
         shouldShowHealthyBackground -> progressbar_green_use
@@ -346,7 +349,6 @@ fun HomeScreen(
         fun openIntervalConfig() {
             pendingIntervalBreak = uiState.settings.intervalLengthMillis.takeIf { it > 0L } ?: DEFAULT_INTERVAL_BREAK_MILLIS
             pendingIntervalAllowance = uiState.settings.intervalAllowanceMillis.takeIf { it > 0L } ?: DEFAULT_INTERVAL_ALLOWANCE_MILLIS
-            pendingIntervalBlockedHours = uiState.settings.intervalBlockedHours.mask
             showIntervalTimerDialog = true
         }
 
@@ -406,6 +408,16 @@ fun HomeScreen(
                     showAccessibilityExplainerPrompt()
                 }
             },
+            onBlockedHoursClick = {
+                val shouldBypass = BuildConfig.DEBUG && debugBypassAccessibilityCheck
+                if (shouldBypass || context.isAccessibilityServiceEnabled(accessibilityServiceClass)) {
+                    Timber.d("Blocked hours edit requested")
+                    showBlockedHoursDialog = true
+                } else {
+                    Timber.w("Accessibility service not enabled. Showing explainer (blocked hours).")
+                    showAccessibilityExplainerPrompt()
+                }
+            },
             onPauseToggle = { shouldPause ->
 
                 val shouldBypass = BuildConfig.DEBUG && debugBypassAccessibilityCheck
@@ -453,20 +465,33 @@ fun HomeScreen(
         IntervalTimerDialog(
             initialBreakMillis = pendingIntervalBreak,
             initialAllowanceMillis = pendingIntervalAllowance,
-            initialBlockedHours = BlockedHours(pendingIntervalBlockedHours),
-            onConfirm = { breakMillis, allowanceMillis, blockedHours ->
+            onConfirm = { breakMillis, allowanceMillis ->
                 Timber.i(
-                    "Interval timer schedule saved: break=%d, allowance=%d, blockedHours=%s",
+                    "Interval timer schedule saved: break=%d, allowance=%d",
                     breakMillis,
                     allowanceMillis,
-                    blockedHours.ranges(),
                 )
                 showIntervalTimerDialog = false
-                viewModel.onIntervalTimerConfigChange(breakMillis, allowanceMillis, blockedHours)
+                viewModel.onIntervalTimerConfigChange(breakMillis, allowanceMillis)
             },
             onDismiss = {
                 Timber.d("Interval timer dialog dismissed")
                 showIntervalTimerDialog = false
+            },
+        )
+    }
+
+    if (showBlockedHoursDialog) {
+        BlockedHoursDialog(
+            initialBlockedHours = uiState.settings.blockedHours,
+            onConfirm = { blockedHours ->
+                Timber.i("Blocked hours saved: %s", blockedHours.ranges())
+                showBlockedHoursDialog = false
+                viewModel.onBlockedHoursChange(blockedHours)
+            },
+            onDismiss = {
+                Timber.d("Blocked hours dialog dismissed")
+                showBlockedHoursDialog = false
             },
         )
     }
@@ -587,6 +612,7 @@ private fun HomeContent(
     onHelpClicked: () -> Unit,
     onIntervalTimerClick: () -> Unit,
     onIntervalTimerEdit: () -> Unit,
+    onBlockedHoursClick: () -> Unit,
     onPauseToggle: (Boolean) -> Unit,
     onDebugUsageChanged: (List<SessionSegment>) -> Unit = {},
     onDebugUsageReset: () -> Unit = {},
@@ -620,8 +646,12 @@ private fun HomeContent(
     val dateSwipeThresholdPx = with(LocalDensity.current) { 32.dp.toPx() }
     val coroutineScope = rememberCoroutineScope()
 
-    // Determine if blocking is currently active (user would be blocked if they tried to view content)
-    val isBlockingActive = when (uiState.blockOption) {
+    // Updates every minute, so a blocked hour starting or ending shows without anything else changing
+    val now by rememberLocalTime()
+
+    // Determine if blocking is currently active (user would be blocked if they tried to view content).
+    // Blocked hours block whatever the mode, even with none selected.
+    val isBlockingActive = uiState.settings.blockedHours.isBlockedAt(now) || when (uiState.blockOption) {
         // Always blocking
         BlockOption.BlockAll -> true
 
@@ -629,11 +659,8 @@ private fun HomeContent(
             uiState.settings.dailyLimitMillis > 0 && uiState.currentUsage >= uiState.settings.dailyLimitMillis
 
         BlockOption.IntervalTimer ->
-            uiState.settings.intervalBlockedHours.isBlockedAt(LocalDateTime.now()) ||
-                (
-                    uiState.settings.intervalAllowanceMillis > 0 &&
-                        uiState.intervalUsage.usageMillis >= uiState.settings.intervalAllowanceMillis
-                    )
+            uiState.settings.intervalAllowanceMillis > 0 &&
+                uiState.intervalUsage.usageMillis >= uiState.settings.intervalAllowanceMillis
 
         BlockOption.NothingSelected -> false
     }
@@ -711,6 +738,7 @@ private fun HomeContent(
                         onConfigureDailyLimit = onConfigureDailyLimit,
                         onIntervalTimerClick = onIntervalTimerClick,
                         onIntervalTimerEdit = onIntervalTimerEdit,
+                        onBlockedHoursClick = onBlockedHoursClick,
                         onPauseToggle = onPauseToggle,
                     )
                 }
@@ -1142,6 +1170,7 @@ fun HomeScreenPreview() {
                 onHelpClicked = {},
                 onIntervalTimerClick = {},
                 onIntervalTimerEdit = {},
+                onBlockedHoursClick = {},
                 onPauseToggle = { _ -> },
             )
         }
@@ -1159,6 +1188,7 @@ fun PreviewBlockAll() {
             onHelpClicked = {},
             onIntervalTimerClick = {},
             onIntervalTimerEdit = {},
+            onBlockedHoursClick = {},
             onPauseToggle = { _ -> },
         )
     }
@@ -1175,6 +1205,7 @@ fun PreviewNothingSelected() {
             onHelpClicked = {},
             onIntervalTimerClick = {},
             onIntervalTimerEdit = {},
+            onBlockedHoursClick = {},
             onPauseToggle = { _ -> },
         )
     }
@@ -1202,6 +1233,7 @@ fun PreviewIntervalTimerSelected() {
             onHelpClicked = {},
             onIntervalTimerClick = {},
             onIntervalTimerEdit = {},
+            onBlockedHoursClick = {},
             onPauseToggle = { _ -> },
         )
     }
@@ -1229,13 +1261,13 @@ fun PreviewIntervalTimer() {
             onHelpClicked = {},
             onIntervalTimerClick = {},
             onIntervalTimerEdit = {},
+            onBlockedHoursClick = {},
             onPauseToggle = { _ -> },
         )
         IntervalTimerDialog(
             initialBreakMillis = TimeUnit.MINUTES.toMillis(60),
             initialAllowanceMillis = TimeUnit.MINUTES.toMillis(5),
-            initialBlockedHours = BlockedHours.NONE,
-            onConfirm = { _, _, _ -> },
+            onConfirm = { _, _ -> },
             onDismiss = {},
         )
     }
@@ -1252,6 +1284,7 @@ fun PreviewHelpDialog() {
             onHelpClicked = {},
             onIntervalTimerClick = {},
             onIntervalTimerEdit = {},
+            onBlockedHoursClick = {},
             onPauseToggle = { _ -> },
         )
         HelpDialog { }
@@ -1269,6 +1302,7 @@ fun PreviewAccessibilityExplainer() {
             onHelpClicked = {},
             onIntervalTimerClick = {},
             onIntervalTimerEdit = {},
+            onBlockedHoursClick = {},
             onPauseToggle = { _ -> },
         )
         AccessibilityExplainerBottomSheet { }
@@ -1286,6 +1320,7 @@ fun PreviewAccessibilitySuccessDialog() {
             onHelpClicked = {},
             onIntervalTimerClick = {},
             onIntervalTimerEdit = {},
+            onBlockedHoursClick = {},
             onPauseToggle = { _ -> },
         )
         AccessibilitySuccessBottomSheetPreview()

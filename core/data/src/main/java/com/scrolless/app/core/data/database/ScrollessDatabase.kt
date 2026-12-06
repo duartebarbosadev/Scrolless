@@ -317,7 +317,7 @@ abstract class ScrollessDatabase : RoomDatabase() {
         }
         val MIGRATION_12_13 = object : Migration(12, 13) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE user_settings ADD COLUMN interval_blocked_hours INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE user_settings ADD COLUMN blocked_hours INTEGER NOT NULL DEFAULT 0")
             }
         }
     }

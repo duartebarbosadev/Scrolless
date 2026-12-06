@@ -36,7 +36,10 @@ interface BlockingConfigRepository {
     suspend fun configureDailyLimit(limitMillis: Long)
 
     /** Saves the interval settings and selects interval mode, keeping the running window. */
-    suspend fun configureIntervalTimer(allowanceMillis: Long, intervalLengthMillis: Long, blockedHours: BlockedHours = BlockedHours.NONE)
+    suspend fun configureIntervalTimer(allowanceMillis: Long, intervalLengthMillis: Long)
+
+    /** Saves the hours that block everything, without changing the selected mode. */
+    suspend fun setBlockedHours(blockedHours: BlockedHours)
 
     /**
      * Adds one finished viewing session to the interval usage and returns the updated window.

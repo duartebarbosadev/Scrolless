@@ -27,12 +27,9 @@ enum class BlockOption {
     /** Allows [BlockingSettings.dailyLimitMillis] of blocked content per day. */
     DailyLimit,
 
-    /**
-     * Allows [BlockingSettings.intervalAllowanceMillis] per [BlockingSettings.intervalLengthMillis],
-     * except during [BlockingSettings.intervalBlockedHours], when it blocks like [BlockAll].
-     */
+    /** Allows [BlockingSettings.intervalAllowanceMillis] per [BlockingSettings.intervalLengthMillis]. */
     IntervalTimer,
 
-    /** Nothing is blocked. */
+    /** Nothing is blocked, except during [BlockingSettings.blockedHours]. */
     NothingSelected,
 }

@@ -17,64 +17,100 @@
 package com.scrolless.app.core.domain.model
 
 import com.scrolless.app.core.model.BlockedHours
+import java.time.Duration
 import java.time.LocalDateTime
+import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BlockedHoursTest {
 
+    private val nights = BlockedHours.range(time(22), time(7))
+
     @Test
-    fun `no hours are blocked by default`() {
+    fun `nothing is blocked by default`() {
         assertTrue(BlockedHours.NONE.isEmpty)
-        assertFalse(BlockedHours.NONE.isBlocked(0))
-        assertNull(BlockedHours.NONE.millisUntilNextBlocked(at(hour = 10)))
-        assertEquals(emptyList<Pair<Int, Int>>(), BlockedHours.NONE.ranges())
+        assertFalse(BlockedHours.NONE.isBlockedAt(at(10)))
+        assertNull(BlockedHours.NONE.millisUntilNextBlocked(at(10)))
+        assertEquals(emptyList<Pair<LocalTime, LocalTime>>(), BlockedHours.NONE.ranges())
+        assertEquals(Duration.ZERO, BlockedHours.NONE.blockedPerDay)
     }
 
     @Test
-    fun `toggling an hour twice unblocks it`() {
-        val blocked = BlockedHours.NONE.toggle(7)
-
-        assertTrue(blocked.isBlocked(7))
-        assertFalse(blocked.isBlocked(8))
-        assertEquals(BlockedHours.NONE, blocked.toggle(7))
+    fun `a range blocks from its start up to its end, across midnight too`() {
+        assertTrue(nights.isBlockedAt(at(22)))
+        assertTrue(nights.isBlockedAt(at(3)))
+        assertTrue(nights.isBlockedAt(at(6, 59)))
+        assertFalse(nights.isBlockedAt(at(7)))
+        assertFalse(nights.isBlockedAt(at(21, 59)))
+        assertEquals(Duration.ofHours(9), nights.blockedPerDay)
     }
 
     @Test
-    fun `an hour is blocked from its first to its last minute`() {
-        val blocked = BlockedHours.of(9)
+    fun `ranges can start and end on the half hour`() {
+        val morning = BlockedHours.range(time(9), time(15, 30))
 
-        assertFalse(blocked.isBlockedAt(at(hour = 8, minute = 59)))
-        assertTrue(blocked.isBlockedAt(at(hour = 9, minute = 0)))
-        assertTrue(blocked.isBlockedAt(at(hour = 9, minute = 59)))
-        assertFalse(blocked.isBlockedAt(at(hour = 10, minute = 0)))
+        assertTrue(morning.isBlockedAt(at(15, 29)))
+        assertFalse(morning.isBlockedAt(at(15, 30)))
+        assertEquals(Duration.ofMinutes(390), morning.blockedPerDay)
     }
 
     @Test
-    fun `the time until the next blocked hour wraps past midnight`() {
-        val blocked = BlockedHours.of(1)
-
-        assertEquals(0L, blocked.millisUntilNextBlocked(at(hour = 1, minute = 30)))
-        assertEquals(30 * MINUTE_MILLIS, blocked.millisUntilNextBlocked(at(hour = 0, minute = 30)))
-        assertEquals(150 * MINUTE_MILLIS, blocked.millisUntilNextBlocked(at(hour = 22, minute = 30)))
+    fun `a range must start and end on a half-hour step, at different times`() {
+        assertThrows(IllegalArgumentException::class.java) { BlockedHours.range(time(9, 15), time(10)) }
+        assertThrows(IllegalArgumentException::class.java) { BlockedHours.range(time(9), time(9)) }
     }
 
     @Test
-    fun `ranges merge neighbouring hours and keep overnight ranges whole`() {
-        val blocked = BlockedHours.of(20, 21, 22, 23, 0, 1, 2, 3, 4, 5, 9, 10, 11, 12, 13, 14, 15)
+    fun `plus joins two ranges and overlaps tells if they share any time`() {
+        val work = BlockedHours.range(time(9), time(17))
+        val lunch = BlockedHours.range(time(12), time(13))
 
-        assertEquals(listOf(9 to 16, 20 to 6), blocked.ranges())
+        assertEquals(work, work + lunch)
+        assertTrue(work.overlaps(lunch))
+        assertFalse(work.overlaps(nights))
     }
 
     @Test
-    fun `blocking every hour is one range`() {
-        val blocked = BlockedHours.of(*IntArray(BlockedHours.HOURS_PER_DAY) { it })
-
-        assertEquals(listOf(0 to 0), blocked.ranges())
+    fun `endOfBlockAt finds where the block ends, across midnight too`() {
+        assertEquals(time(7), nights.endOfBlockAt(at(23)))
+        assertEquals(time(7), nights.endOfBlockAt(at(2, 45)))
+        assertNull(nights.endOfBlockAt(at(12)))
+        assertEquals(time(15, 30), BlockedHours.range(time(9), time(15, 30)).endOfBlockAt(at(15, 10)))
     }
+
+    @Test
+    fun `the time until the next block wraps past midnight`() {
+        val blocked = BlockedHours.range(time(1), time(1, 30))
+
+        assertEquals(0L, blocked.millisUntilNextBlocked(at(1, 15)))
+        assertEquals(30 * MINUTE_MILLIS, blocked.millisUntilNextBlocked(at(0, 30)))
+        assertEquals(150 * MINUTE_MILLIS, blocked.millisUntilNextBlocked(at(22, 30)))
+        assertEquals(10 * MINUTE_MILLIS, BlockedHours.range(time(15, 30), time(16)).millisUntilNextBlocked(at(15, 20)))
+    }
+
+    @Test
+    fun `ranges merge neighbouring times and keep overnight ranges whole`() {
+        val blocked = BlockedHours.range(time(9), time(15, 30)) + BlockedHours.range(time(16), time(17)) +
+            BlockedHours.range(time(20), time(6))
+
+        assertEquals(listOf(time(9) to time(15, 30), time(16) to time(17), time(20) to time(6)), blocked.ranges())
+        assertEquals(listOf(time(9) to time(17)), (BlockedHours.range(time(9), time(12)) + BlockedHours.range(time(12), time(17))).ranges())
+    }
+
+    @Test
+    fun `blocking the whole day is one range`() {
+        val blocked = BlockedHours.range(time(0), time(12)) + BlockedHours.range(time(12), time(0))
+
+        assertEquals(listOf(LocalTime.MIDNIGHT to LocalTime.MIDNIGHT), blocked.ranges())
+        assertEquals(time(5), blocked.endOfBlockAt(at(5, 10)))
+    }
+
+    private fun time(hour: Int, minute: Int = 0): LocalTime = LocalTime.of(hour, minute)
 
     private fun at(hour: Int, minute: Int = 0) = LocalDateTime.of(2026, 10, 30, hour, minute)
 

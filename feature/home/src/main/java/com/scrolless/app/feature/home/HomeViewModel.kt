@@ -234,10 +234,8 @@ class HomeViewModel @Inject constructor(
     fun onBlockOptionSelected(blockOption: BlockOption) {
         Timber.i("Block option selected: %s", blockOption)
         viewModelScope.launch {
+            // A running pause is left alone: it pauses whatever blocks, blocked hours included
             blockingConfigRepository.setActiveOption(blockOption)
-            if (blockOption == BlockOption.NothingSelected) {
-                onPauseToggle(false)
-            }
         }
     }
 
@@ -265,19 +263,24 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun onIntervalTimerConfigChange(intervalBreakMillis: Long, allowanceMillis: Long, blockedHours: BlockedHours) {
+    fun onIntervalTimerConfigChange(intervalBreakMillis: Long, allowanceMillis: Long) {
         Timber.d(
-            "Interval timer config change: break=%d ms, allowance=%d ms, blockedHours=%s",
+            "Interval timer config change: break=%d ms, allowance=%d ms",
             intervalBreakMillis,
             allowanceMillis,
-            blockedHours.ranges(),
         )
         viewModelScope.launch {
             blockingConfigRepository.configureIntervalTimer(
                 allowanceMillis = allowanceMillis,
                 intervalLengthMillis = intervalBreakMillis,
-                blockedHours = blockedHours,
             )
+        }
+    }
+
+    fun onBlockedHoursChange(blockedHours: BlockedHours) {
+        Timber.d("Blocked hours change: %s", blockedHours.ranges())
+        viewModelScope.launch {
+            blockingConfigRepository.setBlockedHours(blockedHours)
         }
     }
 

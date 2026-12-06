@@ -104,7 +104,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import com.scrolless.app.core.model.BlockOption
-import com.scrolless.app.core.model.BlockedHours
 import com.scrolless.app.core.model.BlockingSettings
 import com.scrolless.app.designsystem.component.AutoResizingText
 import com.scrolless.app.designsystem.theme.ScrollessTheme
@@ -145,6 +144,7 @@ fun TodayBlockingControls(
     onConfigureDailyLimit: () -> Unit,
     onIntervalTimerClick: () -> Unit,
     onIntervalTimerEdit: () -> Unit,
+    onBlockedHoursClick: () -> Unit,
     onPauseToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -282,7 +282,6 @@ fun TodayBlockingControls(
                 IntervalTimerSettingsCard(
                     intervalLengthMillis = uiState.settings.intervalLengthMillis,
                     allowanceMillis = uiState.settings.intervalAllowanceMillis,
-                    blockedHours = uiState.settings.intervalBlockedHours,
                     onEditClick = onIntervalTimerEdit,
                     contentEntrance = { contentEntrance },
                     // Unfolds from the corner the pointer points from; leaving is handled by the room
@@ -299,7 +298,6 @@ fun TodayBlockingControls(
                             exit = ExitTransition.None,
                         ),
                 )
-                Spacer(modifier = Modifier.height(24.dp))
             }
         }
 
@@ -317,8 +315,20 @@ fun TodayBlockingControls(
                     remainingMillis = pauseRemainingMillis,
                     pauseDurationMinutes = (uiState.pauseDurationMillis / 60_000L).toInt().coerceAtLeast(1),
                 )
+                // A little more room before the blocked hours card than above the button
+                Spacer(modifier = Modifier.height(8.dp))
             }
         }
+
+        // Applies whatever the mode, even with none selected, so it sits below the mode and its Pause button
+        BlockedHoursCard(
+            blockedHours = uiState.settings.blockedHours,
+            isPaused = isPauseActive,
+            onClick = onBlockedHoursClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp),
+        )
 
         Spacer(modifier = Modifier.height(24.dp))
     }
@@ -388,10 +398,9 @@ private class ConfigTabShape(private val flareRadius: Float, private val bottomC
 fun IntervalTimerSettingsCard(
     intervalLengthMillis: Long,
     allowanceMillis: Long,
-    blockedHours: BlockedHours,
     onEditClick: () -> Unit,
     modifier: Modifier = Modifier,
-    // From 0 to 1 as the card opens; the title, chips, blocked hours and button settle in one after another
+    // From 0 to 1 as the card opens; the title, chips and button settle in one after another along it
     contentEntrance: () -> Float = { 1f },
 ) {
     val hasSchedule = intervalLengthMillis > 0 && allowanceMillis > 0
@@ -459,20 +468,11 @@ fun IntervalTimerSettingsCard(
                 )
             }
 
-            if (hasSchedule && !blockedHours.isEmpty) {
-                Text(
-                    text = stringResource(R.string.interval_timer_card_blocked_hours, blockedHours.toRangesLabel()),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.staggeredEntrance(contentEntrance, index = 2),
-                )
-            }
-
             Button(
                 onClick = onEditClick,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .staggeredEntrance(contentEntrance, index = 3),
+                    .staggeredEntrance(contentEntrance, index = 2),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -483,9 +483,6 @@ fun IntervalTimerSettingsCard(
         }
     }
 }
-
-/** Formats the blocked hours as ranges like "20:00–06:00, 09:00–16:00". */
-private fun BlockedHours.toRangesLabel(): String = ranges().joinToString(", ") { (start, end) -> "%02d:00–%02d:00".format(start, end) }
 
 /**
  * Fades this in and lifts it into place as [progress] goes from 0 to 1, starting a little later for each
@@ -885,6 +882,7 @@ fun TodayBlockingControlsPreview() {
                 onConfigureDailyLimit = {},
                 onIntervalTimerClick = {},
                 onIntervalTimerEdit = {},
+                onBlockedHoursClick = {},
                 onPauseToggle = { _ -> },
             )
         }
@@ -911,6 +909,7 @@ fun TodayBlockingIntervalTimerControlsPreview() {
                 onConfigureDailyLimit = {},
                 onIntervalTimerClick = {},
                 onIntervalTimerEdit = {},
+                onBlockedHoursClick = {},
                 onPauseToggle = { _ -> },
             )
         }

@@ -27,6 +27,7 @@ import io.mockk.every
 import io.mockk.mockk
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -57,7 +58,6 @@ class BlockingConfigRepositoryImplTest {
             dao.configureIntervalTimer(
                 allowanceMillis = 2 * MINUTE_MILLIS,
                 intervalLengthMillis = 60 * MINUTE_MILLIS,
-                blockedHoursMask = 0,
                 windowStart = 1_000L,
                 usage = 4_000L,
             )
@@ -82,31 +82,8 @@ class BlockingConfigRepositoryImplTest {
             dao.configureIntervalTimer(
                 allowanceMillis = 2 * MINUTE_MILLIS,
                 intervalLengthMillis = 60 * MINUTE_MILLIS,
-                blockedHoursMask = 0,
                 windowStart = 0L,
                 usage = 0L,
-            )
-        }
-    }
-
-    @Test
-    fun `saving blocked hours stores them with the interval settings`() = runTest {
-        coEvery { dao.getUserSettings() } returns config(windowStartMillis = 1_000L, usageMillis = 4_000L)
-        val blockedHours = BlockedHours.of(20, 21, 22, 23, 0, 1)
-
-        repository.configureIntervalTimer(
-            allowanceMillis = 2 * MINUTE_MILLIS,
-            intervalLengthMillis = 60 * MINUTE_MILLIS,
-            blockedHours = blockedHours,
-        )
-
-        coVerify(exactly = 1) {
-            dao.configureIntervalTimer(
-                allowanceMillis = 2 * MINUTE_MILLIS,
-                intervalLengthMillis = 60 * MINUTE_MILLIS,
-                blockedHoursMask = blockedHours.mask,
-                windowStart = 1_000L,
-                usage = 4_000L,
             )
         }
     }
@@ -117,6 +94,16 @@ class BlockingConfigRepositoryImplTest {
 
         coVerify(exactly = 1) { dao.setActiveBlockOption(BlockOption.DailyLimit) }
         coVerify(exactly = 0) { dao.configureDailyLimit(any()) }
+    }
+
+    @Test
+    fun `saving blocked hours keeps the selected mode`() = runTest {
+        val blockedHours = BlockedHours.range(LocalTime.of(22, 0), LocalTime.of(7, 0))
+
+        repository.setBlockedHours(blockedHours)
+
+        coVerify(exactly = 1) { dao.setBlockedHours(blockedHours.mask) }
+        coVerify(exactly = 0) { dao.setActiveBlockOption(any()) }
     }
 
     @Test

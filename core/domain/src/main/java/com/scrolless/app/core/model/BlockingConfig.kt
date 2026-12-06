@@ -29,11 +29,13 @@ data class BlockingConfig(
 /**
  * What every mode is configured with, kept even while another mode is selected so switching back
  * restores it. `0` means the mode was never configured.
+ *
+ * [blockedHours] block everything whatever the mode, even with none selected.
  */
 @Immutable
 data class BlockingSettings(
     val dailyLimitMillis: Long = 0L,
     val intervalAllowanceMillis: Long = 0L,
     val intervalLengthMillis: Long = 0L,
-    val intervalBlockedHours: BlockedHours = BlockedHours.NONE,
+    val blockedHours: BlockedHours = BlockedHours.NONE,
 )
