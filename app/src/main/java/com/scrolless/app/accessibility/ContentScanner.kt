@@ -242,6 +242,13 @@ internal class ContentScanner(
         return appWindows.roots.values.firstNotNullOfOrNull { it?.detectContent(blockableApp, appWindows, activeCover) }
     }
 
+    /** Height of [app]'s tallest window as a fraction of [screenHeight], or 1 if none is found. */
+    fun windowHeightFraction(app: ResolvedBlockableApp, screenHeight: Int): Float = AppWindows(service.windows).roots
+        .filter { (_, root) -> root?.packageName?.toString() == app.packageId }
+        .keys
+        .maxOfOrNull { window -> Rect().also(window::getBoundsInScreen).height().toFloat() / screenHeight }
+        ?: 1f
+
     /** Checks for an app window; cover-based apps must also have foreground focus. */
     fun isAppVisible(app: ResolvedBlockableApp): Boolean = AppWindows(service.windows).isVisible(app)
 

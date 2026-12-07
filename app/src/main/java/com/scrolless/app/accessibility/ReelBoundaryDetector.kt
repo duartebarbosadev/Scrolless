@@ -68,7 +68,8 @@ internal class ReelBoundaryDetector {
             visit.seen.clear()
             visit.firstPosition = null
         }
-        visit.current = null
+        // Instagram's current position may be the opening report held from just before this start.
+        if (app != BlockableApp.REELS) visit.current = null
         visit.active = true
         if (app == BlockableApp.SHORTS) return false
 
@@ -106,6 +107,11 @@ internal class ReelBoundaryDetector {
         return (maxOf(from, firstPosition)..position).count(visit.seen::add)
     }
 
+    fun leavesPosition(app: BlockableApp, position: Int): Boolean {
+        val visit = visits[app]?.takeIf { it.active } ?: return false
+        return visit.current?.let { it != position } == true
+    }
+
     fun mayBeContentSwap(packageName: String?, className: String?, descriptionChanged: Boolean): Boolean =
         descriptionChanged && packageName == SNAPCHAT_PACKAGE && className == SNAPCHAT_PLAYER_CLASS
 
@@ -118,12 +124,32 @@ internal class ReelBoundaryDetector {
 
     fun isVisiting(app: BlockableApp): Boolean = visits[app]?.active == true
 
+    /**
+     * Returns the app whose current reel this scroll moved away from, in either direction. Unlike
+     * [onScroll], reels already seen count too.
+     */
+    fun reelLeftBy(signal: ScrollSignal): BlockableApp? {
+        val (app, position) = pagerPosition(signal) ?: return null
+        val visit = visits.getValue(app)
+        val previous = visit.current
+        visit.current = position
+        val moved = if (previous == null) app != BlockableApp.REELS else previous != position
+        return app.takeIf { visit.active && moved }
+    }
+
     fun countsReels(app: ResolvedBlockableApp): Boolean = COUNTED_PACKAGES[app.app] == app.packageId
 
     fun mayReportPosition(packageName: String, className: String?, fromIndex: Int): Boolean = when (packageName) {
         TIKTOK_PACKAGE -> className == TIKTOK_PAGER_CLASS
         INSTAGRAM_PACKAGE, FACEBOOK_PACKAGE -> fromIndex >= 0
         else -> false
+    }
+
+    /** False when [app]'s window is too short for its pager to pass the height filter. */
+    fun canSeeSwipes(app: BlockableApp, windowHeightFraction: Float): Boolean = when (app) {
+        BlockableApp.FACEBOOK -> windowHeightFraction >= FACEBOOK_MIN_HEIGHT_FRACTION
+        BlockableApp.SNAPCHAT -> windowHeightFraction >= SNAPCHAT_MIN_SCREEN_FRACTION
+        else -> true
     }
 
     fun onVisitEnded(app: BlockableApp, nowMillis: Long) {

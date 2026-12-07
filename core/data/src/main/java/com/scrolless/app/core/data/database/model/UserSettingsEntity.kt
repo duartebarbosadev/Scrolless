@@ -61,6 +61,7 @@ data class UserSettingsEntity(
     @ColumnInfo(name = "has_seen_background_setup", defaultValue = "0") val hasSeenBackgroundSetup: Boolean = false,
     @ColumnInfo(name = "blocked_hours", defaultValue = "0") val blockedHours: Long = 0L,
     @ColumnInfo(name = "reel_limit", defaultValue = "0") val reelLimit: Int = 0,
+    @ColumnInfo(name = "finish_current_reel", defaultValue = "1") val finishCurrentReel: Boolean = true,
 )
 
 fun UserSettingsEntity.toBlockingConfig(): BlockingConfig = BlockingConfig(
