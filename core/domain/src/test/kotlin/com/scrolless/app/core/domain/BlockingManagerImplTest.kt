@@ -20,6 +20,7 @@ import com.scrolless.app.core.blocking.BlockingManagerImpl
 import com.scrolless.app.core.blocking.time.TimeProvider
 import com.scrolless.app.core.model.BlockOption
 import com.scrolless.app.core.model.BlockableApp
+import com.scrolless.app.core.model.BlockedHours
 import com.scrolless.app.core.model.BlockingConfig
 import com.scrolless.app.core.model.BlockingResult
 import com.scrolless.app.core.model.BlockingSettings
@@ -28,6 +29,7 @@ import com.scrolless.app.core.repository.BlockingConfigRepository
 import com.scrolless.app.core.repository.SessionTracker
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -39,11 +41,13 @@ import org.junit.Test
 class BlockingManagerImplTest {
 
     private val sessionTracker = FakeSessionTracker(dailyUsageMillis = 60_000L)
+    private var localNow: LocalDateTime = LocalDateTime.of(2026, 12, 6, 12, 0)
     private val timeProvider = object : TimeProvider {
         override fun currentTimeInMillis(): Long = 0L
         override fun localDateNow(): LocalDate = LocalDate.EPOCH
-        override fun localDateTimeNow(): LocalDateTime = LocalDateTime.MIN
+        override fun localDateTimeNow(): LocalDateTime = localNow
     }
+    private val nights = BlockedHours.range(LocalTime.of(22, 0), LocalTime.of(7, 0))
     private val manager = BlockingManagerImpl(sessionTracker, NoopBlockingConfigRepository(), timeProvider)
 
     @Test
@@ -89,6 +93,32 @@ class BlockingManagerImplTest {
         assertTrue(manager.onEnterBlockedContent(dailyUsageMillis = 30_000L))
     }
 
+    @Test
+    fun `blocked hours block with no mode selected`() = runTest {
+        localNow = LocalDateTime.of(2026, 12, 6, 23, 30)
+        manager.init(BlockOption.NothingSelected, BlockingSettings(blockedHours = nights))
+
+        assertTrue(manager.onEnterBlockedContent(dailyUsageMillis = 0L))
+    }
+
+    @Test
+    fun `blocked hours block a daily limit that has time left`() = runTest {
+        localNow = LocalDateTime.of(2026, 12, 6, 6, 0)
+        manager.init(BlockOption.DailyLimit, BlockingSettings(dailyLimitMillis = 120_000L, blockedHours = nights))
+
+        assertTrue(manager.onEnterBlockedContent(dailyUsageMillis = 10_000L))
+    }
+
+    @Test
+    fun `outside the blocked hours the mode decides`() = runTest {
+        localNow = LocalDateTime.of(2026, 12, 6, 12, 0)
+        manager.init(BlockOption.NothingSelected, BlockingSettings(blockedHours = nights))
+        assertFalse(manager.onEnterBlockedContent(dailyUsageMillis = 0L))
+
+        manager.init(BlockOption.DailyLimit, BlockingSettings(dailyLimitMillis = 30_000L, blockedHours = nights))
+        assertTrue(manager.onEnterBlockedContent(dailyUsageMillis = 60_000L))
+    }
+
     private class FakeSessionTracker(private val dailyUsageMillis: Long) : SessionTracker {
         override suspend fun getDailyUsage(): Long = dailyUsageMillis
         override suspend fun addToDailyUsage(sessionTime: Long, app: BlockableApp) = Unit
@@ -102,6 +132,7 @@ class BlockingManagerImplTest {
         override suspend fun setActiveOption(option: BlockOption) = Unit
         override suspend fun configureDailyLimit(limitMillis: Long) = Unit
         override suspend fun configureIntervalTimer(allowanceMillis: Long, intervalLengthMillis: Long) = Unit
+        override suspend fun setBlockedHours(blockedHours: BlockedHours) = Unit
         override suspend fun recordIntervalUsage(sessionStartMillis: Long, sessionEndMillis: Long) = IntervalUsage.NOT_STARTED
     }
 }

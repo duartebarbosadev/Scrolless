@@ -20,12 +20,14 @@ import com.scrolless.app.core.blocking.time.TimeProvider
 import com.scrolless.app.core.data.database.dao.UserSettingsDao
 import com.scrolless.app.core.data.database.model.UserSettingsEntity
 import com.scrolless.app.core.model.BlockOption
+import com.scrolless.app.core.model.BlockedHours
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -92,6 +94,16 @@ class BlockingConfigRepositoryImplTest {
 
         coVerify(exactly = 1) { dao.setActiveBlockOption(BlockOption.DailyLimit) }
         coVerify(exactly = 0) { dao.configureDailyLimit(any()) }
+    }
+
+    @Test
+    fun `saving blocked hours keeps the selected mode`() = runTest {
+        val blockedHours = BlockedHours.range(LocalTime.of(22, 0), LocalTime.of(7, 0))
+
+        repository.setBlockedHours(blockedHours)
+
+        coVerify(exactly = 1) { dao.setBlockedHours(blockedHours.mask) }
+        coVerify(exactly = 0) { dao.setActiveBlockOption(any()) }
     }
 
     @Test

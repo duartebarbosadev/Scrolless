@@ -144,6 +144,7 @@ fun TodayBlockingControls(
     onConfigureDailyLimit: () -> Unit,
     onIntervalTimerClick: () -> Unit,
     onIntervalTimerEdit: () -> Unit,
+    onBlockedHoursClick: () -> Unit,
     onPauseToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -297,7 +298,6 @@ fun TodayBlockingControls(
                             exit = ExitTransition.None,
                         ),
                 )
-                Spacer(modifier = Modifier.height(24.dp))
             }
         }
 
@@ -315,8 +315,20 @@ fun TodayBlockingControls(
                     remainingMillis = pauseRemainingMillis,
                     pauseDurationMinutes = (uiState.pauseDurationMillis / 60_000L).toInt().coerceAtLeast(1),
                 )
+                // A little more room before the blocked hours card than above the button
+                Spacer(modifier = Modifier.height(8.dp))
             }
         }
+
+        // Applies whatever the mode, even with none selected, so it sits below the mode and its Pause button
+        BlockedHoursCard(
+            blockedHours = uiState.settings.blockedHours,
+            isPaused = isPauseActive,
+            onClick = onBlockedHoursClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp),
+        )
 
         Spacer(modifier = Modifier.height(24.dp))
     }
@@ -870,6 +882,7 @@ fun TodayBlockingControlsPreview() {
                 onConfigureDailyLimit = {},
                 onIntervalTimerClick = {},
                 onIntervalTimerEdit = {},
+                onBlockedHoursClick = {},
                 onPauseToggle = { _ -> },
             )
         }
@@ -896,6 +909,7 @@ fun TodayBlockingIntervalTimerControlsPreview() {
                 onConfigureDailyLimit = {},
                 onIntervalTimerClick = {},
                 onIntervalTimerEdit = {},
+                onBlockedHoursClick = {},
                 onPauseToggle = { _ -> },
             )
         }

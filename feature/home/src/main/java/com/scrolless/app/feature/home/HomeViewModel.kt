@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.scrolless.app.core.accessibility.AccessibilityServiceConnection
 import com.scrolless.app.core.model.BlockOption
+import com.scrolless.app.core.model.BlockedHours
 import com.scrolless.app.core.model.BlockingConfig
 import com.scrolless.app.core.model.BlockingSettings
 import com.scrolless.app.core.model.IntervalUsage
@@ -233,10 +234,8 @@ class HomeViewModel @Inject constructor(
     fun onBlockOptionSelected(blockOption: BlockOption) {
         Timber.i("Block option selected: %s", blockOption)
         viewModelScope.launch {
+            // A running pause is left alone: it pauses whatever blocks, blocked hours included
             blockingConfigRepository.setActiveOption(blockOption)
-            if (blockOption == BlockOption.NothingSelected) {
-                onPauseToggle(false)
-            }
         }
     }
 
@@ -275,6 +274,13 @@ class HomeViewModel @Inject constructor(
                 allowanceMillis = allowanceMillis,
                 intervalLengthMillis = intervalBreakMillis,
             )
+        }
+    }
+
+    fun onBlockedHoursChange(blockedHours: BlockedHours) {
+        Timber.d("Blocked hours change: %s", blockedHours.ranges())
+        viewModelScope.launch {
+            blockingConfigRepository.setBlockedHours(blockedHours)
         }
     }
 

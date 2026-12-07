@@ -18,6 +18,7 @@ package com.scrolless.app.core.blocking
 
 import com.scrolless.app.core.blocking.handler.BlockAllBlockHandler
 import com.scrolless.app.core.blocking.handler.BlockOptionHandler
+import com.scrolless.app.core.blocking.handler.BlockedHoursBlockHandler
 import com.scrolless.app.core.blocking.handler.DayLimitBlockHandler
 import com.scrolless.app.core.blocking.handler.IntervalTimerBlockHandler
 import com.scrolless.app.core.blocking.handler.NoBlockHandler
@@ -34,7 +35,8 @@ import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 
 /**
- * Delegates viewing-session events to the handler for the selected [BlockOption].
+ * Delegates viewing-session events to the handler for the selected [BlockOption], wrapped so the
+ * blocked hours apply whatever the mode.
  *
  * Handler changes and session events are processed one at a time.
  */
@@ -53,7 +55,12 @@ class BlockingManagerImpl @Inject constructor(
 
     override suspend fun init(option: BlockOption, settings: BlockingSettings) = handlerMutex.withLock {
         Timber.i("Initializing blocking manager with %s", option)
-        handler = createHandler(option, settings)
+        val modeHandler = createHandler(option, settings)
+        handler = if (settings.blockedHours.isEmpty) {
+            modeHandler
+        } else {
+            BlockedHoursBlockHandler(modeHandler, settings.blockedHours, timeProvider)
+        }
     }
 
     /**
