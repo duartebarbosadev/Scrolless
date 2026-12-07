@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -69,10 +70,12 @@ import com.scrolless.app.feature.home.R
 import com.scrolless.app.feature.home.UsageAveragePeriod
 import java.time.DayOfWeek
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 
 @Composable
 fun WeekdayAverageSection(
     weekdayAverages: List<WeekdayUsageAverage>,
+    weekdayReelAverages: Map<DayOfWeek, Double> = emptyMap(),
     selectedPeriod: UsageAveragePeriod = UsageAveragePeriod.LAST_WEEK,
     onPeriodSelected: (UsageAveragePeriod) -> Unit = {},
 ) {
@@ -156,7 +159,7 @@ fun WeekdayAverageSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(148.dp)
+                    .height(164.dp)
                     .padding(horizontal = 14.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -164,6 +167,7 @@ fun WeekdayAverageSection(
                 weekdayAverages.forEach { average ->
                     WeekdayAverageBar(
                         average = average,
+                        averageReels = weekdayReelAverages[average.dayOfWeek],
                         maxValue = maxValue,
                         appOrder = appOrder,
                         modifier = Modifier.weight(1f),
@@ -211,7 +215,13 @@ private fun WeekdayLegend(apps: List<BlockableApp>) {
 }
 
 @Composable
-fun WeekdayAverageBar(average: WeekdayUsageAverage, maxValue: Long, appOrder: List<BlockableApp>, modifier: Modifier = Modifier) {
+fun WeekdayAverageBar(
+    average: WeekdayUsageAverage,
+    maxValue: Long,
+    appOrder: List<BlockableApp>,
+    modifier: Modifier = Modifier,
+    averageReels: Double? = null,
+) {
     val fraction = if (maxValue > 0L) {
         average.averageMillis.toFloat() / maxValue.toFloat()
     } else {
@@ -230,11 +240,14 @@ fun WeekdayAverageBar(average: WeekdayUsageAverage, maxValue: Long, appOrder: Li
     val sliceTotal = appSlices.sumOf { it.second }.toFloat()
     // Read as one sentence, e.g. "Mon, 1h 1m, Reels 30m, TikTok 20m"
     val appNames = appSlices.associate { (app, _) -> app to app.analyticsDisplayName() }
+    val reelCount = averageReels?.roundToInt()
+    val reelsDescription = reelCount?.let { pluralStringResource(R.plurals.usage_analytics_reel_count, it, it) }
     val description = buildString {
         append(average.dayOfWeek.shortLabel()).append(", ").append(average.averageMillis.formatAnalyticsDuration())
         appSlices.asReversed().forEach { (app, millis) ->
             append(", ").append(appNames.getValue(app)).append(' ').append(millis.formatAnalyticsDuration())
         }
+        reelsDescription?.let { append(", ").append(it) }
     }
     Column(
         modifier = modifier
@@ -243,6 +256,20 @@ fun WeekdayAverageBar(average: WeekdayUsageAverage, maxValue: Long, appOrder: Li
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Bottom,
     ) {
+        // Left out when there is no counted day, so bars stay aligned at the bottom
+        // Just the number, so it fits at a readable size in a bar this narrow
+        reelCount?.let {
+            AutoResizingText(
+                text = it.toString(),
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                minFontSize = 9.sp,
+            )
+        }
         AutoResizingText(
             text = average.averageMillis.formatAnalyticsDuration(),
             modifier = Modifier.fillMaxWidth(),

@@ -25,6 +25,9 @@ internal data class ContentBounds(val left: Int, val top: Int, val right: Int, v
     val height: Int get() = bottom - top
     val isVisible: Boolean get() = width > 0 && height > 0
 
+    operator fun contains(other: ContentBounds): Boolean =
+        other.left >= left && other.top >= top && other.right <= right && other.bottom <= bottom
+
     /**
      * Checks whether this control sits below [player] and within its horizontal edges.
      * Allows a gap up to the control's own height so spacing scales with the UI instead of relying

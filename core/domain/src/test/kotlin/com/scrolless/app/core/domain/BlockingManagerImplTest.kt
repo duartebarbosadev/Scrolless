@@ -121,7 +121,7 @@ class BlockingManagerImplTest {
 
     private class FakeSessionTracker(private val dailyUsageMillis: Long) : SessionTracker {
         override suspend fun getDailyUsage(): Long = dailyUsageMillis
-        override suspend fun addToDailyUsage(sessionTime: Long, app: BlockableApp) = Unit
+        override suspend fun addToDailyUsage(sessionTime: Long, app: BlockableApp, reelCount: Int) = Unit
         override fun onAppOpen(app: BlockableApp) = Unit
         override fun onAppClose() = Unit
     }

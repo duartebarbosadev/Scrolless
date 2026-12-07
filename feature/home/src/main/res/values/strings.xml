@@ -260,6 +260,11 @@
     </plurals>
     <!-- Start and end time of a session, for example "08:20-08:30". -->
     <string name="usage_analytics_time_range">%1$s-%2$s</string>
+    <plurals name="usage_analytics_reel_count">
+        <item quantity="one">%1$d reel</item>
+        <item quantity="other">%1$d reels</item>
+    </plurals>
+    <string name="usage_analytics_duration_and_reels">%1$s · %2$s</string>
     <string name="usage_analytics_expand">Expand</string>
     <string name="usage_analytics_collapse">Collapse</string>
     <!-- Short weekday labels under the weekly average chart; use the standard abbreviation, about 3 characters. -->
@@ -271,5 +276,6 @@
     <string name="usage_analytics_day_sat">Sat</string>
     <string name="usage_analytics_day_sun">Sun</string>
     <string name="visit_github">Visit GitHub Repository</string>
+    <string name="reels_card_title">Reels</string>
 
 </resources>

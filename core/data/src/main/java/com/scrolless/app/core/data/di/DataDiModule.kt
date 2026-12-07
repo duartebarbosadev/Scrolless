@@ -37,13 +37,16 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.scrolless.app.core.blocking.time.SystemTimeProvider
 import com.scrolless.app.core.blocking.time.TimeProvider
 import com.scrolless.app.core.data.database.ScrollessDatabase
+import com.scrolless.app.core.data.database.dao.ReelCountDao
 import com.scrolless.app.core.data.database.dao.SessionSegmentDao
 import com.scrolless.app.core.data.database.dao.UserSettingsDao
 import com.scrolless.app.core.data.repository.BlockingConfigRepositoryImpl
+import com.scrolless.app.core.data.repository.ReelCountStoreImpl
 import com.scrolless.app.core.data.repository.SessionSegmentStoreImpl
 import com.scrolless.app.core.data.repository.SessionTrackerImpl
 import com.scrolless.app.core.data.repository.UserSettingsStoreImpl
 import com.scrolless.app.core.repository.BlockingConfigRepository
+import com.scrolless.app.core.repository.ReelCountStore
 import com.scrolless.app.core.repository.SessionSegmentStore
 import com.scrolless.app.core.repository.SessionTracker
 import com.scrolless.app.core.repository.UserSettingsStore
@@ -73,6 +76,7 @@ object DataDiModule {
                 ScrollessDatabase.MIGRATION_10_11,
                 ScrollessDatabase.MIGRATION_11_12,
                 ScrollessDatabase.MIGRATION_12_13,
+                ScrollessDatabase.MIGRATION_13_14,
             ).fallbackToDestructiveMigration(true) // Not recommended but for now it shouldn't matter
             .fallbackToDestructiveMigrationOnDowngrade(true).addCallback(
                 object : RoomDatabase.Callback() {
@@ -120,6 +124,15 @@ object DataDiModule {
     @Singleton
     fun provideSessionSegmentStore(timeProvider: TimeProvider, sessionSegmentDao: SessionSegmentDao): SessionSegmentStore =
         SessionSegmentStoreImpl(timeProvider = timeProvider, sessionSegmentDao = sessionSegmentDao)
+
+    @Provides
+    @Singleton
+    fun provideReelCountDao(database: ScrollessDatabase): ReelCountDao = database.reelCountDao()
+
+    @Provides
+    @Singleton
+    fun provideReelCountStore(timeProvider: TimeProvider, reelCountDao: ReelCountDao): ReelCountStore =
+        ReelCountStoreImpl(timeProvider = timeProvider, reelCountDao = reelCountDao)
 
     @Provides
     @Singleton

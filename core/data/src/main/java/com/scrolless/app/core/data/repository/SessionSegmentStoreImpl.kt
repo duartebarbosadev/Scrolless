@@ -63,12 +63,17 @@ class SessionSegmentStoreImpl @Inject constructor(
             app = sessionSegment.app,
             durationMillis = sessionSegment.durationMillis,
             startDateTime = sessionSegment.startDateTime,
+            reelCount = sessionSegment.reelCount,
         )
         return sessionSegmentDao.insert(entity)
     }
 
     override suspend fun updateSessionSegmentDuration(lastSessionId: Long, sessionTime: Long) {
         sessionSegmentDao.updateDuration(lastSessionId, sessionTime)
+    }
+
+    override suspend fun addSessionSegmentReels(lastSessionId: Long, addedReels: Int) {
+        sessionSegmentDao.addReels(lastSessionId, addedReels)
     }
 
     override suspend fun replaceSessionSegmentsForDate(date: LocalDate, sessionSegments: List<SessionSegment>) {
@@ -78,6 +83,7 @@ class SessionSegmentStoreImpl @Inject constructor(
                 app = sessionSegment.app,
                 durationMillis = sessionSegment.durationMillis.coerceAtLeast(0L),
                 startDateTime = sessionSegment.startDateTime,
+                reelCount = sessionSegment.reelCount,
             )
         }
         sessionSegmentDao.replaceSessionSegments(date = date, datePlusOneDay = nextDate, entities = entities)
