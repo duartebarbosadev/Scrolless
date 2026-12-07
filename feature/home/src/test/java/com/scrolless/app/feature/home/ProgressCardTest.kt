@@ -19,6 +19,7 @@ package com.scrolless.app.feature.home
 import androidx.compose.ui.graphics.Color
 import com.scrolless.app.designsystem.component.ProgressBarSegment
 import com.scrolless.app.feature.home.components.buildLegendItems
+import com.scrolless.app.feature.home.components.reelRingSegments
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -70,5 +71,19 @@ class ProgressCardTest {
         assertEquals(1, aboveSecondLegend.size)
         assertEquals("TikTok", aboveSecondLegend.first().legendName)
         assertEquals("1s", aboveSecondLegend.first().formattedTime)
+    }
+
+    @Test
+    fun `reel ring is one segment in the given colour whatever the viewing time was`() {
+        val segments = reelRingSegments(reelCount = 40, color = Color.Blue)
+
+        assertEquals(1, segments.size)
+        assertEquals(Color.Blue, segments.single().color)
+        assertTrue("Expected the segment to have something to draw", segments.single().usageMillis > 0L)
+    }
+
+    @Test
+    fun `reel ring is empty before the first reel`() {
+        assertTrue(reelRingSegments(reelCount = 0, color = Color.Blue).isEmpty())
     }
 }

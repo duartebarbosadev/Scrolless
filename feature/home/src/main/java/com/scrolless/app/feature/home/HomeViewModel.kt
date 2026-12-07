@@ -195,11 +195,13 @@ class HomeViewModel @Inject constructor(
         currentBlockingConfig,
         currentDate.flatMapLatest { date -> sessionSegmentStore.observeTotalDuration(date) },
         sessionSegmentsForCurrentDay,
-    ) { blockingConfig, currentUsage, usageSegment ->
+        currentDate.flatMapLatest { date -> reelCountStore.observeDay(date).map { it.values.sum() } },
+    ) { blockingConfig, currentUsage, usageSegment, todayReelCount ->
         UsageSnapshot(
             blockingConfig = blockingConfig,
             currentUsage = currentUsage,
             sessionSegment = usageSegment,
+            todayReelCount = todayReelCount,
         )
     }
 
@@ -232,6 +234,7 @@ class HomeViewModel @Inject constructor(
             settings = usage.blockingConfig.settings,
             currentUsage = usage.currentUsage,
             intervalUsageMillis = usage.blockingConfig.intervalUsage.usageMillis,
+            todayReelCount = usage.todayReelCount,
         )
 
         HomeUiState(
@@ -239,6 +242,7 @@ class HomeViewModel @Inject constructor(
             settings = usage.blockingConfig.settings,
             intervalUsage = usage.blockingConfig.intervalUsage,
             currentUsage = usage.currentUsage,
+            todayReelCount = usage.todayReelCount,
             progress = progress,
             pauseUntilMillis = pauseUntil,
             pauseDurationMillis = pauseDuration,
@@ -268,6 +272,13 @@ class HomeViewModel @Inject constructor(
         Timber.d("Time limit changed: %d ms", durationMillis)
         viewModelScope.launch {
             blockingConfigRepository.configureDailyLimit(durationMillis)
+        }
+    }
+
+    fun onReelLimitChange(reels: Int) {
+        Timber.d("Reel limit changed: %d", reels)
+        viewModelScope.launch {
+            blockingConfigRepository.configureReelLimit(reels)
         }
     }
 
@@ -317,10 +328,13 @@ class HomeViewModel @Inject constructor(
         settings: BlockingSettings,
         currentUsage: Long,
         intervalUsageMillis: Long,
+        todayReelCount: Int,
     ): Int = when (activeOption) {
         BlockOption.DailyLimit -> usageToProgress(usage = currentUsage, limit = settings.dailyLimitMillis)
 
         BlockOption.IntervalTimer -> usageToProgress(usage = intervalUsageMillis, limit = settings.intervalAllowanceMillis)
+
+        BlockOption.ReelLimit -> usageToProgress(usage = todayReelCount.toLong(), limit = settings.reelLimit.toLong())
 
         BlockOption.BlockAll,
         BlockOption.NothingSelected,
@@ -487,6 +501,7 @@ data class HomeUiState(
     val settings: BlockingSettings = BlockingSettings(),
     val intervalUsage: IntervalUsage = IntervalUsage.NOT_STARTED,
     val currentUsage: Long = 0L,
+    val todayReelCount: Int = 0,
     val progress: Int = 0,
     val requestReview: Boolean = false,
     val pauseUntilMillis: Long = 0L,
@@ -624,4 +639,9 @@ private fun IntervalUsage.emitUntilExpired(lengthMillis: Long): Flow<IntervalUsa
     }
 }
 
-private data class UsageSnapshot(val blockingConfig: BlockingConfig, val currentUsage: Long, val sessionSegment: List<SessionSegment>)
+private data class UsageSnapshot(
+    val blockingConfig: BlockingConfig,
+    val currentUsage: Long,
+    val sessionSegment: List<SessionSegment>,
+    val todayReelCount: Int,
+)

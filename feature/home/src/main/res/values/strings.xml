@@ -244,6 +244,16 @@
 
     <string name="time_limit_dialog_title">Set Daily Limit Time</string>
 
+    <string name="reel_limit">Reel\nLimit</string>
+    <string name="reel_limit_chip">Limit: %1$d</string>
+    <string name="reel_count_of_limit">%1$d / %2$d</string>
+    <string name="reel_limit_configure_content_description">Configure reel limit</string>
+    <string name="reel_limit_dialog_title">Reels per day</string>
+    <string name="reel_limit_dialog_hint">Counts Instagram, Facebook, TikTok, YouTube Shorts and Spotlight videos together. Other apps are not limited.</string>
+    <string name="reel_limit_dialog_field_label">Number of reels</string>
+    <string name="reel_limit_dialog_confirm">Save</string>
+    <string name="reel_limit_dialog_cancel">Cancel</string>
+
     <string name="usage_analytics_today">Today</string>
     <string name="usage_analytics_previous_day">Previous day</string>
     <string name="usage_analytics_next_day">Next day</string>

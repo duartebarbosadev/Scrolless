@@ -30,6 +30,7 @@ import com.scrolless.app.core.accessibility.AccessibilityServiceConnection
 import com.scrolless.app.core.blocking.BlockingManager
 import com.scrolless.app.core.model.BlockOption
 import com.scrolless.app.core.model.BlockableApp
+import com.scrolless.app.core.model.BlockedHours
 import com.scrolless.app.core.model.BlockingConfig
 import com.scrolless.app.core.model.BlockingResult
 import com.scrolless.app.core.model.ContentBlockAction
@@ -42,6 +43,7 @@ import com.scrolless.app.debug.DebugOverlayConfig
 import com.scrolless.app.ui.overlay.BlockedContentOverlayManager
 import com.scrolless.app.ui.overlay.TimerOverlayManager
 import dagger.hilt.android.AndroidEntryPoint
+import java.time.LocalDateTime
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
@@ -68,6 +70,7 @@ import timber.log.Timber
  * - [BlockOption.BlockAll]: Immediately blocks all detected content.
  * - [BlockOption.DailyLimit]: Allows usage up to a configured daily time limit.
  * - [BlockOption.IntervalTimer]: Allows usage within scheduled intervals.
+ * - [BlockOption.ReelLimit]: Allows a configured number of counted reels per day.
  * - [BlockOption.NothingSelected]: No blocking is performed.
  *
  * Depending on the app, blocking is enforced either by:
@@ -186,9 +189,18 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
 
     private fun isPauseActive(now: Long = System.currentTimeMillis()): Boolean = pauseUntilMillis > now
 
-    /** True if blocking is currently skipped due to an active pause or DM exemption. */
+    private var currentActiveOption: BlockOption = BlockOption.NothingSelected
+
+    private var currentBlockedHours: BlockedHours = BlockedHours.NONE
+
+    /** True if blocking is currently skipped due to a pause, a DM exemption or an app the reel limit can't count. */
     private val isBlockingSuppressed: Boolean
-        get() = isPauseActive() || contentSession?.blockingSuppressed == true
+        get() = isPauseActive() || contentSession?.blockingSuppressed == true || isOutsideReelLimit()
+
+    private fun isOutsideReelLimit(): Boolean {
+        val session = contentSession ?: return false
+        return skipsReelLimit(currentActiveOption, currentBlockedHours, reelDetector.countsReels(session.app), LocalDateTime.now())
+    }
 
     /** Currently tracked target app in the foreground, or null if unrelated. */
     private var currentForegroundBrainRotApp: ResolvedBlockableApp? = null
@@ -280,6 +292,8 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 .distinctUntilChanged()
                 .collect { (option, settings) ->
                     Timber.d("Blocking option changed: %s", option)
+                    currentActiveOption = option
+                    currentBlockedHours = settings.blockedHours
                     blockingManager.init(option, settings)
                     reconsiderVisibleContent()
                 }

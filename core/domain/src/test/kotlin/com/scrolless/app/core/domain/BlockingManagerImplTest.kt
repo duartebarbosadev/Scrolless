@@ -24,8 +24,10 @@ import com.scrolless.app.core.model.BlockedHours
 import com.scrolless.app.core.model.BlockingConfig
 import com.scrolless.app.core.model.BlockingResult
 import com.scrolless.app.core.model.BlockingSettings
+import com.scrolless.app.core.model.DailyReelCount
 import com.scrolless.app.core.model.IntervalUsage
 import com.scrolless.app.core.repository.BlockingConfigRepository
+import com.scrolless.app.core.repository.ReelCountStore
 import com.scrolless.app.core.repository.SessionTracker
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -48,7 +50,39 @@ class BlockingManagerImplTest {
         override fun localDateTimeNow(): LocalDateTime = localNow
     }
     private val nights = BlockedHours.range(LocalTime.of(22, 0), LocalTime.of(7, 0))
-    private val manager = BlockingManagerImpl(sessionTracker, NoopBlockingConfigRepository(), timeProvider)
+    private val reelCounts = FakeReelCountStore()
+    private val manager = BlockingManagerImpl(sessionTracker, NoopBlockingConfigRepository(), reelCounts, timeProvider)
+
+    @Test
+    fun `a reel limit selected before it was configured blocks nothing`() = runTest {
+        reelCounts.today = mapOf(BlockableApp.REELS to 50)
+        manager.init(BlockOption.ReelLimit, BlockingSettings(reelLimit = 0))
+
+        assertFalse(manager.onEnterBlockedContent(dailyUsageMillis = 60_000L))
+        assertEquals(BlockingResult.Continue, manager.onPeriodicCheck(elapsedTime = 60_000L))
+    }
+
+    @Test
+    fun `a reel limit counts today's reels across every counted app`() = runTest {
+        manager.init(BlockOption.ReelLimit, BlockingSettings(reelLimit = 10))
+
+        reelCounts.today = mapOf(BlockableApp.REELS to 6, BlockableApp.FACEBOOK to 3)
+        assertFalse(manager.onEnterBlockedContent(dailyUsageMillis = 0L))
+        assertEquals(BlockingResult.CheckLater(1_000L), manager.onPeriodicCheck(elapsedTime = 0L))
+
+        reelCounts.today = mapOf(BlockableApp.REELS to 6, BlockableApp.FACEBOOK to 4)
+        assertTrue(manager.onEnterBlockedContent(dailyUsageMillis = 0L))
+        assertEquals(BlockingResult.BlockNow, manager.onPeriodicCheck(elapsedTime = 0L))
+    }
+
+    @Test
+    fun `a reel limit only looks at the current day`() = runTest {
+        manager.init(BlockOption.ReelLimit, BlockingSettings(reelLimit = 3))
+        reelCounts.today = mapOf(BlockableApp.REELS to 2)
+        reelCounts.otherDay = mapOf(BlockableApp.REELS to 40)
+
+        assertFalse(manager.shouldBlockContent())
+    }
 
     @Test
     fun `covered content query follows current policy without a viewing session`() = runTest {
@@ -126,11 +160,22 @@ class BlockingManagerImplTest {
         override fun onAppClose() = Unit
     }
 
+    private class FakeReelCountStore : ReelCountStore {
+        var today: Map<BlockableApp, Int> = emptyMap()
+        var otherDay: Map<BlockableApp, Int> = emptyMap()
+
+        override suspend fun increment(app: BlockableApp) = Unit
+        override suspend fun clearDay(date: LocalDate) = Unit
+        override fun observeDay(date: LocalDate): Flow<Map<BlockableApp, Int>> = flowOf(if (date == LocalDate.EPOCH) today else otherDay)
+        override fun observeRange(start: LocalDate, endInclusive: LocalDate): Flow<List<DailyReelCount>> = flowOf(emptyList())
+    }
+
     private class NoopBlockingConfigRepository : BlockingConfigRepository {
         override fun observeConfig(): Flow<BlockingConfig> = flowOf(BlockingConfig())
         override suspend fun getConfig(): BlockingConfig = BlockingConfig()
         override suspend fun setActiveOption(option: BlockOption) = Unit
         override suspend fun configureDailyLimit(limitMillis: Long) = Unit
+        override suspend fun configureReelLimit(reels: Int) = Unit
         override suspend fun configureIntervalTimer(allowanceMillis: Long, intervalLengthMillis: Long) = Unit
         override suspend fun setBlockedHours(blockedHours: BlockedHours) = Unit
         override suspend fun recordIntervalUsage(sessionStartMillis: Long, sessionEndMillis: Long) = IntervalUsage.NOT_STARTED

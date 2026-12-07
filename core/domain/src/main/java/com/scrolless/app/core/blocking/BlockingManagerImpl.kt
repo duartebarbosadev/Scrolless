@@ -22,14 +22,17 @@ import com.scrolless.app.core.blocking.handler.BlockedHoursBlockHandler
 import com.scrolless.app.core.blocking.handler.DayLimitBlockHandler
 import com.scrolless.app.core.blocking.handler.IntervalTimerBlockHandler
 import com.scrolless.app.core.blocking.handler.NoBlockHandler
+import com.scrolless.app.core.blocking.handler.ReelLimitBlockHandler
 import com.scrolless.app.core.blocking.time.TimeProvider
 import com.scrolless.app.core.model.BlockOption
 import com.scrolless.app.core.model.BlockingResult
 import com.scrolless.app.core.model.BlockingSettings
 import com.scrolless.app.core.repository.BlockingConfigRepository
+import com.scrolless.app.core.repository.ReelCountStore
 import com.scrolless.app.core.repository.SessionTracker
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
@@ -44,6 +47,7 @@ import timber.log.Timber
 class BlockingManagerImpl @Inject constructor(
     private val sessionTracker: SessionTracker,
     private val blockingConfigRepository: BlockingConfigRepository,
+    private val reelCountStore: ReelCountStore,
     private val timeProvider: TimeProvider,
 ) : BlockingManager {
 
@@ -88,8 +92,16 @@ class BlockingManagerImpl @Inject constructor(
             NoBlockHandler()
         }
 
+        BlockOption.ReelLimit -> if (settings.reelLimit > 0) {
+            ReelLimitBlockHandler(settings.reelLimit, reelsToday = ::reelsCountedToday)
+        } else {
+            NoBlockHandler()
+        }
+
         BlockOption.NothingSelected -> NoBlockHandler()
     }
+
+    private suspend fun reelsCountedToday(): Int = reelCountStore.observeDay(timeProvider.localDateNow()).first().values.sum()
 
     override suspend fun onEnterBlockedContent(dailyUsageMillis: Long): Boolean = handlerMutex.withLock {
         val shouldBlock = handler.onEnterContent(dailyUsageMillis)

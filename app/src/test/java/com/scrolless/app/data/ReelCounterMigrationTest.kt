@@ -41,12 +41,12 @@ class ReelCounterMigrationTest {
     private val context = RuntimeEnvironment.getApplication()
 
     private fun openDatabase() = Room.databaseBuilder(context, ScrollessDatabase::class.java, "reel-counter-migration.db")
-        .addMigrations(ScrollessDatabase.MIGRATION_13_14)
+        .addMigrations(ScrollessDatabase.MIGRATION_13_14, ScrollessDatabase.MIGRATION_14_15)
         .allowMainThreadQueries()
         .build()
 
     @Test
-    fun `upgrading from 13 keeps settings and history and starts with no reels`() = runBlocking {
+    fun `upgrading from 13 keeps settings and history and starts with no reels or reel limit`() = runBlocking {
         val nights = BlockedHours.range(LocalTime.of(22, 0), LocalTime.of(7, 0))
         openDatabase().apply {
             userSettingsDao().insert(
@@ -58,6 +58,7 @@ class ReelCounterMigrationTest {
                     "VALUES ('REELS', 5000, '2026-01-02T10:00:00', 0)",
             )
             db.dropColumn("session_segments", "reelCount")
+            db.dropColumn("user_settings", "reel_limit")
             db.execSQL("DROP TABLE reel_counts")
             db.version = 13
             close()
@@ -76,6 +77,7 @@ class ReelCounterMigrationTest {
         assertEquals(BlockOption.DailyLimit, settings.activeBlockOption)
         assertEquals(90_000L, settings.dailyLimit)
         assertEquals(nights.mask, settings.blockedHours)
+        assertEquals(0, settings.reelLimit)
         assertEquals(5_000L to 0, segments)
         assertTrue(counts.isEmpty())
     }
