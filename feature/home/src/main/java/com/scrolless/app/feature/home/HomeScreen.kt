@@ -122,6 +122,7 @@ import com.scrolless.app.designsystem.util.radialGradientScrim
 import com.scrolless.app.designsystem.util.rememberHapticHelper
 import com.scrolless.app.feature.home.components.InlineUsageAnalyticsPanel
 import com.scrolless.app.feature.home.components.ProgressCard
+import com.scrolless.app.feature.home.components.ReelCountCard
 import com.scrolless.app.feature.home.components.TodayBlockingControls
 import com.scrolless.app.feature.home.components.WeekdayAverageSection
 import com.scrolless.app.feature.home.components.analyticsForDate
@@ -718,6 +719,9 @@ private fun HomeContent(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                ReelCountCard(count = analytics.dayReelCount)
+                Spacer(modifier = Modifier.height(8.dp))
+
                 AnimatedVisibility(
                     visible = analytics.selectedDate == analytics.today,
                     enter = expandVertically(
@@ -753,6 +757,7 @@ private fun HomeContent(
                     Spacer(modifier = Modifier.height(24.dp))
                     WeekdayAverageSection(
                         weekdayAverages = analytics.weekdayAverages,
+                        weekdayReelAverages = analytics.weekdayReelAverages,
                         selectedPeriod = uiState.averagePeriod,
                         onPeriodSelected = { onAveragePeriodSelected(it) },
                     )

@@ -18,6 +18,7 @@ package com.scrolless.app.accessibility
 
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
+import android.graphics.Rect
 import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -188,7 +189,28 @@ internal class ContentScanner(
             app = blockableApp,
             blockingSuppressed = shouldSuppressBlocking(blockableApp, cover),
             cover = cover,
+            isStories = isStories(blockableApp, appWindows),
+            pagePosition = if (blockableApp.app == BlockableApp.SHORTS) shortsPagePosition(blockableApp) else null,
         )
+    }
+
+    private fun AccessibilityNodeInfo.shortsPagePosition(app: ResolvedBlockableApp): Int? {
+        val pagerHeight = findAccessibilityNodeInfosByViewId(app.getViewId("reel_recycler"))
+            .filter { it.isVisibleToUser }
+            .maxOfOrNull { it.screenHeight() }
+            ?: return null
+        val pages = findAccessibilityNodeInfosByViewId(app.getViewId("reel_player_page_container"))
+            .filter { it.isVisibleToUser }
+            .map { ShortsPage(it.screenHeight(), it.collectionItemInfo?.rowIndex) }
+        return fillingPageIndex(pages, pagerHeight)
+    }
+
+    private fun AccessibilityNodeInfo.screenHeight(): Int = Rect().also(::getBoundsInScreen).height()
+
+    private fun AccessibilityNodeInfo.isStories(blockableApp: ResolvedBlockableApp, appWindows: AppWindows): Boolean {
+        if (!includeStories()) return false
+        val storiesMethod = blockableApp.app.getStoriesDetectionMethod() ?: return false
+        return matchesDetectionMethod(blockableApp, storiesMethod, appWindows)
     }
 
     private fun AccessibilityNodeInfo.detectContentCover(
