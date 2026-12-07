@@ -30,6 +30,6 @@ enum class BlockOption {
     /** Allows [BlockingSettings.intervalAllowanceMillis] per [BlockingSettings.intervalLengthMillis]. */
     IntervalTimer,
 
-    /** Nothing is blocked. */
+    /** Nothing is blocked, except during [BlockingSettings.blockedHours]. */
     NothingSelected,
 }

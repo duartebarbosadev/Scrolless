@@ -20,6 +20,7 @@ import com.scrolless.app.core.blocking.time.TimeProvider
 import com.scrolless.app.core.data.database.dao.UserSettingsDao
 import com.scrolless.app.core.data.database.model.toBlockingConfig
 import com.scrolless.app.core.model.BlockOption
+import com.scrolless.app.core.model.BlockedHours
 import com.scrolless.app.core.model.BlockingConfig
 import com.scrolless.app.core.model.IntervalUsage
 import com.scrolless.app.core.repository.BlockingConfigRepository
@@ -75,6 +76,10 @@ class BlockingConfigRepositoryImpl @Inject constructor(
             windowStart = current.startMillis,
             usage = current.usageMillis,
         )
+    }
+
+    override suspend fun setBlockedHours(blockedHours: BlockedHours) = writeMutex.withLock {
+        userSettingsDao.setBlockedHours(blockedHours.mask)
     }
 
     override suspend fun recordIntervalUsage(sessionStartMillis: Long, sessionEndMillis: Long): IntervalUsage = writeMutex.withLock {

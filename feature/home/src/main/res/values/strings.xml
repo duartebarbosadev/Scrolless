@@ -48,6 +48,8 @@
 
     <string name="app_reels" translatable="false">Reels</string>
 
+    <string name="app_instagram_lite" translatable="false">Instagram Lite</string>
+
     <string name="app_shorts" translatable="false">Shorts</string>
 
     <string name="app_snapchat" translatable="false">Snapchat</string>
@@ -59,6 +61,36 @@
     <!-- Home mode button. Two short lines split by \n, roughly 12 characters per line. Same for daily_limit and time_interval. -->
 
     <string name="block_all">Block\nAll</string>
+
+    <!-- Blocked hours: times of day when shorts are always blocked, whichever mode is selected, even none. -->
+
+    <string name="blocked_hours_title">Blocked hours</string>
+
+    <!-- Home card subtitle when no blocked hours are set. -->
+    <string name="blocked_hours_card_empty">Block shorts at set times, like at night</string>
+
+    <!-- %1$s lists the blocked ranges, such as "22:00–07:00" or "09:00–17:00, 22:00–07:00". -->
+    <string name="blocked_hours_card_ranges">%1$s every day</string>
+
+    <!-- %1$s is when the blocked time that's on now ends, such as "07:00". -->
+    <string name="blocked_hours_card_now">On now, until %1$s</string>
+
+    <!-- %1$s is how long shorts are blocked each day, such as "12h". Shown when the ranges are too many to list. -->
+    <string name="blocked_hours_card_total">%1$s a day</string>
+
+    <string name="blocked_hours_dialog_description">Shorts stay blocked at these times every day, whatever mode you\'re in.</string>
+
+    <string name="blocked_hours_add">Add blocked time</string>
+
+    <!-- Between the two times of a blocked range, as in "22:00 to 07:00". -->
+    <string name="blocked_hours_to">to</string>
+
+    <!-- Content description of the button that removes one blocked range. -->
+    <string name="blocked_hours_remove">Remove</string>
+
+    <string name="blocked_hours_dialog_cancel">Cancel</string>
+
+    <string name="blocked_hours_dialog_save">Save</string>
 
     <!-- Small button next to background_battery_step; opens Android's battery-optimisation prompt. Keep it short. -->
 
@@ -217,7 +249,7 @@
     <string name="usage_analytics_next_day">Next day</string>
     <string name="usage_analytics_swipe_hint">&lt; Swipe to view days &gt;</string>
     <string name="usage_analytics_timeline_title">Timeline</string>
-    <string name="usage_analytics_average_title">Average</string>
+    <string name="usage_analytics_by_weekday_title">By weekday</string>
     <string name="usage_analytics_average_week">Last week</string>
     <string name="usage_analytics_average_month">Last month</string>
     <string name="usage_analytics_average_year">Last year</string>

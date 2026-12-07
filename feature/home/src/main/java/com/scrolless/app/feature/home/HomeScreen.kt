@@ -23,18 +23,18 @@ import android.os.SystemClock
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -91,10 +91,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -125,12 +125,14 @@ import com.scrolless.app.feature.home.components.ProgressCard
 import com.scrolless.app.feature.home.components.TodayBlockingControls
 import com.scrolless.app.feature.home.components.WeekdayAverageSection
 import com.scrolless.app.feature.home.components.analyticsForDate
+import com.scrolless.app.feature.home.components.rememberLocalTime
 import com.scrolless.app.feature.home.debug.FloatingDebugUsagePanel
 import com.scrolless.app.feature.home.debug.ScreenshotMode
 import com.scrolless.app.feature.home.dialogs.AccessibilityExplainerBottomSheet
 import com.scrolless.app.feature.home.dialogs.AccessibilitySuccessBottomSheet
 import com.scrolless.app.feature.home.dialogs.AccessibilitySuccessBottomSheetPreview
 import com.scrolless.app.feature.home.dialogs.BackgroundSetupBottomSheet
+import com.scrolless.app.feature.home.dialogs.BlockedHoursDialog
 import com.scrolless.app.feature.home.dialogs.HelpDialog
 import com.scrolless.app.feature.home.dialogs.IntervalTimerDialog
 import com.scrolless.app.feature.home.dialogs.ServiceNotRunningBottomSheet
@@ -201,9 +203,10 @@ fun HomeScreen(
 
     var showTimeLimitDialog by remember { mutableStateOf(false) }
     var showHelpDialog by remember { mutableStateOf(false) }
-    var setupSheet by rememberSaveable(stateSaver = SetupSheetSaver) { mutableStateOf<SetupSheet?>(null) }
+    var setupSheet by rememberSaveable(stateSaver = SetupSheetSaver) { mutableStateOf(null) }
     var debugBypassAccessibilityCheck by remember { mutableStateOf(false) }
     var showIntervalTimerDialog by remember { mutableStateOf(false) }
+    var showBlockedHoursDialog by remember { mutableStateOf(false) }
     var pendingIntervalBreak by remember { mutableLongStateOf(DEFAULT_INTERVAL_BREAK_MILLIS) }
     var pendingIntervalAllowance by remember { mutableLongStateOf(DEFAULT_INTERVAL_ALLOWANCE_MILLIS) }
     val pauseRemainingMillis = rememberPauseRemainingTime(uiState.pauseUntilMillis)
@@ -312,7 +315,10 @@ fun HomeScreen(
         animationSpec = accentColorAnimationSpec,
         label = "limitAccentColor",
     )
-    val shouldShowHealthyBackground = uiState.blockOption == BlockOption.BlockAll && !isPauseActive
+    // Green whenever everything is blocked: Block All, or a blocked time in any mode
+    val now by rememberLocalTime()
+    val isEverythingBlocked = uiState.blockOption == BlockOption.BlockAll || uiState.settings.blockedHours.isBlockedAt(now)
+    val shouldShowHealthyBackground = isEverythingBlocked && !isPauseActive
     val backgroundAccentTargetColor = when {
         isPauseActive -> progressbar_orange_use
         shouldShowHealthyBackground -> progressbar_green_use
@@ -402,6 +408,16 @@ fun HomeScreen(
                     showAccessibilityExplainerPrompt()
                 }
             },
+            onBlockedHoursClick = {
+                val shouldBypass = BuildConfig.DEBUG && debugBypassAccessibilityCheck
+                if (shouldBypass || context.isAccessibilityServiceEnabled(accessibilityServiceClass)) {
+                    Timber.d("Blocked hours edit requested")
+                    showBlockedHoursDialog = true
+                } else {
+                    Timber.w("Accessibility service not enabled. Showing explainer (blocked hours).")
+                    showAccessibilityExplainerPrompt()
+                }
+            },
             onPauseToggle = { shouldPause ->
 
                 val shouldBypass = BuildConfig.DEBUG && debugBypassAccessibilityCheck
@@ -465,6 +481,21 @@ fun HomeScreen(
         )
     }
 
+    if (showBlockedHoursDialog) {
+        BlockedHoursDialog(
+            initialBlockedHours = uiState.settings.blockedHours,
+            onConfirm = { blockedHours ->
+                Timber.i("Blocked hours saved: %s", blockedHours.ranges())
+                showBlockedHoursDialog = false
+                viewModel.onBlockedHoursChange(blockedHours)
+            },
+            onDismiss = {
+                Timber.d("Blocked hours dialog dismissed")
+                showBlockedHoursDialog = false
+            },
+        )
+    }
+
     if (showHelpDialog) {
         HelpDialog(
             onDismiss = {
@@ -495,9 +526,14 @@ fun HomeScreen(
             // a reboot) doesn't pull the app to the front; "Open" sets it again.
             viewModel.setWaitingForAccessibility(false)
         }
+        if (status == AccessibilityServiceStatus.Disabled) viewModel.onServiceDisabled()
         when (status) {
             AccessibilityServiceStatus.EnabledNotRunning -> when (setupSheet) {
-                null -> {
+                // Recreating the activity (theme change, rotation) runs this again, so respect a
+                // dismissal the user already made for this stop.
+                null -> if (viewModel.isServiceStoppedSheetDismissed) {
+                    Timber.d("Accessibility service still not running - recovery sheet was dismissed")
+                } else {
                     Timber.w("Accessibility service enabled but not running - showing recovery sheet")
                     setupSheet = SetupSheet.ServiceStopped
                 }
@@ -545,6 +581,7 @@ fun HomeScreen(
             onDismiss = {
                 setupSheet = null
                 viewModel.setWaitingForAccessibility(false)
+                viewModel.onServiceStoppedSheetDismissed()
             },
         )
 
@@ -575,6 +612,7 @@ private fun HomeContent(
     onHelpClicked: () -> Unit,
     onIntervalTimerClick: () -> Unit,
     onIntervalTimerEdit: () -> Unit,
+    onBlockedHoursClick: () -> Unit,
     onPauseToggle: (Boolean) -> Unit,
     onDebugUsageChanged: (List<SessionSegment>) -> Unit = {},
     onDebugUsageReset: () -> Unit = {},
@@ -608,8 +646,12 @@ private fun HomeContent(
     val dateSwipeThresholdPx = with(LocalDensity.current) { 32.dp.toPx() }
     val coroutineScope = rememberCoroutineScope()
 
-    // Determine if blocking is currently active (user would be blocked if they tried to view content)
-    val isBlockingActive = when (uiState.blockOption) {
+    // Updates every minute, so a blocked hour starting or ending shows without anything else changing
+    val now by rememberLocalTime()
+
+    // Determine if blocking is currently active (user would be blocked if they tried to view content).
+    // Blocked hours block whatever the mode, even with none selected.
+    val isBlockingActive = uiState.settings.blockedHours.isBlockedAt(now) || when (uiState.blockOption) {
         // Always blocking
         BlockOption.BlockAll -> true
 
@@ -680,12 +722,12 @@ private fun HomeContent(
                     visible = analytics.selectedDate == analytics.today,
                     enter = expandVertically(
                         expandFrom = Alignment.Top,
-                        animationSpec = tween(220),
-                    ) + fadeIn(animationSpec = tween(140)),
+                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                    ) + fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
                     exit = shrinkVertically(
                         shrinkTowards = Alignment.Top,
-                        animationSpec = tween(180),
-                    ) + fadeOut(animationSpec = tween(100)),
+                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                    ) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
                 ) {
                     TodayBlockingControls(
                         uiState = uiState,
@@ -696,6 +738,7 @@ private fun HomeContent(
                         onConfigureDailyLimit = onConfigureDailyLimit,
                         onIntervalTimerClick = onIntervalTimerClick,
                         onIntervalTimerEdit = onIntervalTimerEdit,
+                        onBlockedHoursClick = onBlockedHoursClick,
                         onPauseToggle = onPauseToggle,
                     )
                 }
@@ -851,7 +894,7 @@ private fun DateNavigator(
 
     Surface(
         modifier = modifier.height(40.dp),
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.largeIncreased,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.52f),
         contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)),
@@ -861,7 +904,12 @@ private fun DateNavigator(
             modifier = Modifier.padding(horizontal = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (canGoBack) {
+            // An arrow with nowhere to go slides away instead of sitting there dimmed
+            AnimatedVisibility(
+                visible = canGoBack,
+                enter = fadeIn() + expandHorizontally(),
+                exit = fadeOut() + shrinkHorizontally(),
+            ) {
                 DateNavButton(
                     onClick = onPrevious,
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
@@ -891,7 +939,11 @@ private fun DateNavigator(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (canGoForward) {
+            AnimatedVisibility(
+                visible = canGoForward,
+                enter = fadeIn() + expandHorizontally(),
+                exit = fadeOut() + shrinkHorizontally(),
+            ) {
                 DateNavButton(
                     onClick = onNext,
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -923,7 +975,7 @@ private fun DateNavButton(onClick: () -> Unit, imageVector: ImageVector, content
 
 @Composable
 private fun LocalDate.formatHeaderDate(): String {
-    val locale = Locale.current.platformLocale
+    val locale = LocalLocale.current.platformLocale
     // Let the locale decide the order and punctuation, e.g. "Wed, Oct 7", "Wed 7 Oct", "10月7日(水)".
     val formatter = remember(locale) {
         DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEMMMd"), locale)
@@ -982,7 +1034,6 @@ fun HelpButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun SettingsButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
     val hapticHelper = rememberHapticHelper()
@@ -1041,7 +1092,6 @@ private fun HomeBackground(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 fun Modifier.dateSwipeGesture(
     pagerState: PagerState,
     todayPage: Int,
@@ -1120,6 +1170,7 @@ fun HomeScreenPreview() {
                 onHelpClicked = {},
                 onIntervalTimerClick = {},
                 onIntervalTimerEdit = {},
+                onBlockedHoursClick = {},
                 onPauseToggle = { _ -> },
             )
         }
@@ -1137,6 +1188,7 @@ fun PreviewBlockAll() {
             onHelpClicked = {},
             onIntervalTimerClick = {},
             onIntervalTimerEdit = {},
+            onBlockedHoursClick = {},
             onPauseToggle = { _ -> },
         )
     }
@@ -1153,6 +1205,7 @@ fun PreviewNothingSelected() {
             onHelpClicked = {},
             onIntervalTimerClick = {},
             onIntervalTimerEdit = {},
+            onBlockedHoursClick = {},
             onPauseToggle = { _ -> },
         )
     }
@@ -1180,6 +1233,7 @@ fun PreviewIntervalTimerSelected() {
             onHelpClicked = {},
             onIntervalTimerClick = {},
             onIntervalTimerEdit = {},
+            onBlockedHoursClick = {},
             onPauseToggle = { _ -> },
         )
     }
@@ -1207,6 +1261,7 @@ fun PreviewIntervalTimer() {
             onHelpClicked = {},
             onIntervalTimerClick = {},
             onIntervalTimerEdit = {},
+            onBlockedHoursClick = {},
             onPauseToggle = { _ -> },
         )
         IntervalTimerDialog(
@@ -1229,6 +1284,7 @@ fun PreviewHelpDialog() {
             onHelpClicked = {},
             onIntervalTimerClick = {},
             onIntervalTimerEdit = {},
+            onBlockedHoursClick = {},
             onPauseToggle = { _ -> },
         )
         HelpDialog { }
@@ -1246,6 +1302,7 @@ fun PreviewAccessibilityExplainer() {
             onHelpClicked = {},
             onIntervalTimerClick = {},
             onIntervalTimerEdit = {},
+            onBlockedHoursClick = {},
             onPauseToggle = { _ -> },
         )
         AccessibilityExplainerBottomSheet { }
@@ -1263,6 +1320,7 @@ fun PreviewAccessibilitySuccessDialog() {
             onHelpClicked = {},
             onIntervalTimerClick = {},
             onIntervalTimerEdit = {},
+            onBlockedHoursClick = {},
             onPauseToggle = { _ -> },
         )
         AccessibilitySuccessBottomSheetPreview()

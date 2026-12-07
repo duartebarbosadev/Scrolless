@@ -29,7 +29,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
 */
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.library)
@@ -39,17 +38,8 @@ plugins {
 
 android {
     namespace = "com.scrolless.app.core.data"
-    compileSdk =
-        libs.versions.compileSdk
-            .get()
-            .toInt()
 
     defaultConfig {
-        minSdk =
-            libs.versions.minSdk
-                .get()
-                .toInt()
-
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
     }
@@ -71,26 +61,16 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget = JvmTarget.JVM_17
-    }
-}
-
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.compose.runtime)
-
-    // Image loading
-    implementation(libs.coil.kt.compose)
 
     // Compose
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)
 
     // Dependency injection
-    implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 
@@ -106,8 +86,7 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-    androidTestImplementation(libs.mockk.android)
-    testImplementation(libs.mockk.android)
+    testImplementation(libs.mockk.jvm)
 
     coreLibraryDesugaring(libs.core.jdk.desugaring)
 

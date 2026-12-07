@@ -57,8 +57,9 @@ class IntervalTimerBlockHandler(
             return BlockingResult.BlockNow
         }
 
-        Timber.v("IntervalTimer.onPeriodic: usage=%d/%d -> continue", usage, allowanceMillis)
-        return BlockingResult.CheckLater(allowanceMillis - usage)
+        val checkInMillis = allowanceMillis - usage
+        Timber.v("IntervalTimer.onPeriodic: usage=%d/%d -> check in %d", usage, allowanceMillis, checkInMillis)
+        return BlockingResult.CheckLater(checkInMillis)
     }
 
     override suspend fun onExitContent(sessionStartMillis: Long, sessionEndMillis: Long) {
