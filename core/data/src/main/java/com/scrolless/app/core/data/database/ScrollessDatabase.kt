@@ -21,8 +21,10 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.scrolless.app.core.data.database.dao.ReelCountDao
 import com.scrolless.app.core.data.database.dao.SessionSegmentDao
 import com.scrolless.app.core.data.database.dao.UserSettingsDao
+import com.scrolless.app.core.data.database.model.ReelCountEntity
 import com.scrolless.app.core.data.database.model.SessionSegmentEntity
 import com.scrolless.app.core.data.database.model.UserSettingsEntity
 
@@ -33,8 +35,9 @@ import com.scrolless.app.core.data.database.model.UserSettingsEntity
     entities = [
         UserSettingsEntity::class,
         SessionSegmentEntity::class,
+        ReelCountEntity::class,
     ],
-    version = 13,
+    version = 15,
     exportSchema = false,
 )
 @TypeConverters(LocalDateTypeConverters::class, BlockableAppTypeConverters::class, LocalDateTimeTypeConverters::class)
@@ -42,6 +45,8 @@ abstract class ScrollessDatabase : RoomDatabase() {
     abstract fun userSettingsDao(): UserSettingsDao
 
     abstract fun sessionSegmentDao(): SessionSegmentDao
+
+    abstract fun reelCountDao(): ReelCountDao
 
     companion object {
         val MIGRATION_2_3 = object : Migration(2, 3) {
@@ -318,6 +323,26 @@ abstract class ScrollessDatabase : RoomDatabase() {
         val MIGRATION_12_13 = object : Migration(12, 13) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE user_settings ADD COLUMN blocked_hours INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS reel_counts (
+                        date TEXT NOT NULL,
+                        app TEXT NOT NULL,
+                        count INTEGER NOT NULL,
+                        PRIMARY KEY(date, app)
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL("ALTER TABLE session_segments ADD COLUMN reelCount INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+        val MIGRATION_14_15 = object : Migration(14, 15) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE user_settings ADD COLUMN reel_limit INTEGER NOT NULL DEFAULT 0")
             }
         }
     }

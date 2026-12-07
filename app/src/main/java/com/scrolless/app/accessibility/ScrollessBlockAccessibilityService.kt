@@ -20,6 +20,7 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.annotation.SuppressLint
 import android.content.ComponentName
+import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -29,17 +30,20 @@ import com.scrolless.app.core.accessibility.AccessibilityServiceConnection
 import com.scrolless.app.core.blocking.BlockingManager
 import com.scrolless.app.core.model.BlockOption
 import com.scrolless.app.core.model.BlockableApp
+import com.scrolless.app.core.model.BlockedHours
 import com.scrolless.app.core.model.BlockingConfig
 import com.scrolless.app.core.model.BlockingResult
 import com.scrolless.app.core.model.ContentBlockAction
 import com.scrolless.app.core.model.ResolvedBlockableApp
 import com.scrolless.app.core.repository.BlockingConfigRepository
+import com.scrolless.app.core.repository.ReelCountStore
 import com.scrolless.app.core.repository.SessionTracker
 import com.scrolless.app.core.repository.UserSettingsStore
 import com.scrolless.app.debug.DebugOverlayConfig
 import com.scrolless.app.ui.overlay.BlockedContentOverlayManager
 import com.scrolless.app.ui.overlay.TimerOverlayManager
 import dagger.hilt.android.AndroidEntryPoint
+import java.time.LocalDateTime
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
@@ -66,6 +70,7 @@ import timber.log.Timber
  * - [BlockOption.BlockAll]: Immediately blocks all detected content.
  * - [BlockOption.DailyLimit]: Allows usage up to a configured daily time limit.
  * - [BlockOption.IntervalTimer]: Allows usage within scheduled intervals.
+ * - [BlockOption.ReelLimit]: Allows a configured number of counted reels per day.
  * - [BlockOption.NothingSelected]: No blocking is performed.
  *
  * Depending on the app, blocking is enforced either by:
@@ -128,6 +133,13 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     @Inject
     lateinit var userSettingsStore: UserSettingsStore
 
+    /** Saves how many reels were viewed each day. */
+    @Inject
+    lateinit var reelCountStore: ReelCountStore
+
+    /** Decides which scrolls land on a new reel. Outlives sessions so a short gap doesn't recount. */
+    private val reelDetector = ReelBoundaryDetector()
+
     /** Manages the floating timer overlay that shows remaining or elapsed time. */
     @Inject
     lateinit var timerOverlayManager: TimerOverlayManager
@@ -177,9 +189,18 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
 
     private fun isPauseActive(now: Long = System.currentTimeMillis()): Boolean = pauseUntilMillis > now
 
-    /** True if blocking is currently skipped due to an active pause or DM exemption. */
+    private var currentActiveOption: BlockOption = BlockOption.NothingSelected
+
+    private var currentBlockedHours: BlockedHours = BlockedHours.NONE
+
+    /** True if blocking is currently skipped due to a pause, a DM exemption or an app the reel limit can't count. */
     private val isBlockingSuppressed: Boolean
-        get() = isPauseActive() || contentSession?.blockingSuppressed == true
+        get() = isPauseActive() || contentSession?.blockingSuppressed == true || isOutsideReelLimit()
+
+    private fun isOutsideReelLimit(): Boolean {
+        val session = contentSession ?: return false
+        return skipsReelLimit(currentActiveOption, currentBlockedHours, reelDetector.countsReels(session.app), LocalDateTime.now())
+    }
 
     /** Currently tracked target app in the foreground, or null if unrelated. */
     private var currentForegroundBrainRotApp: ResolvedBlockableApp? = null
@@ -271,6 +292,8 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 .distinctUntilChanged()
                 .collect { (option, settings) ->
                     Timber.d("Blocking option changed: %s", option)
+                    currentActiveOption = option
+                    currentBlockedHours = settings.blockedHours
                     blockingManager.init(option, settings)
                     reconsiderVisibleContent()
                 }
@@ -363,6 +386,40 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             return
         }
 
+        // Scroll events only feed reel counting. Never send them to the window scan below:
+        // a swipe produces many of them and each scan walks the whole window tree.
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
+            onReelScroll(event)
+            return
+        }
+
+        val swappedPlayer = contentSwapIn(event)
+        trackScreen(event)
+        swappedPlayer?.takeIf(reelDetector::isVisiting)?.let(::countReel)
+    }
+
+    /** Returns the app whose video was replaced in place, for apps that report no scroll position. */
+    private fun contentSwapIn(event: AccessibilityEvent): BlockableApp? {
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) return null
+        val packageName = event.packageName?.toString()
+        val className = event.className?.toString()
+        val descriptionChanged = event.contentChangeTypes and AccessibilityEvent.CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION != 0
+        if (!reelDetector.mayBeContentSwap(packageName, className, descriptionChanged)) return null
+        val source = event.source ?: return null
+        val bounds = Rect().also(source::getBoundsInScreen)
+        return reelDetector.onContentSwap(
+            ContentChangeSignal(
+                packageName = packageName,
+                className = className,
+                viewId = source.viewIdResourceName,
+                widthFraction = bounds.width().toFloat() / resources.displayMetrics.widthPixels,
+                heightFraction = bounds.height().toFloat() / resources.displayMetrics.heightPixels,
+                descriptionChanged = descriptionChanged,
+            ),
+        )
+    }
+
+    private fun trackScreen(event: AccessibilityEvent) {
         // TYPE_WINDOW_STATE_CHANGED also triggers for dialogs, popups, and keyboards.
         // Only record components ending in "Activity" so transient UI does not overwrite the active screen.
         val className = event.className?.toString()
@@ -400,6 +457,45 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 blockedContentOverlayManager.hide()
             }
         }
+    }
+
+    /** Counts a reel if this scroll landed on a new one. */
+    private fun onReelScroll(event: AccessibilityEvent) {
+        val packageName = event.packageName?.toString() ?: return
+        // Reading the source asks the other app for it, so skip events that can't count.
+        if (!reelDetector.mayReportPosition(packageName, event.className?.toString(), event.fromIndex)) return
+        val source = event.source ?: return
+        val bounds = Rect().also(source::getBoundsInScreen)
+        val signal = ScrollSignal(
+            packageName = packageName,
+            className = event.className?.toString(),
+            viewId = source.viewIdResourceName,
+            sourceHeightFraction = bounds.height().toFloat() / resources.displayMetrics.heightPixels,
+            fromIndex = event.fromIndex,
+            scrollY = event.scrollY,
+            sourceHeightPx = bounds.height(),
+        )
+        reelDetector.onScroll(signal, System.currentTimeMillis())?.let(::countReel)
+    }
+
+    private fun syncReelVisit(session: ContentSession) {
+        if (!session.entryAllowed || session.isCovered || !reelDetector.countsReels(session.app)) return
+        val app = session.app.app
+        val now = System.currentTimeMillis()
+        if (session.content.isStories) {
+            reelDetector.onVisitEnded(app, now)
+        } else {
+            if (reelDetector.onVisitStarted(app, now)) countReel(app)
+            session.content.pagePosition?.let { position ->
+                repeat(reelDetector.onPagePosition(app, position)) { countReel(app) }
+            }
+        }
+    }
+
+    private fun countReel(app: BlockableApp) {
+        Timber.d("Counting a reel (app=%s)", app)
+        contentSession?.takeIf { it.app.app == app }?.addReel()
+        serviceScope.launch { reelCountStore.increment(app) }
     }
 
     /** Records when the user opens or leaves a monitored app and adjusts tracking accordingly. */
@@ -453,6 +549,8 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             } else {
                 val suppressionChanged = activeSession.blockingSuppressed != detectedContent.blockingSuppressed
                 activeSession.content = detectedContent
+                // The same session can move between Stories and reels.
+                syncReelVisit(activeSession)
                 if (activeSession.isCovered && detectedContent.cover?.let { blockedContentOverlayManager.show(it) } != true) {
                     // The failed update removed the cover. Start a new viewing period below.
                     onBlockedContentExited()
@@ -490,9 +588,12 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             if (viewingSession !== session) return@launch
             if (!isBlockingSuppressed && shouldBlock) {
                 Timber.i("Blocking on enter")
+                reelDetector.onVisitBlocked(session.app.app)
                 enforceBlocking(session)
                 return@launch
             }
+            session.entryAllowed = true
+            syncReelVisit(session)
 
             // Viewing is allowed now, so remove any cover kept from an earlier visit.
             if (session.app.coverDetector != null) {
@@ -559,6 +660,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     private fun onBlockedContentExited(appLeft: Boolean = false) {
         val session = contentSession
         contentSession = null
+        session?.let { reelDetector.onVisitEnded(it.app.app, System.currentTimeMillis()) }
         val hadCover = session?.content?.cover != null
         val finished = session?.finish(System.currentTimeMillis())
         stopPeriodicCheck()
@@ -579,11 +681,10 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
 
     /** Records viewing time in the session tracker and closes the session with the blocking manager. */
     private suspend fun saveViewing(finished: FinishedViewing) {
-        if (finished.durationMillis >= MIN_TRACKED_DURATION_MILLIS) {
-            sessionTracker.addToDailyUsage(finished.durationMillis, finished.app.app)
+        if (finished.isLongEnoughToRecord) {
+            sessionTracker.addToDailyUsage(finished.durationMillis, finished.app.app, finished.reelCount)
             blockingManager.onExitBlockedContent(finished.startedAtMillis, finished.endedAtMillis)
         } else {
-            // Sub-second duration (such as content immediately blocked on enter) does not count as viewed content.
             blockingManager.onExitBlockedContent(finished.startedAtMillis, finished.startedAtMillis)
         }
     }
@@ -622,6 +723,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 }
                 // Stop counting only after the cover was shown successfully.
                 val finished = session.cover(System.currentTimeMillis()) ?: return
+                reelDetector.onVisitEnded(session.app.app, finished.endedAtMillis)
                 stopPeriodicCheck()
                 timerOverlayManager.dismissImmediately()
                 refreshServiceConfig()
@@ -735,9 +837,6 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     private companion object {
         /** Default event debounce timeout in ms (matches android:notificationTimeout in accessibility_service_config.xml). */
         const val DEFAULT_NOTIFICATION_TIMEOUT_MS = 250L
-
-        /** Minimum viewing duration required to record usage. Sub-second visits (like immediate blocks) are ignored. */
-        const val MIN_TRACKED_DURATION_MILLIS = 1_000L
 
         /** How long after connecting the service will bring the app back if it was waiting. */
         val WAITING_FOR_ACCESSIBILITY_WINDOW = 5.seconds

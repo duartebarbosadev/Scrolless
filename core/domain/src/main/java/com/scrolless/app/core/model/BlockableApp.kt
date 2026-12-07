@@ -320,6 +320,8 @@ enum class BlockableApp(
         detectionMethod
     }
 
+    fun getStoriesDetectionMethod(): DetectionMethod? = storiesDetectionMethod
+
     fun getDmExemptionRule(): DmExemptionRule? = dmExemptionRule
 
     fun getPackageIds(): List<String> = packageIds

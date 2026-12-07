@@ -60,6 +60,7 @@ data class UserSettingsEntity(
     @ColumnInfo(name = "except_reels_sent_by_dm", defaultValue = "0") val allowVideosSentByDm: Boolean = false,
     @ColumnInfo(name = "has_seen_background_setup", defaultValue = "0") val hasSeenBackgroundSetup: Boolean = false,
     @ColumnInfo(name = "blocked_hours", defaultValue = "0") val blockedHours: Long = 0L,
+    @ColumnInfo(name = "reel_limit", defaultValue = "0") val reelLimit: Int = 0,
 )
 
 fun UserSettingsEntity.toBlockingConfig(): BlockingConfig = BlockingConfig(
@@ -69,6 +70,7 @@ fun UserSettingsEntity.toBlockingConfig(): BlockingConfig = BlockingConfig(
         intervalAllowanceMillis = intervalAllowance,
         intervalLengthMillis = intervalLength,
         blockedHours = BlockedHours(blockedHours),
+        reelLimit = reelLimit,
     ),
     intervalUsage = IntervalUsage(startMillis = intervalWindowStartAt, usageMillis = intervalUsage),
 )

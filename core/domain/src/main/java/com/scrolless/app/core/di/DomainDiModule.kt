@@ -35,6 +35,7 @@ import com.scrolless.app.core.blocking.BlockingManager
 import com.scrolless.app.core.blocking.BlockingManagerImpl
 import com.scrolless.app.core.blocking.time.TimeProvider
 import com.scrolless.app.core.repository.BlockingConfigRepository
+import com.scrolless.app.core.repository.ReelCountStore
 import com.scrolless.app.core.repository.SessionTracker
 import dagger.Module
 import dagger.Provides
@@ -51,5 +52,6 @@ object DomainDiModule {
         timeProvider: TimeProvider,
         sessionTracker: SessionTracker,
         blockingConfigRepository: BlockingConfigRepository,
-    ): BlockingManager = BlockingManagerImpl(sessionTracker, blockingConfigRepository, timeProvider = timeProvider)
+        reelCountStore: ReelCountStore,
+    ): BlockingManager = BlockingManagerImpl(sessionTracker, blockingConfigRepository, reelCountStore, timeProvider)
 }

@@ -83,6 +83,40 @@ class TikTokScreenDetectorTest {
         assertNull(lite.coverBounds(emptyList(), bounds))
     }
 
+    @Test
+    fun `a LIVE in the feed covers the feed pager but not native navigation`() {
+        assertEquals(ContentBounds(0, 0, 1000, 1800), detector.coverBounds(fixture("live")))
+    }
+
+    @Test
+    fun `a LIVE waiting below the screen does not match`() {
+        val nodes = fixture("live").map {
+            if (it.viewId.startsWith("tv_live")) it.copy(bounds = ContentBounds(300, 3400, 700, 1800)) else it
+        }
+        assertNull(detector.coverBounds(nodes))
+    }
+
+    @Test
+    fun `a LIVE label outside the feed pager does not match`() {
+        val nodes = fixture("live").map {
+            if (it.viewId.startsWith("tv_live")) it.copy(bounds = ContentBounds(300, 1900, 700, 1950)) else it
+        }
+        assertNull(detector.coverBounds(nodes))
+    }
+
+    @Test
+    fun `a hidden LIVE stays covered only under the active cover`() {
+        val nodes = fixture("live").map { it.copy(isVisible = false) }
+        val pager = ContentBounds(0, 0, 1000, 1800)
+        assertNull(detector.coverBounds(nodes))
+        assertEquals(pager, detector.coverBounds(nodes, activeCoverBounds = pager))
+    }
+
+    @Test
+    fun `Lite does not look for the regular TikTok LIVE labels`() {
+        assertNull(TikTokScreenDetector(BlockableApp.TIKTOK_LITE).coverBounds(fixture("live")))
+    }
+
     private fun fixture(name: String): List<ContentCoverNode> {
         val stream = requireNotNull(javaClass.getResourceAsStream("/tiktok/$name.xml"))
         val document = stream.use { DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(it) }
