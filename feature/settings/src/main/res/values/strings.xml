@@ -48,4 +48,7 @@
     <string name="settings_include_stories_title">Include Stories</string>
     <string name="settings_include_stories_description">Count time spent viewing Stories and apply your current blocking mode and limits.</string>
     <string name="settings_include_stories_note">Currently supported on Instagram, Snapchat, Facebook, and Facebook Lite.</string>
+    <string name="settings_finish_current_reel_title">Let me finish the current reel</string>
+    <string name="settings_finish_current_reel_description">When time runs out, block at your next swipe.</string>
+    <string name="settings_finish_current_reel_note">Instagram, Facebook, TikTok, YouTube Shorts and Spotlight only</string>
 </resources>

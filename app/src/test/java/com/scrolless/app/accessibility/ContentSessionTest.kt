@@ -69,6 +69,21 @@ class ContentSessionTest {
     }
 
     @Test
+    fun `finished viewing carries the reels counted during it`() {
+        val session = ContentSession(content, 1_000)
+        session.addReel()
+        session.addReel()
+
+        assertEquals(2, session.finish(6_000)!!.reelCount)
+    }
+
+    @Test
+    fun `only viewings of at least one second are recorded`() {
+        assertFalse(ContentSession(content, 1_000).finish(1_999)!!.isLongEnoughToRecord)
+        assertTrue(ContentSession(content, 1_000).finish(2_000)!!.isLongEnoughToRecord)
+    }
+
+    @Test
     fun `clock moving backwards cannot record negative usage`() {
         val session = ContentSession(content, 10_000)
 

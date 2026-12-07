@@ -46,7 +46,7 @@ class SessionTrackerImpl @Inject constructor(
 
     override suspend fun getDailyUsage(): Long = sessionSegmentStore.getTodayTotalDurationSnapshot()
 
-    override suspend fun addToDailyUsage(sessionTime: Long, app: BlockableApp) {
+    override suspend fun addToDailyUsage(sessionTime: Long, app: BlockableApp, reelCount: Int) {
         usageMutex.withLock {
             val currentSessionState = sessionState.get()
             val usageEnd = timeProvider.localDateTimeNow()
@@ -70,6 +70,8 @@ class SessionTrackerImpl @Inject constructor(
                     sessionTimeToday,
                 )
 
+                val reelsYesterday = (reelCount * sessionTimeYesterday / sessionTime).toInt()
+
                 // create session for yesterday
                 createSegment(
                     shouldCreateNewSession = currentSessionState.shouldStartNewSessionOnNextUsage,
@@ -77,6 +79,7 @@ class SessionTrackerImpl @Inject constructor(
                     sessionTime = sessionTimeYesterday,
                     currentSessionState = currentSessionState,
                     sessionStartDateTime = usageStart,
+                    reelCount = reelsYesterday,
                 )
 
                 // create session for today
@@ -86,6 +89,7 @@ class SessionTrackerImpl @Inject constructor(
                     sessionTime = sessionTimeToday,
                     currentSessionState = sessionState.get(),
                     sessionStartDateTime = midnight,
+                    reelCount = reelCount - reelsYesterday,
                 )
                 return
             }
@@ -96,6 +100,7 @@ class SessionTrackerImpl @Inject constructor(
                 sessionTime = sessionTime,
                 currentSessionState = currentSessionState,
                 sessionStartDateTime = usageStart,
+                reelCount = reelCount,
             )
         }
     }
@@ -106,9 +111,10 @@ class SessionTrackerImpl @Inject constructor(
         sessionTime: Long,
         currentSessionState: SessionState,
         sessionStartDateTime: LocalDateTime,
+        reelCount: Int,
     ) {
         if (shouldCreateNewSession) {
-            val newSegment = SessionSegment(app, sessionTime, sessionStartDateTime)
+            val newSegment = SessionSegment(app, sessionTime, sessionStartDateTime, reelCount)
             Timber.i("Creating a session segment with session time of %s", sessionTime)
             val newSessionId = sessionSegmentStore.addSessionSegment(newSegment)
             sessionState.updateAndGet {
@@ -124,6 +130,9 @@ class SessionTrackerImpl @Inject constructor(
             val updatedSessionTotal = currentSessionState.currentSessionTotalTime + sessionTime
             Timber.i("Updating current session with session time of %s", updatedSessionTotal)
             sessionSegmentStore.updateSessionSegmentDuration(currentSessionState.sessionId, updatedSessionTotal)
+            if (reelCount > 0) {
+                sessionSegmentStore.addSessionSegmentReels(currentSessionState.sessionId, reelCount)
+            }
             sessionState.updateAndGet {
                 it.copy(
                     segmentApp = app,

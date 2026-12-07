@@ -32,8 +32,9 @@ interface SessionTracker {
      *
      * @param sessionTime Duration of the session in milliseconds
      * @param app The app the session was on, if available
+     * @param reelCount Reels counted during the session
      */
-    suspend fun addToDailyUsage(sessionTime: Long, app: BlockableApp)
+    suspend fun addToDailyUsage(sessionTime: Long, app: BlockableApp, reelCount: Int = 0)
 
     /**
      * Called when a tracked app comes to the foreground.
