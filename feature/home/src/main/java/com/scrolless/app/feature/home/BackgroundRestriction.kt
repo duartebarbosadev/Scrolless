@@ -18,6 +18,7 @@ package com.scrolless.app.feature.home
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AppOpsManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -25,6 +26,7 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.os.Build
 import android.os.PowerManager
+import android.os.Process
 import android.provider.Settings
 import androidx.core.net.toUri
 import com.scrolless.app.feature.home.debug.DebugPhoneBrand
@@ -108,14 +110,43 @@ internal enum class BackgroundRestrictionOem(val settingsComponents: List<Settin
 internal fun Context.isIgnoringBatteryOptimizations(): Boolean =
     getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) ?: true
 
-/** Whether any background step is left for the user: the battery exemption or the OEM autostart switch. */
-internal fun BackgroundRestrictionOem?.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations: Boolean): Boolean =
-    !isIgnoringBatteryOptimizations || this?.hasAutostartManager == true
+private const val MIUI_OP_AUTO_START = 10008
+
+/**
+ * Whether the OEM autostart switch is on, or null when it can't be read. Only MIUI/HyperOS exposes
+ * it, as the hidden app op 10008 that its Autostart screen toggles.
+ */
+internal fun Context.isAutostartAllowed(oem: BackgroundRestrictionOem?): Boolean? {
+    if (oem != BackgroundRestrictionOem.Xiaomi) return null
+    return try {
+        val appOps = getSystemService(AppOpsManager::class.java) ?: return null
+        val checkOp = AppOpsManager::class.java.getMethod(
+            "checkOpNoThrow",
+            Int::class.javaPrimitiveType,
+            Int::class.javaPrimitiveType,
+            String::class.java,
+        )
+        checkOp.invoke(appOps, MIUI_OP_AUTO_START, Process.myUid(), packageName) == AppOpsManager.MODE_ALLOWED
+    } catch (e: Exception) {
+        // Non-MIUI ROMs (e.g. a simulated brand) reject the op; treat it as unknown.
+        Timber.d(e, "Could not read MIUI autostart state")
+        null
+    }
+}
+
+/**
+ * Whether any background step is left for the user: the battery exemption or the OEM autostart switch.
+ * An autostart switch whose state can't be read ([isAutostartAllowed] null) always counts as pending.
+ */
+internal fun BackgroundRestrictionOem?.hasPendingBackgroundSteps(
+    isIgnoringBatteryOptimizations: Boolean,
+    isAutostartAllowed: Boolean?,
+): Boolean = !isIgnoringBatteryOptimizations || (this?.hasAutostartManager == true && isAutostartAllowed != true)
 
 /** True on phones known to kill background apps while something is still left for the user to allow. */
 internal fun Context.needsBackgroundSetup(): Boolean {
     val oem = BackgroundRestrictionOem.current() ?: return false
-    return oem.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations())
+    return oem.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations(), isAutostartAllowed(oem))
 }
 
 /**
