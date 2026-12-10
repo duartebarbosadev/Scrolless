@@ -16,6 +16,10 @@
  */
 package com.scrolless.app.core.accessibility
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
+import android.content.Context
+import android.os.Build
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,5 +42,28 @@ object AccessibilityServiceConnection {
 
     fun onDisconnected() {
         connected.value = false
+    }
+
+    private const val PREFS_NAME = "accessibility_service_connection"
+    private const val KEY_RUNNING = "running"
+
+    /**
+     * Remembers across processes whether the service is running. Turning the service off destroys it
+     * normally, but a force-stop (e.g. clearing recent apps on Xiaomi) kills it first and leaves this set.
+     */
+    fun setRunning(context: Context, running: Boolean) {
+        prefs(context).edit().putBoolean(KEY_RUNNING, running).apply()
+    }
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    /** Whether the service was running when the app was force-stopped, which also turns the service off. */
+    fun wasForceStopped(context: Context): Boolean {
+        if (!prefs(context).getBoolean(KEY_RUNNING, false)) return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return true
+        val lastExit = context.getSystemService(ActivityManager::class.java)
+            ?.getHistoricalProcessExitReasons(context.packageName, 0, 1)
+            ?.firstOrNull()
+        return lastExit?.reason == ApplicationExitInfo.REASON_USER_REQUESTED
     }
 }
