@@ -23,7 +23,7 @@ import com.scrolless.app.core.model.BlockableApp
 internal object InstagramFeedScreenDetector : ContentCoverDetector {
     override val app = BlockableApp.REELS
     override val scrollViewId = "android:id/list"
-    override val viewIds = setOf("feed_tab", scrollViewId, "clips_viewer_view_pager", "video_container")
+    override val viewIds = setOf("feed_tab", "tab_icon", scrollViewId, "clips_viewer_view_pager", "video_container")
     override val passThroughTouches = true
     override val titleRes = R.string.instagram_feed_blocked_title
     override val descriptionRes = R.string.instagram_feed_blocked_description
@@ -37,10 +37,17 @@ internal object InstagramFeedScreenDetector : ContentCoverDetector {
      * video separately so the content between posts remains accessible.
      */
     override fun coverBounds(nodes: List<ContentCoverNode>, activeCoverBounds: List<ContentBounds>): List<ContentBounds> {
-        if (nodes.none { it.viewId == "feed_tab" && it.isSelected && it.isVisible && it.bounds.isVisible }) return emptyList()
+        if (nodes.none { it.viewId == "feed_tab" && it.isVisible && it.bounds.isVisible && it.isHomeSelected(nodes) }) return emptyList()
         if (nodes.any { it.viewId == "clips_viewer_view_pager" && it.isVisible && it.bounds.isVisible }) return emptyList()
         return nodes.filter {
             it.viewId == "video_container" && it.bounds.isVisible && (it.isVisible || it.bounds in activeCoverBounds)
         }.map { it.bounds }.distinct()
     }
+
+    // Newer Instagram versions mark the selected state on the tab's icon instead of the tab itself.
+    private fun ContentCoverNode.isHomeSelected(nodes: List<ContentCoverNode>) = isSelected ||
+        nodes.any { it.viewId == "tab_icon" && it.isSelected && it.bounds.isInside(bounds) }
+
+    private fun ContentBounds.isInside(outer: ContentBounds) =
+        left >= outer.left && top >= outer.top && right <= outer.right && bottom <= outer.bottom
 }
