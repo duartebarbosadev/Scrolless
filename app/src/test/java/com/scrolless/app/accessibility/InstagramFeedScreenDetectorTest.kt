@@ -34,6 +34,16 @@ class InstagramFeedScreenDetectorTest {
     }
 
     @Test
+    fun `Home counts as selected when only its icon is selected`() {
+        val tab = home.copy(isSelected = false)
+        val homeIcon = ContentCoverNode("tab_icon", ContentBounds(70, 2190, 146, 2266), true, isSelected = true)
+        assertEquals(listOf(video.bounds), InstagramFeedScreenDetector.coverBounds(listOf(tab, homeIcon, video)))
+        val reelsIcon = homeIcon.copy(bounds = ContentBounds(286, 2190, 362, 2266))
+        assertTrue(InstagramFeedScreenDetector.coverBounds(listOf(tab, reelsIcon, video)).isEmpty())
+        assertTrue(InstagramFeedScreenDetector.coverBounds(listOf(tab, homeIcon.copy(isSelected = false), video)).isEmpty())
+    }
+
+    @Test
     fun `photos and screens outside Home do not get feed covers`() {
         assertTrue(InstagramFeedScreenDetector.coverBounds(listOf(home, video.copy(viewId = "media_group"))).isEmpty())
         assertTrue(InstagramFeedScreenDetector.coverBounds(listOf(video)).isEmpty())

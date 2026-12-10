@@ -169,7 +169,8 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         // Capture settings and session state on main; only window/node lookups run on the worker.
         val windowAttached = isWindowAttachedCoverAllowed
         val allowDm = currentAllowVideosSentByDm
-        val scanner = ContentScanner(this, { windowAttached }, { allowDm })
+        val includeStories = currentIncludeStories
+        val scanner = ContentScanner(this, { windowAttached }, { allowDm }, { includeStories })
         val trackedApp = contentSession?.app
         val activeCover = contentSession?.takeIf { it.isCovered }?.content?.cover
         feedContentScans.submit { scanner.scan(foregroundApp.packageId, false, trackedApp, foregroundApp, activeCover) }
