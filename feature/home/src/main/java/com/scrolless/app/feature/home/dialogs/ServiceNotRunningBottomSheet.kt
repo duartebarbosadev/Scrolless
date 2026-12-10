@@ -60,8 +60,9 @@ fun ServiceNotRunningBottomSheet(onRestartClick: () -> Unit, onDismiss: () -> Un
 private fun ServiceNotRunningContent(oem: BackgroundRestrictionOem?, onRestartClick: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val isIgnoringBatteryOptimizations = rememberIsIgnoringBatteryOptimizations()
+    val isAutostartAllowed = rememberIsAutostartAllowed(oem)
     // Skip the background steps when all they would show is a checkmark.
-    val showGuidance = oem.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations)
+    val showGuidance = oem.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations, isAutostartAllowed)
 
     GuidanceSheetContent(
         title = stringResource(R.string.service_not_running_title),
@@ -80,7 +81,11 @@ private fun ServiceNotRunningContent(oem: BackgroundRestrictionOem?, onRestartCl
             )
             if (showGuidance) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                BackgroundGuidanceSteps(oem = oem, isIgnoringBatteryOptimizations = isIgnoringBatteryOptimizations)
+                BackgroundGuidanceSteps(
+                    oem = oem,
+                    isIgnoringBatteryOptimizations = isIgnoringBatteryOptimizations,
+                    isAutostartAllowed = isAutostartAllowed,
+                )
             }
         }
 
