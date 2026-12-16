@@ -23,6 +23,7 @@ import android.content.ComponentName
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import com.scrolless.app.BuildConfig
 import com.scrolless.app.core.accessibility.AccessibilityServiceConnection
@@ -186,6 +187,22 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
 
     /** Last activity reported by a screen-change event; ordinary view events leave it unchanged. */
     private var currentActivity: ComponentName? = null
+
+    /** Start time of the last content-changed scan, used to coalesce event floods. */
+    private var lastContentScanStartedAt = 0L
+
+    /** Package from the most recent content-changed event that has not been scanned yet. */
+    private var pendingContentScanPackage: String? = null
+
+    private var pendingContentScanScheduled = false
+
+    /** Runs the single deferred scan for content-changed events that arrived too quickly. */
+    private val pendingContentScan = Runnable {
+        pendingContentScanScheduled = false
+        if (!powerManager.isInteractive) return@Runnable
+        lastContentScanStartedAt = SystemClock.uptimeMillis()
+        scanScreen(pendingContentScanPackage, windowsChanged = false)
+    }
 
     /** Periodically checks if the user exceeded their usage limit while watching blocked content. */
     private val videoCheckRunnable: Runnable = Runnable {
@@ -363,6 +380,12 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             return
         }
 
+        val eventPackage = event.packageName?.toString()
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
+            scheduleContentChangedScan(eventPackage)
+            return
+        }
+
         // TYPE_WINDOW_STATE_CHANGED also triggers for dialogs, popups, and keyboards.
         // Only record components ending in "Activity" so transient UI does not overwrite the active screen.
         val className = event.className?.toString()
@@ -370,9 +393,35 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             currentActivity = event.packageName?.let { ComponentName(it.toString(), className) }
         }
 
+        scanScreen(eventPackage, windowsChanged = event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+    }
+
+    /**
+     * Coalesces floods of content-changed events, which some apps emit faster than a scan can finish.
+     * Without this, back-to-back scans delay blocking decisions and time-limit checks.
+     */
+    private fun scheduleContentChangedScan(eventPackage: String?) {
+        val now = SystemClock.uptimeMillis()
+        val remaining = CONTENT_SCAN_MIN_INTERVAL_MS - (now - lastContentScanStartedAt)
+        pendingContentScanPackage = eventPackage
+        if (remaining <= 0L) {
+            mainHandler.removeCallbacks(pendingContentScan)
+            pendingContentScanScheduled = false
+            lastContentScanStartedAt = now
+            scanScreen(eventPackage, windowsChanged = false)
+            return
+        }
+        if (!pendingContentScanScheduled) {
+            pendingContentScanScheduled = true
+            mainHandler.postDelayed(pendingContentScan, remaining)
+        }
+    }
+
+    /** Scans the visible app windows and applies the current blocking/tracking state. */
+    private fun scanScreen(eventPackage: String?, windowsChanged: Boolean) {
         val scan = contentScanner.scan(
-            event.packageName?.toString(),
-            event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED,
+            eventPackage,
+            windowsChanged,
             contentSession?.app,
             currentForegroundBrainRotApp,
             contentSession?.takeIf { it.isCovered }?.content?.cover,
@@ -438,6 +487,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         )
         stopPeriodicCheck()
         mainHandler.removeCallbacks(coveredContentCheck)
+        mainHandler.removeCallbacks(pendingContentScan)
         blockedContentOverlayManager.hide()
         timerOverlayManager.cleanup()
         serviceScope.cancel()
@@ -735,6 +785,9 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     private companion object {
         /** Default event debounce timeout in ms (matches android:notificationTimeout in accessibility_service_config.xml). */
         const val DEFAULT_NOTIFICATION_TIMEOUT_MS = 250L
+
+        /** Minimum gap between scans triggered by content-changed events, bounding event-flood work. */
+        const val CONTENT_SCAN_MIN_INTERVAL_MS = 200L
 
         /** Minimum viewing duration required to record usage. Sub-second visits (like immediate blocks) are ignored. */
         const val MIN_TRACKED_DURATION_MILLIS = 1_000L
