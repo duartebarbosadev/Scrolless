@@ -396,10 +396,13 @@ internal class ContentScanner(
             // Invisible nodes cannot match any rule. But still visit their children because Android can
             // expose visible descendants below an invisible accessibility wrapper.
             if (isVisible) {
+                val nodeBounds = android.graphics.Rect().also(node::getBoundsInScreen)
                 val fastNode = DetectionNode(
                     nodeId = -1,
                     viewId = node.viewIdResourceName,
                     contentDescription = node.contentDescription?.toString(),
+                    screenWidthFraction = nodeBounds.width().fractionOf(rootBounds.width()),
+                    screenHeightFraction = nodeBounds.height().fractionOf(rootBounds.height()),
                     isSelected = node.isSelected,
                 )
 
@@ -409,7 +412,6 @@ internal class ContentScanner(
 
                 val className = node.className?.toString()
                 if (className in structuralClassNames) {
-                    val nodeBounds = android.graphics.Rect().also(node::getBoundsInScreen)
                     val nodeId = nextStructuralNodeId++
                     structuralNodeId = nodeId
                     structuralNodes += DetectionNode(
