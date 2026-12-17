@@ -16,6 +16,8 @@
  */
 package com.scrolless.app.accessibility
 
+import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
+import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME
 import com.scrolless.app.core.model.ContentBlockAction
 import com.scrolless.app.core.model.ResolvedBlockableApp
 import com.scrolless.app.ui.overlay.ContentCover
@@ -48,6 +50,19 @@ internal class ContentSession(var content: DetectedBlockedContent, val startedAt
     /** Prevents more than one usage record from being produced for this visit. */
     private var viewingFinished: Boolean = false
 
+    /** Back presses already sent to leave this visit's screen. */
+    private var backPresses: Int = 0
+
+    /**
+     * Returns the global action to send for this block attempt. Back usually leaves the video, but in a YouTube Short
+     * opened from a link, Back returns to that first Short instead of leaving the player. After [MAX_BACK_PRESSES]
+     * tries we go Home, which leaves the app whatever is behind the video.
+     */
+    fun nextGlobalAction(action: ContentBlockAction.PerformGlobalAction): Int {
+        if (action.action != GLOBAL_ACTION_BACK) return action.action
+        return if (backPresses++ < MAX_BACK_PRESSES) GLOBAL_ACTION_BACK else GLOBAL_ACTION_HOME
+    }
+
     /**
      * Marks the video as covered and returns the viewing period that just ended.
      * Later calls return `null` so the same viewing time cannot be saved twice.
@@ -70,6 +85,10 @@ internal class ContentSession(var content: DetectedBlockedContent, val startedAt
     private fun finishOnce(nowMillis: Long): FinishedViewing {
         viewingFinished = true
         return FinishedViewing(app, startedAtMillis, maxOf(startedAtMillis, nowMillis))
+    }
+
+    private companion object {
+        const val MAX_BACK_PRESSES = 2
     }
 }
 
