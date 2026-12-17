@@ -79,7 +79,7 @@ internal fun AccessibilityService.showTestWindow(
     }
 }
 
-private fun testNode(): AccessibilityNodeInfo = if (Build.VERSION.SDK_INT >= 33) {
+internal fun testNode(): AccessibilityNodeInfo = if (Build.VERSION.SDK_INT >= 33) {
     AccessibilityNodeInfo()
 } else {
     @Suppress("DEPRECATION")
@@ -87,8 +87,12 @@ private fun testNode(): AccessibilityNodeInfo = if (Build.VERSION.SDK_INT >= 33)
 }
 
 class TestAccessibilityService : AccessibilityService() {
+    /** The node returned as the input focus, which Robolectric can't look up on its own. */
+    var inputFocus: AccessibilityNodeInfo? = null
+
     override fun onAccessibilityEvent(event: AccessibilityEvent) = Unit
     override fun onInterrupt() = Unit
+    override fun findFocus(focus: Int): AccessibilityNodeInfo? = inputFocus.takeIf { focus == AccessibilityNodeInfo.FOCUS_INPUT }
 }
 
 /**

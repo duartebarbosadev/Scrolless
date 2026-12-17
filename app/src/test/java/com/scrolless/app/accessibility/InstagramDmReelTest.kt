@@ -29,7 +29,7 @@ import org.robolectric.annotation.Config
 @Config(manifest = Config.NONE, sdk = [28, 35, 37], shadows = [IndexedTestNode::class])
 class InstagramDmReelTest {
     private var allowVideosSentByDm = true
-    private val service = Robolectric.buildService(TestAccessibilityService::class.java).create().get()
+    private val service: TestAccessibilityService = Robolectric.buildService(TestAccessibilityService::class.java).create().get()
     private val scanner = ContentScanner(service, { false }, { allowVideosSentByDm }, { false })
     private val instagram = ResolvedBlockableApp(BlockableApp.REELS, "com.instagram.android")
     private val dmViews = listOf("sender_username_or_fullname", "sender_timestamp", "reply_bar_edittext")
@@ -48,6 +48,32 @@ class InstagramDmReelTest {
     }
 
     @Test
+    fun `opening the keyboard for a comment hides the sender without ruling a DM out`() {
+        // On the phone, tapping the comment field hides the sender and timestamp for ~200 ms; the reply bar stays.
+        typeInto("com.instagram.android")
+        showReel(listOf("reply_bar_edittext"))
+        assertEquals(DmExemption.Unclear, dmExemption())
+    }
+
+    @Test
+    fun `typing in the reel's own text field keeps a reel with no DM views unclear`() {
+        typeInto("com.instagram.android")
+        showReel(emptyList())
+        assertEquals(DmExemption.Unclear, dmExemption())
+    }
+
+    @Test
+    fun `typing in another app or a suggested reel is still clearly not exempt`() {
+        typeInto("com.example.other")
+        showReel(emptyList())
+        assertEquals(DmExemption.DoesNotApply, dmExemption())
+
+        typeInto("com.instagram.android")
+        showReel(listOf("suggested_title"))
+        assertEquals(DmExemption.DoesNotApply, dmExemption())
+    }
+
+    @Test
     fun `a reel with no DM views is clearly not exempt even without the suggested reels title`() {
         showReel(emptyList())
         assertEquals(DmExemption.DoesNotApply, dmExemption())
@@ -60,6 +86,15 @@ class InstagramDmReelTest {
         allowVideosSentByDm = false
         showReel(dmViews)
         assertEquals(DmExemption.DoesNotApply, dmExemption())
+    }
+
+    /** Gives input focus to an editable text field of [packageId], as tapping a comment box does. */
+    private fun typeInto(packageId: String) {
+        service.inputFocus = testNode().apply {
+            packageName = packageId
+            isEditable = true
+            isFocused = true
+        }
     }
 
     private fun showReel(childViewIds: List<String>) =
