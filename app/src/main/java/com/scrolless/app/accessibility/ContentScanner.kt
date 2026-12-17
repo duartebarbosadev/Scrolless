@@ -186,7 +186,7 @@ internal class ContentScanner(
         // Keep tracking detected content even when the user's DM setting allows it through.
         return DetectedBlockedContent(
             app = blockableApp,
-            blockingSuppressed = shouldSuppressBlocking(blockableApp, cover),
+            dmExemption = dmExemption(blockableApp, cover),
             cover = cover,
         )
     }
@@ -330,36 +330,54 @@ internal class ContentScanner(
      * Skips layout checks when that setting is off or the app has no DM rule, so ordinary blocking
      * remains unchanged. [cover] supplies player bounds only for rules that check a reply's position.
      */
-    private fun AccessibilityNodeInfo.shouldSuppressBlocking(blockableApp: ResolvedBlockableApp, cover: ContentCover?): Boolean {
+    private fun AccessibilityNodeInfo.dmExemption(blockableApp: ResolvedBlockableApp, cover: ContentCover?): DmExemption {
         // Only check layout rules if the user explicitly enabled DM video allowance in settings.
-        if (!allowVideosSentByDm()) return false
-        val rule = blockableApp.dmExemptionRule ?: return false
-        return isVideoSentInDm(blockableApp, rule, cover)
+        if (!allowVideosSentByDm()) return DmExemption.DoesNotApply
+        val rule = blockableApp.dmExemptionRule ?: return DmExemption.DoesNotApply
+        return checkVideoSentInDm(blockableApp, rule, cover)
     }
 
     /**
      * Checks the screen against all conditions in the app's DM rule before exempting a video.
      * Required IDs must be visible, forbidden IDs must be absent, and an any-of group needs a match.
      * If reply labels are configured, a matching button must also sit below the player in [cover].
+     *
+     * When only some DM view IDs are missing, the answer is [DmExemption.Unclear] rather than a no, because apps
+     * hide some of them while the user holds a video to speed it up. With none of them visible, nothing on screen
+     * points to a DM, so the answer is a clear no. A forbidden ID or a missing reply button is also a clear no.
      */
-    private fun AccessibilityNodeInfo.isVideoSentInDm(app: ResolvedBlockableApp, rule: DmExemptionRule, cover: ContentCover?): Boolean {
+    private fun AccessibilityNodeInfo.checkVideoSentInDm(
+        app: ResolvedBlockableApp,
+        rule: DmExemptionRule,
+        cover: ContentCover?,
+    ): DmExemption {
         // If an app defines no DM rules, we cannot determine DM state; fail closed (do not exempt).
-        if (rule.requiredViewIds.isEmpty() && rule.anyOfViewIds.isEmpty() && rule.replyLabelsBelowPlayer == null) return false
+        if (rule.requiredViewIds.isEmpty() && rule.anyOfViewIds.isEmpty() && rule.replyLabelsBelowPlayer == null) {
+            return DmExemption.DoesNotApply
+        }
 
         // If any feed-only or non-DM indicator is on screen (e.g. "suggested reels" title),
         // reject exemption immediately to prevent accidental unblocking of the feed.
-        if (rule.forbiddenViewIds.any { hasVisibleViewId(app.getViewId(it)) }) return false
-
-        // All required DM elements (e.g. sender username, reply input) must be simultaneously visible.
-        // If even one is missing, this screen is not a confirmed DM video.
-        if (rule.requiredViewIds.any { !hasVisibleViewId(app.getViewId(it)) }) return false
+        if (rule.forbiddenViewIds.any { hasVisibleViewId(app.getViewId(it)) }) return DmExemption.DoesNotApply
 
         rule.replyLabelsBelowPlayer?.let { labels ->
-            if (cover == null || !hasReplyBelowPlayer(labels, cover.target.bounds) { it.coverBounds() }) return false
+            if (cover == null || !hasReplyBelowPlayer(labels, cover.target.bounds) { it.coverBounds() }) {
+                return DmExemption.DoesNotApply
+            }
         }
 
-        // If any-of elements are specified, at least one must be present on screen.
-        return rule.anyOfViewIds.isEmpty() || rule.anyOfViewIds.any { hasVisibleViewId(app.getViewId(it)) }
+        // All required DM elements (e.g. sender username, reply input) must be simultaneously visible,
+        // and if any-of elements are specified, at least one must be present on screen.
+        val requiredVisible = rule.requiredViewIds.count { hasVisibleViewId(app.getViewId(it)) }
+        val anyOfVisible = rule.anyOfViewIds.any { hasVisibleViewId(app.getViewId(it)) }
+        return when {
+            requiredVisible == rule.requiredViewIds.size && (rule.anyOfViewIds.isEmpty() || anyOfVisible) -> DmExemption.Applies
+
+            // Some DM element is still on screen, such as Instagram's reply bar while a reel plays at 2x.
+            requiredVisible > 0 || anyOfVisible -> DmExemption.Unclear
+
+            else -> DmExemption.DoesNotApply
+        }
     }
 
     /**
