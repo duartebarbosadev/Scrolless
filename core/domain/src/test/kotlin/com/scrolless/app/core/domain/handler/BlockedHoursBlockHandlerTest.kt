@@ -21,6 +21,7 @@ import com.scrolless.app.core.blocking.handler.BlockedHoursBlockHandler
 import com.scrolless.app.core.blocking.time.TimeProvider
 import com.scrolless.app.core.model.BlockedHours
 import com.scrolless.app.core.model.BlockingResult
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -85,6 +86,26 @@ class BlockedHoursBlockHandlerTest {
     }
 
     @Test
+    fun `on a day not picked the mode decides and is checked again when a picked day's block starts`() = runTest {
+        // 6 December 2026 is a Sunday; block 22:00 to 07:00 on Mondays only
+        val mondayNights = BlockedHoursBlockHandler(
+            mode,
+            BlockedHours.range(LocalTime.of(22, 0), LocalTime.of(7, 0)).onDays(setOf(DayOfWeek.MONDAY)),
+            timeProvider,
+        )
+        localNow = LocalDateTime.of(2026, 12, 6, 23, 0)
+        mode.block = false
+        mode.periodic = BlockingResult.Continue
+
+        assertFalse(mondayNights.onEnterContent(currentDailyUsage = 0L))
+        assertEquals(BlockingResult.CheckLater(23 * HOUR_MILLIS), mondayNights.onPeriodicCheck(currentDailyUsage = 0L, elapsedTime = 0L))
+
+        // Tuesday 03:00 is still Monday night's block
+        localNow = LocalDateTime.of(2026, 12, 8, 3, 0)
+        assertTrue(mondayNights.onEnterContent(currentDailyUsage = 0L))
+    }
+
+    @Test
     fun `leaving is recorded by the mode, even during a blocked hour`() = runTest {
         localNow = LocalDateTime.of(2026, 12, 6, 23, 0)
 
@@ -112,5 +133,9 @@ class BlockedHoursBlockHandlerTest {
         override suspend fun onExitContent(sessionStartMillis: Long, sessionEndMillis: Long) {
             exited = sessionStartMillis to sessionEndMillis
         }
+    }
+
+    private companion object {
+        const val HOUR_MILLIS = 60 * 60_000L
     }
 }

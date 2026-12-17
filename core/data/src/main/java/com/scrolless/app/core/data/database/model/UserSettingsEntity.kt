@@ -59,6 +59,7 @@ data class UserSettingsEntity(
     @ColumnInfo(name = "include_stories", defaultValue = "0") val includeStories: Boolean = false,
     @ColumnInfo(name = "except_reels_sent_by_dm", defaultValue = "0") val allowVideosSentByDm: Boolean = false,
     @ColumnInfo(name = "has_seen_background_setup", defaultValue = "0") val hasSeenBackgroundSetup: Boolean = false,
+    // BlockedHours.mask: the blocked times of day and, above them, the days they skip
     @ColumnInfo(name = "blocked_hours", defaultValue = "0") val blockedHours: Long = 0L,
 )
 

@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -54,12 +55,14 @@ import com.scrolless.app.designsystem.theme.ScrollessTheme
 import com.scrolless.app.designsystem.tooling.DevicePreviews
 import com.scrolless.app.designsystem.util.formatMinutes
 import com.scrolless.app.feature.home.R
+import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlinx.coroutines.delay
 
 /**
- * The hours that block shorts whatever the mode: what they are, or while one is on, when it ends.
+ * The hours that block shorts whatever the mode: what they are, and their days unless they're every
+ * day, or while one is on, when it ends.
  * While [isPaused] nothing is blocked, so it shows the hours as if none were on. Tapping it edits them.
  */
 @Composable
@@ -67,18 +70,23 @@ internal fun BlockedHoursCard(blockedHours: BlockedHours, isPaused: Boolean, onC
     val now by rememberLocalTime()
     val blockEnd = if (isPaused) null else blockedHours.endOfBlockAt(now)
     val ranges = blockedHours.ranges()
+    val locale = LocalConfiguration.current.locales[0]
+    val days = formatDays(blockedHours.days, locale)
+    val rangesLabel = ranges.joinToString(", ") { (start, end) -> "${start.toLabel()}–${end.toLabel()}" }
+    val totalLabel = blockedHours.blockedPerDay.toMinutes().toInt().formatMinutes()
     val status = when {
         blockedHours.isEmpty -> stringResource(R.string.blocked_hours_card_empty)
 
         blockEnd != null -> stringResource(R.string.blocked_hours_card_now, blockEnd.toLabel())
 
         // Too many ranges to read at a glance become the total a day
-        ranges.size <= 2 -> stringResource(
-            R.string.blocked_hours_card_ranges,
-            ranges.joinToString(", ") { (start, end) -> "${start.toLabel()}–${end.toLabel()}" },
-        )
+        ranges.size <= 2 && blockedHours.isEveryDay -> stringResource(R.string.blocked_hours_card_ranges, rangesLabel)
 
-        else -> stringResource(R.string.blocked_hours_card_total, blockedHours.blockedPerDay.toMinutes().toInt().formatMinutes())
+        ranges.size <= 2 -> stringResource(R.string.blocked_hours_card_ranges_on_days, rangesLabel, days)
+
+        blockedHours.isEveryDay -> stringResource(R.string.blocked_hours_card_total, totalLabel)
+
+        else -> stringResource(R.string.blocked_hours_card_total_on_days, totalLabel, days)
     }
     // Stands out while it's blocking, since that's what explains why shorts are blocked right now
     val blockingNow = blockEnd != null
@@ -195,6 +203,12 @@ private fun BlockedHoursCardPreview() {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BlockedHoursCard(blockedHours = BlockedHours.NONE, isPaused = false, onClick = {})
             BlockedHoursCard(blockedHours = BlockedHours.range(LocalTime.of(9, 0), LocalTime.of(17, 0)), isPaused = false, onClick = {})
+            BlockedHoursCard(
+                blockedHours = BlockedHours.range(LocalTime.of(22, 0), LocalTime.of(7, 0))
+                    .onDays(DayOfWeek.entries.toSet() - DayOfWeek.FRIDAY - DayOfWeek.SATURDAY),
+                isPaused = false,
+                onClick = {},
+            )
         }
     }
 }

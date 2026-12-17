@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -45,6 +46,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,8 +58,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -67,9 +73,12 @@ import com.scrolless.app.designsystem.theme.ScrollessTheme
 import com.scrolless.app.designsystem.tooling.DevicePreviews
 import com.scrolless.app.designsystem.util.rememberHapticHelper
 import com.scrolless.app.feature.home.R
+import com.scrolless.app.feature.home.components.weekDays
+import java.time.DayOfWeek
 import java.time.LocalTime
+import java.time.format.TextStyle
 
-/** Edits the hours that block shorts every day, whatever the mode, as rows of "from … to …". */
+/** Edits the hours that block shorts, whatever the mode: the days they apply on, and rows of "from … to …". */
 @Composable
 fun BlockedHoursDialog(initialBlockedHours: BlockedHours, onConfirm: (BlockedHours) -> Unit, onDismiss: () -> Unit) {
     val hapticHelper = rememberHapticHelper()
@@ -77,6 +86,9 @@ fun BlockedHoursDialog(initialBlockedHours: BlockedHours, onConfirm: (BlockedHou
     var ranges by rememberSaveable(stateSaver = TimeRangesSaver) {
         mutableStateOf(initialBlockedHours.ranges().map { (start, end) -> TimeRange(start, end) })
     }
+    var days by rememberSaveable(stateSaver = DaysSaver) { mutableStateOf(initialBlockedHours.days) }
+    // With no times there's nothing to apply on any day, so only times need a day
+    val canSave = days.isNotEmpty() || ranges.isEmpty()
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Card(
@@ -105,6 +117,15 @@ fun BlockedHoursDialog(initialBlockedHours: BlockedHours, onConfirm: (BlockedHou
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(8.dp))
+                DayToggles(days = days, onDaysChange = { days = it })
+                if (!canSave) {
+                    Text(
+                        text = stringResource(R.string.blocked_hours_days_none),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
 
                 ranges.forEachIndexed { index, range ->
                     BlockedRangeRow(
@@ -130,8 +151,9 @@ fun BlockedHoursDialog(initialBlockedHours: BlockedHours, onConfirm: (BlockedHou
                     Button(
                         onClick = {
                             hapticHelper.playConfirm()
-                            onConfirm(ranges.toBlockedHours())
+                            onConfirm(ranges.toBlockedHours().onDays(days.ifEmpty { DayOfWeek.entries.toSet() }))
                         },
+                        enabled = canSave,
                     ) {
                         Text(text = stringResource(R.string.blocked_hours_dialog_save))
                     }
@@ -153,6 +175,53 @@ private val TimeRangesSaver = listSaver<List<TimeRange>, Int>(
         flat.chunked(2).map { (start, end) -> TimeRange(LocalTime.ofSecondOfDay(start.toLong()), LocalTime.ofSecondOfDay(end.toLong())) }
     },
 )
+
+private val DaysSaver = listSaver<Set<DayOfWeek>, Int>(
+    save = { days -> days.map { it.value } },
+    restore = { values -> values.mapTo(mutableSetOf()) { DayOfWeek.of(it) } },
+)
+
+/**
+ * One toggle a day, in the locale's week order, joined into a connected button group. Each shows the
+ * day's initial and is read out by its full name, since "T" alone could be Tuesday or Thursday.
+ */
+@Composable
+private fun DayToggles(days: Set<DayOfWeek>, onDaysChange: (Set<DayOfWeek>) -> Unit) {
+    val hapticHelper = rememberHapticHelper()
+    val locale = LocalConfiguration.current.locales[0]
+    val week = remember(locale) { weekDays(locale) }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        week.forEachIndexed { index, day ->
+            val name = day.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+            ToggleButton(
+                checked = day in days,
+                onCheckedChange = { checked ->
+                    hapticHelper.playToggle(checked)
+                    onDaysChange(if (checked) days + day else days - day)
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { contentDescription = name },
+                shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    week.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                // Seven buttons share the dialog's width, so the default side padding would squeeze the letter out
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                Text(
+                    // Some locales, like pt-PT, give lowercase initials
+                    text = day.getDisplayName(TextStyle.NARROW_STANDALONE, locale).uppercase(locale),
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
+            }
+        }
+    }
+}
 
 /** Every time a range can start or end at, from midnight in half-hour steps. */
 private val TIMES = List(BlockedHours.SLOTS_PER_DAY) { LocalTime.MIDNIGHT.plusMinutes(it * STEP_MINUTES) }
@@ -274,8 +343,10 @@ private val MENU_ITEM_HEIGHT = 48.dp
 fun BlockedHoursDialogPreview() {
     ScrollessTheme(darkTheme = true) {
         BlockedHoursDialog(
-            initialBlockedHours = BlockedHours.range(LocalTime.of(9, 0), LocalTime.of(15, 30)) +
-                BlockedHours.range(LocalTime.of(16, 0), LocalTime.of(17, 0)),
+            initialBlockedHours = (
+                BlockedHours.range(LocalTime.of(9, 0), LocalTime.of(15, 30)) +
+                    BlockedHours.range(LocalTime.of(16, 0), LocalTime.of(17, 0))
+                ).onDays(DayOfWeek.entries.toSet() - DayOfWeek.SATURDAY - DayOfWeek.SUNDAY),
             onConfirm = { },
             onDismiss = { },
         )

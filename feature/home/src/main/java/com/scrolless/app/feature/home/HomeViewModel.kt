@@ -280,7 +280,7 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onBlockedHoursChange(blockedHours: BlockedHours) {
-        Timber.d("Blocked hours change: %s", blockedHours.ranges())
+        Timber.d("Blocked hours change: %s on %s", blockedHours.ranges(), blockedHours.days)
         viewModelScope.launch {
             blockingConfigRepository.setBlockedHours(blockedHours)
         }

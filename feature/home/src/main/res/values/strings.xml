@@ -72,13 +72,22 @@
     <!-- %1$s lists the blocked ranges, such as "22:00–07:00" or "09:00–17:00, 22:00–07:00". -->
     <string name="blocked_hours_card_ranges">%1$s every day</string>
 
+    <!-- Same as blocked_hours_card_ranges, when the blocked hours only apply on some days. %1$s lists the ranges as there, %2$s the days, such as "Mon–Fri" or "Sat, Sun". -->
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+
     <!-- %1$s is when the blocked time that's on now ends, such as "07:00". -->
     <string name="blocked_hours_card_now">On now, until %1$s</string>
 
     <!-- %1$s is how long shorts are blocked each day, such as "12h". Shown when the ranges are too many to list. -->
     <string name="blocked_hours_card_total">%1$s a day</string>
 
-    <string name="blocked_hours_dialog_description">Shorts stay blocked at these times every day, whatever mode you\'re in.</string>
+    <!-- Same as blocked_hours_card_total, when the blocked hours only apply on some days. %1$s is the time as there, %2$s the days, such as "Mon–Fri". -->
+    <string name="blocked_hours_card_total_on_days">%1$s a day · %2$s</string>
+
+    <string name="blocked_hours_dialog_description">Shorts stay blocked at these times on the days you pick, whatever mode you\'re in.</string>
+
+    <!-- Error under the row of day toggles in the blocked hours dialog when every day is turned off. Save stays disabled until one is on. -->
+    <string name="blocked_hours_days_none">Pick at least one day</string>
 
     <string name="blocked_hours_add">Add blocked time</string>
 

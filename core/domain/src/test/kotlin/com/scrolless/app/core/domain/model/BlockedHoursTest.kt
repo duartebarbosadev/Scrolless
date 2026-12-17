@@ -17,6 +17,13 @@
 package com.scrolless.app.core.domain.model
 
 import com.scrolless.app.core.model.BlockedHours
+import java.time.DayOfWeek
+import java.time.DayOfWeek.FRIDAY
+import java.time.DayOfWeek.MONDAY
+import java.time.DayOfWeek.SATURDAY
+import java.time.DayOfWeek.SUNDAY
+import java.time.DayOfWeek.TUESDAY
+import java.time.DayOfWeek.WEDNESDAY
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -110,11 +117,126 @@ class BlockedHoursTest {
         assertEquals(time(5), blocked.endOfBlockAt(at(5, 10)))
     }
 
+    @Test
+    fun `blocked hours saved before days existed apply every day`() {
+        // A mask from before days existed has nothing above the times of day
+        val saved = BlockedHours(nights.mask)
+
+        assertTrue(saved.isEveryDay)
+        assertEquals(DayOfWeek.entries.toSet(), saved.days)
+        DayOfWeek.entries.forEach { assertTrue(saved.isBlockedAt(on(it, 23))) }
+    }
+
+    @Test
+    fun `picking days keeps the times and survives a round trip through the mask`() {
+        val weekdays = nights.onDays(WEEKDAYS)
+
+        assertFalse(weekdays.isEveryDay)
+        assertEquals(WEEKDAYS, BlockedHours(weekdays.mask).days)
+        assertEquals(nights.ranges(), weekdays.ranges())
+        assertEquals(nights.blockedPerDay, weekdays.blockedPerDay)
+        assertEquals(nights, weekdays.onDays(DayOfWeek.entries.toSet()))
+    }
+
+    @Test
+    fun `blocked hours need at least one day`() {
+        assertThrows(IllegalArgumentException::class.java) { nights.onDays(emptySet()) }
+    }
+
+    @Test
+    fun `times only block on the days picked`() {
+        val workHours = BlockedHours.range(time(9), time(18)).onDays(WEEKDAYS)
+
+        assertTrue(workHours.isBlockedAt(on(MONDAY, 10)))
+        assertTrue(workHours.isBlockedAt(on(FRIDAY, 17, 59)))
+        assertFalse(workHours.isBlockedAt(on(SATURDAY, 10)))
+        assertFalse(workHours.isBlockedAt(on(SUNDAY, 10)))
+    }
+
+    @Test
+    fun `a block across midnight belongs to the day it starts on`() {
+        val fridayNight = nights.onDays(setOf(FRIDAY))
+
+        assertTrue(fridayNight.isBlockedAt(on(FRIDAY, 22)))
+        // Saturday isn't picked, but Friday's block runs on into it
+        assertTrue(fridayNight.isBlockedAt(on(SATURDAY, 3)))
+        assertTrue(fridayNight.isBlockedAt(on(SATURDAY, 6, 59)))
+        assertFalse(fridayNight.isBlockedAt(on(SATURDAY, 7)))
+        assertFalse(fridayNight.isBlockedAt(on(SATURDAY, 23)))
+        // Friday's own early hours are the end of Thursday's block, which isn't picked
+        assertFalse(fridayNight.isBlockedAt(on(FRIDAY, 3)))
+        assertFalse(fridayNight.isBlockedAt(on(SUNDAY, 3)))
+    }
+
+    @Test
+    fun `weeknights run into Saturday morning but not Monday morning`() {
+        val weeknights = nights.onDays(WEEKDAYS)
+
+        assertTrue(weeknights.isBlockedAt(on(SATURDAY, 6, 59)))
+        assertFalse(weeknights.isBlockedAt(on(MONDAY, 3)))
+        assertTrue(weeknights.isBlockedAt(on(TUESDAY, 3)))
+        assertFalse(weeknights.isBlockedAt(on(SUNDAY, 23)))
+    }
+
+    @Test
+    fun `a block starting at midnight belongs to that day`() {
+        val earlyHours = BlockedHours.range(time(0), time(7)).onDays(setOf(SATURDAY))
+
+        assertTrue(earlyHours.isBlockedAt(on(SATURDAY, 3)))
+        assertFalse(earlyHours.isBlockedAt(on(FRIDAY, 3)))
+        assertFalse(earlyHours.isBlockedAt(on(SUNDAY, 3)))
+    }
+
+    @Test
+    fun `blocking the whole day on some days blocks just those days`() {
+        val wholeDay = (BlockedHours.range(time(0), time(12)) + BlockedHours.range(time(12), time(0))).onDays(setOf(WEDNESDAY))
+
+        assertTrue(wholeDay.isBlockedAt(on(WEDNESDAY, 0)))
+        assertTrue(wholeDay.isBlockedAt(on(WEDNESDAY, 23, 59)))
+        assertFalse(wholeDay.isBlockedAt(on(DayOfWeek.THURSDAY, 0)))
+        assertEquals(LocalTime.MIDNIGHT, wholeDay.endOfBlockAt(on(WEDNESDAY, 10)))
+    }
+
+    @Test
+    fun `the time until the next block skips the days not picked`() {
+        val workHours = BlockedHours.range(time(9), time(18)).onDays(WEEKDAYS)
+
+        assertEquals(49 * HOUR_MILLIS, workHours.millisUntilNextBlocked(on(SATURDAY, 8)))
+        assertEquals(HOUR_MILLIS, workHours.millisUntilNextBlocked(on(MONDAY, 8)))
+        assertEquals(0L, workHours.millisUntilNextBlocked(on(MONDAY, 9)))
+        // Only Saturday night is picked, so from Saturday 07:00 the next block is that night
+        assertEquals(15 * HOUR_MILLIS, nights.onDays(setOf(SATURDAY)).millisUntilNextBlocked(on(SATURDAY, 7)))
+        // ...and from Sunday 07:00 it's six days and fifteen hours away
+        assertEquals((6 * 24 + 15) * HOUR_MILLIS, nights.onDays(setOf(SATURDAY)).millisUntilNextBlocked(on(SUNDAY, 7)))
+    }
+
+    @Test
+    fun `a block across midnight ends the morning after, even on a day not picked`() {
+        val fridayNight = nights.onDays(setOf(FRIDAY))
+
+        assertEquals(time(7), fridayNight.endOfBlockAt(on(FRIDAY, 23)))
+        assertEquals(time(7), fridayNight.endOfBlockAt(on(SATURDAY, 2)))
+        assertNull(fridayNight.endOfBlockAt(on(SUNDAY, 2)))
+    }
+
+    @Test
+    fun `plus keeps the days of the first`() {
+        val weeknights = nights.onDays(WEEKDAYS)
+        val evenings = BlockedHours.range(time(18), time(20)).onDays(setOf(SUNDAY))
+
+        assertEquals(WEEKDAYS, (weeknights + evenings).days)
+    }
+
     private fun time(hour: Int, minute: Int = 0): LocalTime = LocalTime.of(hour, minute)
+
+    /** [hour] on [day] of the week of Monday 26 October 2026. */
+    private fun on(day: DayOfWeek, hour: Int, minute: Int = 0) = LocalDateTime.of(2026, 10, 26, hour, minute).plusDays(day.ordinal.toLong())
 
     private fun at(hour: Int, minute: Int = 0) = LocalDateTime.of(2026, 10, 30, hour, minute)
 
     private companion object {
         const val MINUTE_MILLIS = 60_000L
+        const val HOUR_MILLIS = 60 * MINUTE_MILLIS
+        val WEEKDAYS = DayOfWeek.entries.toSet() - SATURDAY - SUNDAY
     }
 }

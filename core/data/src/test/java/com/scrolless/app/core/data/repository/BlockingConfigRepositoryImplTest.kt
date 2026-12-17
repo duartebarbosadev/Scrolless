@@ -25,6 +25,8 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -104,6 +106,30 @@ class BlockingConfigRepositoryImplTest {
 
         coVerify(exactly = 1) { dao.setBlockedHours(blockedHours.mask) }
         coVerify(exactly = 0) { dao.setActiveBlockOption(any()) }
+    }
+
+    @Test
+    fun `blocked hours saved before days existed load as every day`() = runTest {
+        val nights = BlockedHours.range(LocalTime.of(22, 0), LocalTime.of(7, 0))
+        coEvery { dao.getUserSettings() } returns config().copy(blockedHours = nights.mask)
+
+        val loaded = repository.getConfig().settings.blockedHours
+
+        assertEquals(nights, loaded)
+        assertEquals(DayOfWeek.entries.toSet(), loaded.days)
+    }
+
+    @Test
+    fun `the days of blocked hours are saved and loaded with their times`() = runTest {
+        val weeknights = BlockedHours.range(LocalTime.of(22, 0), LocalTime.of(7, 0))
+            .onDays(DayOfWeek.entries.toSet() - DayOfWeek.SATURDAY - DayOfWeek.SUNDAY)
+        val savedMask = slot<Long>()
+        coEvery { dao.setBlockedHours(capture(savedMask)) } returns Unit
+
+        repository.setBlockedHours(weeknights)
+        coEvery { dao.getUserSettings() } returns config().copy(blockedHours = savedMask.captured)
+
+        assertEquals(weeknights, repository.getConfig().settings.blockedHours)
     }
 
     @Test
