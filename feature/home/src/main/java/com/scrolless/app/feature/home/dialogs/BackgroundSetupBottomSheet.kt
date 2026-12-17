@@ -51,11 +51,12 @@ fun BackgroundSetupBottomSheet(onContinue: () -> Unit) {
 @Composable
 private fun BackgroundSetupContent(oem: BackgroundRestrictionOem?, onContinue: () -> Unit) {
     val isIgnoringBatteryOptimizations = rememberIsIgnoringBatteryOptimizations()
+    val isAutostartAllowed = rememberIsAutostartAllowed(oem)
 
-    // Nothing else can be checked on phones without an autostart manager, so move on by ourselves.
-    LaunchedEffect(isIgnoringBatteryOptimizations) {
-        if (!oem.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations)) {
-            Timber.i("BackgroundSetup: battery optimization disabled - continuing")
+    // Move on by ourselves once every step we can check is done.
+    LaunchedEffect(isIgnoringBatteryOptimizations, isAutostartAllowed) {
+        if (!oem.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations, isAutostartAllowed)) {
+            Timber.i("BackgroundSetup: background steps done - continuing")
             onContinue()
         }
     }
@@ -65,7 +66,11 @@ private fun BackgroundSetupContent(oem: BackgroundRestrictionOem?, onContinue: (
         description = stringResource(R.string.background_step_description),
     ) {
         BackgroundGuidanceCard {
-            BackgroundGuidanceSteps(oem = oem, isIgnoringBatteryOptimizations = isIgnoringBatteryOptimizations)
+            BackgroundGuidanceSteps(
+                oem = oem,
+                isIgnoringBatteryOptimizations = isIgnoringBatteryOptimizations,
+                isAutostartAllowed = isAutostartAllowed,
+            )
         }
 
         Spacer(modifier = Modifier.height(24.dp))

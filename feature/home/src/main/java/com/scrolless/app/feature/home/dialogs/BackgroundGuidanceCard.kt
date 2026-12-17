@@ -16,6 +16,7 @@
  */
 package com.scrolless.app.feature.home.dialogs
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,6 +66,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.scrolless.app.designsystem.component.PopupCircleIcon
 import com.scrolless.app.feature.home.BackgroundRestrictionOem
 import com.scrolless.app.feature.home.R
+import com.scrolless.app.feature.home.isAutostartAllowed
 import com.scrolless.app.feature.home.isIgnoringBatteryOptimizations
 import com.scrolless.app.feature.home.openBackgroundSettings
 import com.scrolless.app.feature.home.requestIgnoreBatteryOptimizations
@@ -74,17 +76,28 @@ private val ActionButtonMinWidth = 104.dp
 
 /** Tracks whether Scrolless is still subject to battery optimization, refreshed on every resume. */
 @Composable
-internal fun rememberIsIgnoringBatteryOptimizations(): Boolean {
+internal fun rememberIsIgnoringBatteryOptimizations(): Boolean = rememberRefreshedOnResume(previewValue = true) {
+    isIgnoringBatteryOptimizations()
+}
+
+/** Tracks the OEM autostart switch (null when unreadable), refreshed on every resume. */
+@Composable
+internal fun rememberIsAutostartAllowed(oem: BackgroundRestrictionOem?): Boolean? = rememberRefreshedOnResume(previewValue = null) {
+    isAutostartAllowed(oem)
+}
+
+@Composable
+private fun <T> rememberRefreshedOnResume(previewValue: T, read: Context.() -> T): T {
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
-    var isIgnoring by remember { mutableStateOf(isPreview || context.isIgnoringBatteryOptimizations()) }
+    var value by remember { mutableStateOf(if (isPreview) previewValue else context.read()) }
     if (!isPreview) {
         LifecycleResumeEffect(context) {
-            isIgnoring = context.isIgnoringBatteryOptimizations()
+            value = context.read()
             onPauseOrDispose { }
         }
     }
-    return isIgnoring
+    return value
 }
 
 /** Fully expanded modal sheet with a transparent container, shared by the home screen sheets. */
@@ -168,7 +181,11 @@ internal fun BackgroundGuidanceCard(modifier: Modifier = Modifier, content: @Com
 
 /** One-tap actions that let Scrolless keep running in the background. */
 @Composable
-internal fun BackgroundGuidanceSteps(oem: BackgroundRestrictionOem?, isIgnoringBatteryOptimizations: Boolean) {
+internal fun BackgroundGuidanceSteps(
+    oem: BackgroundRestrictionOem?,
+    isIgnoringBatteryOptimizations: Boolean,
+    isAutostartAllowed: Boolean?,
+) {
     val context = LocalContext.current
     GuidanceAction(
         label = stringResource(R.string.background_battery_step),
@@ -184,6 +201,7 @@ internal fun BackgroundGuidanceSteps(oem: BackgroundRestrictionOem?, isIgnoringB
         GuidanceAction(
             label = stringResource(R.string.background_autostart_step),
             actionLabel = stringResource(R.string.background_open_button),
+            isDone = isAutostartAllowed == true,
             onClick = {
                 Timber.i("BackgroundGuidance: open autostart settings (oem=%s)", oem)
                 context.openBackgroundSettings(oem)

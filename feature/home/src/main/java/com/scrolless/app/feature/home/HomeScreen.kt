@@ -166,6 +166,9 @@ private enum class SetupSheet {
 
     /** The stopped sheet, after the user headed to Accessibility settings to restart the service. */
     RestartingService,
+
+    /** The stopped sheet for a force-stop, which turned the service off instead of leaving it crashed. */
+    ForceStopped,
 }
 
 /**
@@ -219,6 +222,11 @@ fun HomeScreen(
     fun showAccessibilityExplainerPrompt() {
         // Mid-restart the service is briefly off; the stopped sheet already guides the user.
         if (setupSheet == SetupSheet.Explainer || setupSheet == SetupSheet.RestartingService) return
+        if (AccessibilityServiceConnection.wasForceStopped(context)) {
+            Timber.w("Accessibility service turned off by a force-stop - showing recovery sheet")
+            setupSheet = SetupSheet.ForceStopped
+            return
+        }
         Timber.d("Set waiting for accessibility for app auto open")
         viewModel.setWaitingForAccessibility(true)
         setupSheet = SetupSheet.Explainer
@@ -552,7 +560,7 @@ fun HomeScreen(
             // (a very slow cold start), the stopped sheet just closes.
             AccessibilityServiceStatus.Running -> if (isAwaitingService) {
                 showBackgroundSetupOrSuccess(afterRestart = setupSheet == SetupSheet.RestartingService)
-            } else if (setupSheet == SetupSheet.ServiceStopped) {
+            } else if (setupSheet == SetupSheet.ServiceStopped || setupSheet == SetupSheet.ForceStopped) {
                 setupSheet = null
             }
 
@@ -572,13 +580,16 @@ fun HomeScreen(
 
         SetupSheet.BackgroundSetup -> BackgroundSetupBottomSheet(onContinue = { setupSheet = SetupSheet.Success })
 
-        SetupSheet.ServiceStopped, SetupSheet.RestartingService -> ServiceNotRunningBottomSheet(
+        SetupSheet.ServiceStopped, SetupSheet.RestartingService, SetupSheet.ForceStopped -> ServiceNotRunningBottomSheet(
+            wasForceStopped = setupSheet == SetupSheet.ForceStopped,
             // Lets the service bring the app back to the front once it is restarted.
             onRestartClick = {
                 setupSheet = SetupSheet.RestartingService
                 viewModel.setWaitingForAccessibility(true)
             },
             onDismiss = {
+                // Left off on purpose, so the next visit gets the usual explainer instead.
+                AccessibilityServiceConnection.setRunning(context, running = false)
                 setupSheet = null
                 viewModel.setWaitingForAccessibility(false)
                 viewModel.onServiceStoppedSheetDismissed()

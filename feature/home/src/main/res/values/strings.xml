@@ -221,6 +221,13 @@
 
     <string name="settings">Settings</string>
 
+    <string name="service_force_stopped_description">Blocking stopped because Scrolless was force-closed, for example when clearing recent apps. Android turns off its accessibility access when that happens.</string>
+
+    <!-- Tip under the stopped sheet's steps; "recent apps" is the Overview / Recents screen. -->
+    <string name="service_force_stopped_lock_tip">To keep this from happening, lock Scrolless in recent apps: open recent apps, long-press Scrolless and tap the lock.</string>
+
+    <string name="service_force_stopped_step_restart">Turn Scrolless back on in Accessibility settings.</string>
+
     <string name="service_not_running_description">Blocking stopped because Android closed Scrolless in the background. This can happen when it\'s cleared from recent apps or restricted to save battery.</string>
 
     <string name="service_not_running_step_restart">Turn Scrolless off and on in Accessibility settings.</string>

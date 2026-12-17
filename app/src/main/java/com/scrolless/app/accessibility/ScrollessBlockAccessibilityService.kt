@@ -244,6 +244,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         Timber.i("Accessibility service connected")
         AccessibilityServiceConnection.onConnected()
+        AccessibilityServiceConnection.setRunning(this, running = true)
 
         // Start with restricted configuration to save battery
         refreshServiceConfig()
@@ -431,6 +432,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     /** Cleans up overlays, cancels handlers, and stops all background jobs when the service is destroyed. */
     override fun onDestroy() {
         AccessibilityServiceConnection.onDisconnected()
+        AccessibilityServiceConnection.setRunning(this, running = false)
         super.onDestroy()
         Timber.d(
             "Service state at destroy: hasContentSession=%b, viewingApp=%s",
