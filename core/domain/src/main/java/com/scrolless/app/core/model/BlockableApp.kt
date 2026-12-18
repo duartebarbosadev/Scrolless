@@ -142,6 +142,8 @@ sealed interface ContentBlockAction {
  * @property forbiddenViewIds None of these view IDs may be visible.
  * @property replyLabelsBelowPlayer App-provided labels for a visible, enabled, non-editable reply button
  * directly below the detected player. Requires a content cover; combines with the ID rules above.
+ * @property typingFieldViewIds Text fields that hide other DM views while their keyboard opens. While one of them
+ * is visible and has input focus, missing DM views don't rule a DM out.
  */
 @Immutable
 data class DmExemptionRule(
@@ -149,6 +151,7 @@ data class DmExemptionRule(
     val anyOfViewIds: Set<String> = emptySet(),
     val forbiddenViewIds: Set<String> = emptySet(),
     val replyLabelsBelowPlayer: ReplyLabels? = null,
+    val typingFieldViewIds: Set<String> = emptySet(),
 )
 
 /**
@@ -177,6 +180,8 @@ enum class BlockableApp(
                 "reply_bar_edittext",
             ),
             forbiddenViewIds = setOf("suggested_title"),
+            // Tapping the comment box hides the sender and timestamp for a moment while the keyboard opens.
+            typingFieldViewIds = setOf("layout_comment_thread_edittext_multiline"),
         ),
     ),
     INSTAGRAM_LITE(

@@ -16,6 +16,7 @@
  */
 package com.scrolless.app.accessibility
 
+import android.graphics.Rect
 import com.scrolless.app.core.model.BlockableApp
 import com.scrolless.app.core.model.ResolvedBlockableApp
 import org.junit.Assert.assertEquals
@@ -48,27 +49,30 @@ class InstagramDmReelTest {
     }
 
     @Test
-    fun `opening the keyboard for a comment hides the sender without ruling a DM out`() {
-        // On the phone, tapping the comment field hides the sender and timestamp for ~200 ms; the reply bar stays.
-        typeInto("com.instagram.android")
-        showReel(listOf("reply_bar_edittext"))
-        assertEquals(DmExemption.Unclear, dmExemption())
-    }
-
-    @Test
-    fun `typing in the reel's own text field keeps a reel with no DM views unclear`() {
-        typeInto("com.instagram.android")
+    fun `typing a comment keeps a reel unclear even if the keyboard hides every DM view`() {
+        // On the phone, tapping the comment box hides the sender and timestamp for ~200 ms while the keyboard opens.
+        typeInto(COMMENT_BOX)
         showReel(emptyList())
         assertEquals(DmExemption.Unclear, dmExemption())
     }
 
     @Test
-    fun `typing in another app or a suggested reel is still clearly not exempt`() {
-        typeInto("com.example.other")
+    fun `a focused field that is off screen, unknown or in another app does not count as typing`() {
         showReel(emptyList())
+
+        typeInto(COMMENT_BOX, visible = false)
         assertEquals(DmExemption.DoesNotApply, dmExemption())
 
-        typeInto("com.instagram.android")
+        typeInto("com.instagram.android:id/action_bar_search_edit_text")
+        assertEquals(DmExemption.DoesNotApply, dmExemption())
+
+        typeInto("com.example.other:id/layout_comment_thread_edittext_multiline")
+        assertEquals(DmExemption.DoesNotApply, dmExemption())
+    }
+
+    @Test
+    fun `a suggested reel is clearly not exempt even while typing a comment`() {
+        typeInto(COMMENT_BOX)
         showReel(listOf("suggested_title"))
         assertEquals(DmExemption.DoesNotApply, dmExemption())
     }
@@ -88,13 +92,20 @@ class InstagramDmReelTest {
         assertEquals(DmExemption.DoesNotApply, dmExemption())
     }
 
-    /** Gives input focus to an editable text field of [packageId], as tapping a comment box does. */
-    private fun typeInto(packageId: String) {
+    /** Gives input focus to the text field [viewId], as tapping it does. */
+    private fun typeInto(viewId: String, visible: Boolean = true) {
         service.inputFocus = testNode().apply {
-            packageName = packageId
+            packageName = viewId.substringBefore(':')
+            viewIdResourceName = viewId
             isEditable = true
             isFocused = true
+            isVisibleToUser = visible
+            setBoundsInScreen(Rect(0, 2100, 1080, 2250))
         }
+    }
+
+    private companion object {
+        const val COMMENT_BOX = "com.instagram.android:id/layout_comment_thread_edittext_multiline"
     }
 
     private fun showReel(childViewIds: List<String>) =

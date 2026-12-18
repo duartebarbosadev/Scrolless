@@ -344,9 +344,9 @@ internal class ContentScanner(
      *
      * When only some DM view IDs are missing, the answer is [DmExemption.Unclear] rather than a no, because apps
      * hide some of them while the user holds a video to speed it up. With none of them visible, nothing on screen
-     * points to a DM, so the answer is a clear no, unless the user is typing: tapping a text field such as
-     * Instagram's comment box rearranges the screen while the keyboard opens. A forbidden ID or a missing reply
-     * button is always a clear no.
+     * points to a DM, so the answer is a clear no, unless the user is typing in one of the rule's typing fields,
+     * such as Instagram's comment box, whose keyboard briefly hides them. A forbidden ID or a missing reply button
+     * is always a clear no.
      */
     private fun AccessibilityNodeInfo.checkVideoSentInDm(
         app: ResolvedBlockableApp,
@@ -376,15 +376,21 @@ internal class ContentScanner(
             requiredVisible == rule.requiredViewIds.size && (rule.anyOfViewIds.isEmpty() || anyOfVisible) -> DmExemption.Applies
 
             // Some DM element is still on screen, such as Instagram's reply bar while a reel plays at 2x.
-            requiredVisible > 0 || anyOfVisible || isTyping(app) -> DmExemption.Unclear
+            requiredVisible > 0 || anyOfVisible || isTyping(app, rule) -> DmExemption.Unclear
 
             else -> DmExemption.DoesNotApply
         }
     }
 
-    /** True while one of [app]'s text fields has input focus. The field gets it on the tap, before the keyboard opens. */
-    private fun isTyping(app: ResolvedBlockableApp): Boolean = service.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-        ?.let { it.isEditable && it.packageName?.toString() == app.packageId } == true
+    /**
+     * True while one of [rule]'s typing fields is on screen and has input focus. The field gets focus on the tap,
+     * before the keyboard opens and hides the other DM views.
+     */
+    private fun isTyping(app: ResolvedBlockableApp, rule: DmExemptionRule): Boolean {
+        if (rule.typingFieldViewIds.isEmpty()) return false
+        val focused = service.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return false
+        return focused.viewIdResourceName in rule.typingFieldViewIds.map(app::getViewId) && isNodeVisibleToTheUser(focused)
+    }
 
     /**
      * Finds nodes with the given fully-qualified [viewId] and verifies at least one is visible
