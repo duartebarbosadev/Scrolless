@@ -44,6 +44,8 @@ internal data class DetectedBlockedContent(val app: ResolvedBlockableApp, val dm
      * Keeps [previous]'s DM answer when this screen can't give one. Holding a shared Instagram reel to play it
      * at 2x hides the sender and timestamp, and without this the reel would be blocked as if it came from the feed.
      * Only for content that continues [previous]'s session, so a new visit must show it came from a DM again.
+     * A session isn't tied to one reel: it covers every reel the user swipes to in the same viewer, so the answer
+     * carries over to any of them that still shows some DM views.
      */
     fun keepingDmExemptionOf(previous: DetectedBlockedContent): DetectedBlockedContent =
         if (dmExemption == DmExemption.Unclear) copy(dmExemption = previous.dmExemption) else this
