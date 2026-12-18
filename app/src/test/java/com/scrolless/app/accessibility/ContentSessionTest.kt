@@ -79,7 +79,7 @@ class ContentSessionTest {
     }
 
     @Test
-    fun `goes home when two back presses did not leave the video`() {
+    fun `sends home after two backs in one visit`() {
         val shorts = content.copy(app = ResolvedBlockableApp(BlockableApp.SHORTS, "com.google.android.youtube"), cover = null)
         val back = shorts.blockAction as ContentBlockAction.PerformGlobalAction
         val session = ContentSession(shorts, 1_000)

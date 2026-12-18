@@ -237,6 +237,23 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     }
 
     /**
+     * Blocks again if the video is still on screen after a navigation action.
+     * Events that arrive after a Back without a screen to read can't end the session, so read the screen first
+     * rather than pressing again on a screen the user already left.
+     */
+    private val blockRetryCheck: Runnable = Runnable {
+        val session = viewingSession ?: return@Runnable
+        refreshDetectedContent()
+        // Reading the screen may have ended this session, or replaced it with one that handles its own blocking.
+        if (viewingSession === session) {
+            Timber.d("Block retry: video still on screen, blocking again")
+            videoCheckRunnable.run()
+        } else {
+            Timber.d("Block retry: video already left, not blocking again")
+        }
+    }
+
+    /**
      * Called when the accessibility service connects and is ready to monitor apps.
      * Sets up package listeners and begins observing settings and blocking preferences.
      */
@@ -598,6 +615,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     /** Stops periodic usage checks when the user exits blocked content. */
     private fun stopPeriodicCheck() {
         mainHandler.removeCallbacks(videoCheckRunnable)
+        mainHandler.removeCallbacks(blockRetryCheck)
         Timber.d("Stopped periodic usage checks")
     }
 
@@ -609,7 +627,8 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 performGlobalAction(session.nextGlobalAction(action))
                 // Leaving the video ends the session, which cancels this check. If the user is still on it, try again.
                 mainHandler.removeCallbacks(videoCheckRunnable)
-                mainHandler.postDelayed(videoCheckRunnable, BLOCK_RETRY_DELAY_MILLIS)
+                mainHandler.removeCallbacks(blockRetryCheck)
+                mainHandler.postDelayed(blockRetryCheck, BLOCK_RETRY_DELAY_MILLIS)
             }
 
             ContentBlockAction.CoverVideoRegion -> {

@@ -54,9 +54,10 @@ internal class ContentSession(var content: DetectedBlockedContent, val startedAt
     private var backPresses: Int = 0
 
     /**
-     * Returns the global action to send for this block attempt. Back usually leaves the video, but in a YouTube Short
-     * opened from a link, Back returns to that first Short instead of leaving the player. After [MAX_BACK_PRESSES]
-     * tries we go Home, which leaves the app whatever is behind the video.
+     * Returns the global action to send for this block attempt, in any app that leaves its video with Back.
+     * Back doesn't always leave: in a YouTube Short opened from a link it returns to that first Short, and with a
+     * comment box open it only closes the keyboard or the comments. After [MAX_BACK_PRESSES] tries on a video that
+     * is still on screen we go Home, which leaves the app whatever is behind the video.
      */
     fun nextGlobalAction(action: ContentBlockAction.PerformGlobalAction): Int {
         if (action.action != GLOBAL_ACTION_BACK) return action.action
