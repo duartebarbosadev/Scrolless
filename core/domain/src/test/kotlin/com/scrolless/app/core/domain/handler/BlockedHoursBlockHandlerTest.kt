@@ -20,6 +20,7 @@ import com.scrolless.app.core.blocking.handler.BlockOptionHandler
 import com.scrolless.app.core.blocking.handler.BlockedHoursBlockHandler
 import com.scrolless.app.core.blocking.time.TimeProvider
 import com.scrolless.app.core.model.BlockedHours
+import com.scrolless.app.core.model.BlockedWindow
 import com.scrolless.app.core.model.BlockingResult
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -47,7 +48,11 @@ class BlockedHoursBlockHandlerTest {
     private val mode = FakeModeHandler()
 
     // Blocks 22:00 to 07:00
-    private val handler = BlockedHoursBlockHandler(mode, BlockedHours.range(LocalTime.of(22, 0), LocalTime.of(7, 0)), timeProvider)
+    private val handler = BlockedHoursBlockHandler(
+        mode,
+        BlockedHours(listOf(BlockedWindow(LocalTime.of(22, 0), LocalTime.of(7, 0), DayOfWeek.entries.toSet()))),
+        timeProvider,
+    )
 
     @Test
     fun `a blocked hour blocks without asking the mode`() = runTest {
@@ -95,7 +100,7 @@ class BlockedHoursBlockHandlerTest {
         // 6 December 2026 is a Sunday; block 22:00 to 07:00 on Mondays only
         val mondayNights = BlockedHoursBlockHandler(
             mode,
-            BlockedHours.range(LocalTime.of(22, 0), LocalTime.of(7, 0)).onDays(setOf(DayOfWeek.MONDAY)),
+            BlockedHours(listOf(BlockedWindow(LocalTime.of(22, 0), LocalTime.of(7, 0), setOf(DayOfWeek.MONDAY)))),
             timeProvider,
         )
         localNow = LocalDateTime.of(2026, 12, 6, 23, 0)
@@ -118,7 +123,7 @@ class BlockedHoursBlockHandlerTest {
         localNow = LocalDateTime.of(2026, 10, 24, 21, 0)
         val sundayNights = BlockedHoursBlockHandler(
             mode,
-            BlockedHours.range(LocalTime.of(22, 0), LocalTime.of(7, 0)).onDays(setOf(DayOfWeek.SUNDAY)),
+            BlockedHours(listOf(BlockedWindow(LocalTime.of(22, 0), LocalTime.of(7, 0), setOf(DayOfWeek.SUNDAY)))),
             timeProvider,
         )
         mode.periodic = BlockingResult.Continue

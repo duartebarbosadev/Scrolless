@@ -16,8 +16,15 @@
  */
 package com.scrolless.app.feature.home
 
+import com.scrolless.app.core.model.BlockedHours
+import com.scrolless.app.core.model.BlockedWindow
+import com.scrolless.app.feature.home.components.BlockedHoursSummary
 import com.scrolless.app.feature.home.components.isADayOrMoreAway
+import com.scrolless.app.feature.home.components.summarize
+import java.time.DayOfWeek
 import java.time.LocalDateTime
+import java.time.LocalTime
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,6 +33,8 @@ class BlockedHoursCardTest {
 
     // Wednesday 28 October 2026
     private val wednesdayMorning = LocalDateTime.of(2026, 10, 28, 10, 0)
+    private val everyDay = DayOfWeek.entries.toSet()
+    private val weekdays = everyDay - DayOfWeek.SATURDAY - DayOfWeek.SUNDAY
 
     @Test
     fun `an end within a day is shown as just its time`() {
@@ -36,9 +45,77 @@ class BlockedHoursCardTest {
 
     @Test
     fun `an end a day or more away also names its day`() {
-        // The whole day Monday to Friday, seen on Wednesday, ends at the start of Saturday
         assertTrue(isADayOrMoreAway(wednesdayMorning, LocalDateTime.of(2026, 10, 31, 0, 0)))
         // 10:00 tomorrow is a day away, so "until 10:00" would read as now
         assertTrue(isADayOrMoreAway(wednesdayMorning, LocalDateTime.of(2026, 10, 29, 10, 0)))
     }
+
+    @Test
+    fun `no rows say there are none`() {
+        assertEquals(BlockedHoursSummary.Empty, summarize(BlockedHours.NONE, wednesdayMorning, isPaused = false))
+    }
+
+    @Test
+    fun `a block on now says when it ends, with its day when that's days away`() {
+        val workHours = hours(window(9, 18, weekdays))
+        val wholeWeekdays = hours(window(0, 12, weekdays), window(12, 0, weekdays))
+
+        assertEquals(
+            BlockedHoursSummary.OnUntil(LocalDateTime.of(2026, 10, 28, 18, 0), showDay = false),
+            summarize(workHours, wednesdayMorning, isPaused = false),
+        )
+        assertEquals(
+            BlockedHoursSummary.OnUntil(LocalDateTime.of(2026, 10, 31, 0, 0), showDay = true),
+            summarize(wholeWeekdays, wednesdayMorning, isPaused = false),
+        )
+    }
+
+    @Test
+    fun `while paused a block on now is listed like any other`() {
+        assertEquals(
+            BlockedHoursSummary.Times(listOf(window(9, 18, weekdays)), weekdays),
+            summarize(hours(window(9, 18, weekdays)), wednesdayMorning, isPaused = true),
+        )
+    }
+
+    @Test
+    fun `up to two rows on the same days are listed by time, with the days unless every day`() {
+        assertEquals(
+            BlockedHoursSummary.Times(listOf(window(13, 14, everyDay), window(22, 7, everyDay)), days = null),
+            summarize(hours(window(22, 7, everyDay), window(13, 14, everyDay)), wednesdayMorning, isPaused = false),
+        )
+        assertEquals(
+            BlockedHoursSummary.Times(listOf(window(20, 22, weekdays)), weekdays),
+            summarize(hours(window(20, 22, weekdays)), wednesdayMorning, isPaused = false),
+        )
+    }
+
+    @Test
+    fun `rows on different days are counted, with when the next one starts`() {
+        // 09:00 to 18:00 on weekdays and 23:00 to 07:00 every day, seen on Wednesday evening
+        val blocked = hours(window(9, 18, weekdays), window(23, 7, everyDay))
+
+        assertEquals(
+            BlockedHoursSummary.Schedules(2, LocalDateTime.of(2026, 10, 28, 23, 0), showDay = false),
+            summarize(blocked, LocalDateTime.of(2026, 10, 28, 20, 0), isPaused = false),
+        )
+        // Saturday 10:00 with only a Monday row and a Sunday-night row left: the next starts on Sunday
+        val weekend = hours(window(9, 18, setOf(DayOfWeek.MONDAY)), window(22, 23, setOf(DayOfWeek.SUNDAY)))
+        assertEquals(
+            BlockedHoursSummary.Schedules(2, LocalDateTime.of(2026, 11, 1, 22, 0), showDay = true),
+            summarize(weekend, LocalDateTime.of(2026, 10, 31, 10, 0), isPaused = false),
+        )
+    }
+
+    @Test
+    fun `more than two rows are counted even on the same days`() {
+        val summary =
+            summarize(hours(window(6, 7, everyDay), window(12, 13, everyDay), window(20, 21, everyDay)), wednesdayMorning, isPaused = false)
+
+        assertEquals(BlockedHoursSummary.Schedules(3, LocalDateTime.of(2026, 10, 28, 12, 0), showDay = false), summary)
+    }
+
+    private fun window(start: Int, end: Int, days: Set<DayOfWeek>) = BlockedWindow(LocalTime.of(start, 0), LocalTime.of(end, 0), days)
+
+    private fun hours(vararg windows: BlockedWindow) = BlockedHours(windows.toList())
 }

@@ -16,6 +16,7 @@
  */
 package com.scrolless.app.core.model
 
+import androidx.compose.runtime.Immutable
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDateTime
@@ -24,161 +25,102 @@ import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 
 /**
- * The times of the week when blocked content is closed right away, whatever the mode: the same
- * times of day, in half-hour steps, on the [days] picked.
+ * A time of day that blocks content on some days of the week, like one alarm in a clock app.
  *
- * Bit `n` of [mask], for `n` below [SLOTS_PER_DAY], marks the half hour that starts `n * 30` minutes
- * after midnight local time, so `0` blocks nothing. The seven bits above them mark the days that are
- * skipped, Monday first. They're stored as skipped rather than picked so that masks saved before
- * days existed still apply every day.
- *
- * A block that runs past midnight belongs to the day it starts on: with 22:00 to 07:00 on Fridays
- * only, Saturday 03:00 is blocked but Sunday 03:00 isn't.
+ * It runs from [start] up to [end] (exclusive), in [STEP_MINUTES] steps. When [end] comes first it
+ * runs past midnight, and belongs to the day it starts on: 22:00 to 07:00 on Fridays blocks Saturday
+ * 03:00 but not Friday 03:00.
  */
-@JvmInline
-value class BlockedHours(val mask: Long) {
+@Immutable
+data class BlockedWindow(val start: LocalTime, val end: LocalTime, val days: Set<DayOfWeek>) {
 
-    val isEmpty: Boolean
-        get() = (mask and ALL_SLOTS_MASK) == 0L
-
-    private val isWholeDay: Boolean
-        get() = (mask and ALL_SLOTS_MASK) == ALL_SLOTS_MASK
-
-    /** The days the times apply on. Never empty. */
-    val days: Set<DayOfWeek>
-        get() = DayOfWeek.entries.filterTo(mutableSetOf()) { isOn(it) }
-
-    val isEveryDay: Boolean
-        get() = (mask and ALL_DAYS_MASK) == 0L
-
-    /** The same times, on [days] instead. */
-    fun onDays(days: Set<DayOfWeek>): BlockedHours {
-        require(days.isNotEmpty()) { "Blocked hours need at least one day" }
-        val skipped = DayOfWeek.entries.filterNot { it in days }.fold(0L) { bits, day -> bits or dayBit(day) }
-        return BlockedHours((mask and ALL_SLOTS_MASK) or skipped)
+    init {
+        require(start != end) { "A window must end at a different time than it starts" }
+        require(start.isOnStep() && end.isOnStep()) { "Times must fall on a $STEP_MINUTES minute step" }
+        require(days.isNotEmpty()) { "A window needs at least one day" }
     }
-
-    private fun isOn(day: DayOfWeek): Boolean = (mask and dayBit(day)) == 0L
-
-    private fun isBlocked(slot: Int): Boolean = (mask and (1L shl slot.mod(SLOTS_PER_DAY))) != 0L
 
     fun isBlockedAt(dateTime: LocalDateTime): Boolean {
-        val slot = slotOf(dateTime.toLocalTime())
-        if (!isBlocked(slot)) return false
-        if (isEveryDay) return true
-        return isOn(startDayOfBlock(dateTime.dayOfWeek, slot))
-    }
-
-    /** The day the block holding [slot] of [day] started on: the day before if it ran past midnight. */
-    private fun startDayOfBlock(day: DayOfWeek, slot: Int): DayOfWeek {
-        // A block of the whole day has no start, so each day is its own
-        if (isWholeDay) return day
-        var start = slot
-        while (isBlocked(start - 1)) start--
-        return if (start < 0) day.minus(1) else day
-    }
-
-    /** How long is blocked on each of the [days]. */
-    val blockedPerDay: Duration
-        get() = SLOT.multipliedBy((mask and ALL_SLOTS_MASK).countOneBits().toLong())
-
-    /** The times blocked in either, on the days of this one. */
-    operator fun plus(other: BlockedHours): BlockedHours = BlockedHours(mask or (other.mask and ALL_SLOTS_MASK))
-
-    /** Whether any time of day is blocked in both, whatever their days. */
-    fun overlaps(other: BlockedHours): Boolean = (mask and other.mask and ALL_SLOTS_MASK) != 0L
-
-    /**
-     * When the block that [dateTime] falls in ends, or `null` if [dateTime] isn't blocked. Blocks of the
-     * whole day on days in a row end days later, at midnight after the last of them.
-     *
-     * A block that never ends, the whole day every day, ends at the start of [dateTime]'s half hour.
-     */
-    fun endOfBlockAt(dateTime: LocalDateTime): LocalDateTime? {
-        if (!isBlockedAt(dateTime)) return null
-        val slotStart = slotStartOf(dateTime)
-        return (1..SLOTS_PER_WEEK).asSequence()
-            .map { slotStart.plusMinutes(it * SLOT_MINUTES.toLong()) }
-            .firstOrNull { !isBlockedAt(it) }
-            ?: slotStart
-    }
-
-    /**
-     * Milliseconds from [now] until the next blocked time starts, or `null` if nothing is ever blocked.
-     * Blocked times are on the local clock, so a clock change before then moves the next block by an hour.
-     *
-     * Returns `0` when [now] is already blocked.
-     */
-    fun millisUntilNextBlocked(now: ZonedDateTime): Long? {
-        if (isEmpty) return null
-        val localNow = now.toLocalDateTime()
-        if (isBlockedAt(localNow)) return 0L
-
-        val slotStart = slotStartOf(localNow)
-        // A week and a day reaches a block on any day, even one that started the day before
-        val nextBlocked = (1..SLOTS_PER_WEEK + SLOTS_PER_DAY).asSequence()
-            .map { slotStart.plusMinutes(it * SLOT_MINUTES.toLong()) }
-            .firstOrNull { isBlockedAt(it) }
-            ?: return null
-        return ChronoUnit.MILLIS.between(now, nextBlocked.atZone(now.zone))
-    }
-
-    /**
-     * The blocked times of day as continuous ranges from start to end, ordered by start.
-     *
-     * The end is exclusive, so 20:00 to 06:00 blocks up to 05:59. A range that crosses midnight is
-     * kept whole, and blocking the whole day returns 00:00 to 00:00.
-     */
-    fun ranges(): List<Pair<LocalTime, LocalTime>> {
-        if (isEmpty) return emptyList()
-        if (isWholeDay) return listOf(LocalTime.MIDNIGHT to LocalTime.MIDNIGHT)
-
-        return (0 until SLOTS_PER_DAY)
-            .filter { isBlocked(it) && !isBlocked(it - 1) }
-            .map { start ->
-                var end = start
-                while (isBlocked(end)) end++
-                timeOf(start) to timeOf(end)
-            }
+        val time = dateTime.toLocalTime()
+        val day = dateTime.dayOfWeek
+        return if (start < end) {
+            time >= start && time < end && day in days
+        } else {
+            // Past midnight, the early hours belong to the day before
+            (time >= start && day in days) || (time < end && day.minus(1) in days)
+        }
     }
 
     companion object {
 
-        /** Blocked times start and end on these steps. */
-        const val SLOT_MINUTES = 30
-        const val SLOTS_PER_DAY = 24 * 60 / SLOT_MINUTES
-        private const val SLOTS_PER_WEEK = 7 * SLOTS_PER_DAY
-        private val SLOT = Duration.ofMinutes(SLOT_MINUTES.toLong())
-        private const val ALL_SLOTS_MASK = (1L shl SLOTS_PER_DAY) - 1
-        private const val ALL_DAYS_MASK = ((1L shl 7) - 1) shl SLOTS_PER_DAY
+        /** Windows start and end on these steps. */
+        const val STEP_MINUTES = 30
 
-        val NONE = BlockedHours(0L)
+        private fun LocalTime.isOnStep() = second == 0 && nano == 0 && minute % STEP_MINUTES == 0
+    }
+}
 
-        /**
-         * The times from [start] up to [end] (exclusive), across midnight if [end] comes first, every day.
-         * Both must fall on a [SLOT_MINUTES] step.
-         */
-        fun range(start: LocalTime, end: LocalTime): BlockedHours {
-            require(start != end) { "A range must end at a different time than it starts" }
-            val first = slotOf(start)
-            val last = slotOf(end)
-            require(timeOf(first) == start && timeOf(last) == end) { "Times must fall on a $SLOT_MINUTES minute step" }
-            var mask = 0L
-            var slot = first
-            while (slot != last) {
-                mask = mask or (1L shl slot)
-                slot = (slot + 1) % SLOTS_PER_DAY
-            }
-            return BlockedHours(mask)
-        }
+/**
+ * When blocked content is closed right away, whatever the mode: any time that one of [windows]
+ * covers. Windows that overlap simply add up.
+ */
+@Immutable
+data class BlockedHours(val windows: List<BlockedWindow>) {
 
-        private fun dayBit(day: DayOfWeek): Long = 1L shl (SLOTS_PER_DAY + day.ordinal)
+    val isEmpty: Boolean
+        get() = windows.isEmpty()
 
-        private fun slotOf(time: LocalTime): Int = (time.hour * 60 + time.minute) / SLOT_MINUTES
+    fun isBlockedAt(dateTime: LocalDateTime): Boolean = windows.any { it.isBlockedAt(dateTime) }
 
-        private fun timeOf(slot: Int): LocalTime = LocalTime.MIDNIGHT.plusMinutes(slot.mod(SLOTS_PER_DAY) * SLOT_MINUTES.toLong())
+    /**
+     * When the block that [dateTime] falls in ends, or `null` if [dateTime] isn't blocked. Windows
+     * that touch or overlap end together, so the whole day on days in a row ends at midnight after
+     * the last of them.
+     *
+     * A block that never ends, the whole day every day, ends at the start of [dateTime]'s step.
+     */
+    fun endOfBlockAt(dateTime: LocalDateTime): LocalDateTime? {
+        if (!isBlockedAt(dateTime)) return null
+        val stepStart = stepStartOf(dateTime)
+        return stepsAfter(stepStart, STEPS_PER_WEEK).firstOrNull { !isBlockedAt(it) } ?: stepStart
+    }
 
-        private fun slotStartOf(dateTime: LocalDateTime): LocalDateTime =
-            dateTime.truncatedTo(ChronoUnit.MINUTES).withMinute(dateTime.minute - dateTime.minute % SLOT_MINUTES)
+    /**
+     * When the next block starts after [dateTime], or `null` if none ever does: nothing is blocked,
+     * or the whole day is, every day.
+     */
+    fun nextBlockAfter(dateTime: LocalDateTime): LocalDateTime? {
+        if (isEmpty) return null
+        val step = Duration.ofMinutes(BlockedWindow.STEP_MINUTES.toLong())
+        // A week and a day reaches a block on any day, even one that started the day before
+        return stepsAfter(stepStartOf(dateTime), STEPS_PER_WEEK + STEPS_PER_DAY)
+            .firstOrNull { isBlockedAt(it) && !isBlockedAt(it - step) }
+    }
+
+    /**
+     * Milliseconds from [now] until the next block starts, or `null` if nothing is blocked. Blocked
+     * times are on the local clock, so a clock change before then moves the next block by an hour.
+     *
+     * Returns `0` when [now] is already blocked.
+     */
+    fun millisUntilNextBlocked(now: ZonedDateTime): Long? {
+        val localNow = now.toLocalDateTime()
+        if (isBlockedAt(localNow)) return 0L
+        val next = nextBlockAfter(localNow) ?: return null
+        return ChronoUnit.MILLIS.between(now, next.atZone(now.zone))
+    }
+
+    companion object {
+
+        val NONE = BlockedHours(emptyList())
+
+        private const val STEPS_PER_DAY = 24 * 60 / BlockedWindow.STEP_MINUTES
+        private const val STEPS_PER_WEEK = 7 * STEPS_PER_DAY
+
+        private fun stepStartOf(dateTime: LocalDateTime): LocalDateTime = dateTime.truncatedTo(ChronoUnit.MINUTES)
+            .withMinute(dateTime.minute - dateTime.minute % BlockedWindow.STEP_MINUTES)
+
+        private fun stepsAfter(start: LocalDateTime, count: Int): Sequence<LocalDateTime> =
+            (1..count).asSequence().map { start.plusMinutes(it * BlockedWindow.STEP_MINUTES.toLong()) }
     }
 }

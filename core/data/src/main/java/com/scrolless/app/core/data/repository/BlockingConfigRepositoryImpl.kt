@@ -79,7 +79,7 @@ class BlockingConfigRepositoryImpl @Inject constructor(
     }
 
     override suspend fun setBlockedHours(blockedHours: BlockedHours) = writeMutex.withLock {
-        userSettingsDao.setBlockedHours(blockedHours.mask)
+        userSettingsDao.setBlockedHours(blockedHours)
     }
 
     override suspend fun recordIntervalUsage(sessionStartMillis: Long, sessionEndMillis: Long): IntervalUsage = writeMutex.withLock {

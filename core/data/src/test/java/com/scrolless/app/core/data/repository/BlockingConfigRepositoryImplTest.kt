@@ -21,11 +21,11 @@ import com.scrolless.app.core.data.database.dao.UserSettingsDao
 import com.scrolless.app.core.data.database.model.UserSettingsEntity
 import com.scrolless.app.core.model.BlockOption
 import com.scrolless.app.core.model.BlockedHours
+import com.scrolless.app.core.model.BlockedWindow
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.slot
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -100,36 +100,12 @@ class BlockingConfigRepositoryImplTest {
 
     @Test
     fun `saving blocked hours keeps the selected mode`() = runTest {
-        val blockedHours = BlockedHours.range(LocalTime.of(22, 0), LocalTime.of(7, 0))
+        val blockedHours = BlockedHours(listOf(BlockedWindow(LocalTime.of(22, 0), LocalTime.of(7, 0), DayOfWeek.entries.toSet())))
 
         repository.setBlockedHours(blockedHours)
 
-        coVerify(exactly = 1) { dao.setBlockedHours(blockedHours.mask) }
+        coVerify(exactly = 1) { dao.setBlockedHours(blockedHours) }
         coVerify(exactly = 0) { dao.setActiveBlockOption(any()) }
-    }
-
-    @Test
-    fun `blocked hours saved before days existed load as every day`() = runTest {
-        val nights = BlockedHours.range(LocalTime.of(22, 0), LocalTime.of(7, 0))
-        coEvery { dao.getUserSettings() } returns config().copy(blockedHours = nights.mask)
-
-        val loaded = repository.getConfig().settings.blockedHours
-
-        assertEquals(nights, loaded)
-        assertEquals(DayOfWeek.entries.toSet(), loaded.days)
-    }
-
-    @Test
-    fun `the days of blocked hours are saved and loaded with their times`() = runTest {
-        val weeknights = BlockedHours.range(LocalTime.of(22, 0), LocalTime.of(7, 0))
-            .onDays(DayOfWeek.entries.toSet() - DayOfWeek.SATURDAY - DayOfWeek.SUNDAY)
-        val savedMask = slot<Long>()
-        coEvery { dao.setBlockedHours(capture(savedMask)) } returns Unit
-
-        repository.setBlockedHours(weeknights)
-        coEvery { dao.getUserSettings() } returns config().copy(blockedHours = savedMask.captured)
-
-        assertEquals(weeknights, repository.getConfig().settings.blockedHours)
     }
 
     @Test

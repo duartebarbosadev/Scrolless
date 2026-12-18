@@ -75,22 +75,22 @@
     <!-- Same as blocked_hours_card_ranges, when the blocked hours only apply on some days. %1$s lists the ranges as there, %2$s the days, such as "Mon–Fri" or "Sat, Sun". -->
     <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
 
-    <!-- %1$s is when the blocked time that's on now ends, such as "07:00". -->
+    <!-- %1$s is when the blocked time that's on now ends, such as "07:00", or with the short day name when it's a day or more away, such as "Sat 00:00". -->
     <string name="blocked_hours_card_now">On now, until %1$s</string>
 
-    <!-- Same as blocked_hours_card_now, when the block ends on a later day, such as blocking the whole day Monday to Friday. %1$s is the short day name, such as "Sat", %2$s the time, such as "00:00". -->
-    <string name="blocked_hours_card_now_until_day">On now, until %1$s %2$s</string>
+    <!-- Home card subtitle when the blocked hours have rows on different days, too many to list. %1$d is how many rows, %2$s when the next one starts, such as "22:00" or "Mon 09:00". -->
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d schedule · next %2$s</item>
+        <item quantity="other">%1$d schedules · next %2$s</item>
+    </plurals>
 
-    <!-- %1$s is how long shorts are blocked each day, such as "12h". Shown when the ranges are too many to list. -->
-    <string name="blocked_hours_card_total">%1$s a day</string>
+    <!-- Same as blocked_hours_card_schedules_next, when no next start can be shown, such as while paused during a block that never ends. %1$d is how many rows. -->
+    <plurals name="blocked_hours_card_schedules">
+        <item quantity="one">%1$d schedule</item>
+        <item quantity="other">%1$d schedules</item>
+    </plurals>
 
-    <!-- Same as blocked_hours_card_total, when the blocked hours only apply on some days. %1$s is the time as there, %2$s the days, such as "Mon–Fri". -->
-    <string name="blocked_hours_card_total_on_days">%1$s a day · %2$s</string>
-
-    <string name="blocked_hours_dialog_description">Shorts stay blocked at these times on the days you pick, whatever mode you\'re in.</string>
-
-    <!-- Error under the row of day toggles in the blocked hours dialog when every day is turned off. Save stays disabled until one is on. -->
-    <string name="blocked_hours_days_none">Pick at least one day</string>
+    <string name="blocked_hours_dialog_description">Shorts stay blocked at these times on the days you pick for each, whatever mode you\'re in.</string>
 
     <string name="blocked_hours_add">Add blocked time</string>
 

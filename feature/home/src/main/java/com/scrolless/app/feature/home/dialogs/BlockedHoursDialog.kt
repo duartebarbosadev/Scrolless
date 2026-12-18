@@ -44,6 +44,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
@@ -65,10 +66,13 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.scrolless.app.core.model.BlockedHours
+import com.scrolless.app.core.model.BlockedWindow
+import com.scrolless.app.designsystem.component.AutoResizingText
 import com.scrolless.app.designsystem.theme.ScrollessTheme
 import com.scrolless.app.designsystem.tooling.DevicePreviews
 import com.scrolless.app.designsystem.util.rememberHapticHelper
@@ -78,23 +82,20 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.TextStyle
 
-/** Edits the hours that block shorts, whatever the mode: the days they apply on, and rows of "from … to …". */
+/**
+ * Edits the hours that block shorts, whatever the mode, as rows of "from … to …", each with its own
+ * days, like alarms in a clock app.
+ */
 @Composable
 fun BlockedHoursDialog(initialBlockedHours: BlockedHours, onConfirm: (BlockedHours) -> Unit, onDismiss: () -> Unit) {
     val hapticHelper = rememberHapticHelper()
-    // Kept as the rows the user edits; overlapping rows only merge when saved
-    var ranges by rememberSaveable(stateSaver = TimeRangesSaver) {
-        mutableStateOf(initialBlockedHours.ranges().map { (start, end) -> TimeRange(start, end) })
-    }
-    var days by rememberSaveable(stateSaver = DaysSaver) { mutableStateOf(initialBlockedHours.days) }
-    // With no times there's nothing to apply on any day, so only times need a day
-    val canSave = days.isNotEmpty() || ranges.isEmpty()
+    var rows by rememberSaveable(stateSaver = RowsSaver) { mutableStateOf(initialBlockedHours.windows) }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 16.dp),
             shape = MaterialTheme.shapes.extraLarge,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         ) {
@@ -102,7 +103,7 @@ fun BlockedHoursDialog(initialBlockedHours: BlockedHours, onConfirm: (BlockedHou
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
@@ -116,31 +117,28 @@ fun BlockedHoursDialog(initialBlockedHours: BlockedHours, onConfirm: (BlockedHou
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(8.dp))
-                DayToggles(days = days, onDaysChange = { days = it })
-                if (!canSave) {
-                    Text(
-                        text = stringResource(R.string.blocked_hours_days_none),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(4.dp))
 
-                ranges.forEachIndexed { index, range ->
-                    BlockedRangeRow(
-                        range = range,
-                        onRangeChange = { changed -> ranges = ranges.toMutableList().also { it[index] = changed } },
-                        onRemove = { ranges = ranges.filterIndexed { other, _ -> other != index } },
+                rows.forEachIndexed { index, row ->
+                    BlockedWindowRow(
+                        window = row,
+                        onWindowChange = { changed -> rows = rows.toMutableList().also { it[index] = changed } },
+                        onDayToggle = { day ->
+                            val toggled = rows.withDayToggled(index, day)
+                            // The last day stays on, so a row always blocks some day
+                            if (toggled == rows) hapticHelper.playTick() else hapticHelper.playToggle(day in toggled[index].days)
+                            rows = toggled
+                        },
+                        onRemove = { rows = rows.filterIndexed { other, _ -> other != index } },
                     )
                 }
-                TextButton(onClick = { ranges = ranges + suggestedRange(ranges) }) {
+                TextButton(onClick = { rows = rows.withNewRow() }) {
                     Icon(imageVector = Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(text = stringResource(R.string.blocked_hours_add))
                 }
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(4.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
@@ -151,9 +149,8 @@ fun BlockedHoursDialog(initialBlockedHours: BlockedHours, onConfirm: (BlockedHou
                     Button(
                         onClick = {
                             hapticHelper.playConfirm()
-                            onConfirm(blockedHoursOf(ranges, days))
+                            onConfirm(BlockedHours(rows))
                         },
-                        enabled = canSave,
                     ) {
                         Text(text = stringResource(R.string.blocked_hours_dialog_save))
                     }
@@ -163,52 +160,137 @@ fun BlockedHoursDialog(initialBlockedHours: BlockedHours, onConfirm: (BlockedHou
     }
 }
 
-/** One "from … to …" row of blocked times. [end] is exclusive and never equals [start]. */
-internal data class TimeRange(val start: LocalTime, val end: LocalTime)
+/** The rows with [day] of row [index] turned on or off, unless it's that row's last day. */
+internal fun List<BlockedWindow>.withDayToggled(index: Int, day: DayOfWeek): List<BlockedWindow> {
+    val row = this[index]
+    val days = if (day in row.days) row.days - day else row.days + day
+    if (days.isEmpty()) return this
+    return toMutableList().also { it[index] = row.copy(days = days) }
+}
 
 /**
- * What the dialog saves: the rows joined together, on [days]. Rows that overlap or meet merge, even
- * at midnight. With no rows nothing is blocked on any day, so no days falls back to every day.
+ * The rows with a new one at the end, on every day: the first suggestion whose times no row has yet,
+ * then the first free hour of the day (or half hour, if that's all that's free).
  */
-internal fun blockedHoursOf(ranges: List<TimeRange>, days: Set<DayOfWeek>): BlockedHours =
-    ranges.toBlockedHours().onDays(days.ifEmpty { DayOfWeek.entries.toSet() })
+internal fun List<BlockedWindow>.withNewRow(): List<BlockedWindow> {
+    fun isTaken(time: LocalTime) = any { it.covers(time) }
+    fun isFree(start: LocalTime, end: LocalTime): Boolean {
+        val candidate = window(start, end)
+        return TIMES.none { candidate.covers(it) && isTaken(it) }
+    }
 
-private fun List<TimeRange>.toBlockedHours(): BlockedHours =
-    fold(BlockedHours.NONE) { hours, range -> hours + BlockedHours.range(range.start, range.end) }
+    val suggested = SUGGESTED_TIMES.firstOrNull { (start, end) -> isFree(start, end) }
+        ?: TIMES.firstOrNull { !isTaken(it) }?.let { start ->
+            val next = start.plusMinutes(STEP_MINUTES)
+            start to if (isTaken(next)) next else next.plusMinutes(STEP_MINUTES)
+        }
+        ?: SUGGESTED_TIMES.first()
+    return this + window(suggested.first, suggested.second)
+}
 
-private val TimeRangesSaver = listSaver<List<TimeRange>, Int>(
-    save = { ranges -> ranges.flatMap { listOf(it.start.toSecondOfDay(), it.end.toSecondOfDay()) } },
+private fun window(start: LocalTime, end: LocalTime) = BlockedWindow(start, end, DayOfWeek.entries.toSet())
+
+/** Whether [time] is within this row's times, whatever its days. */
+private fun BlockedWindow.covers(time: LocalTime): Boolean = if (start < end) time >= start && time < end else time >= start || time < end
+
+/** Each row as its start, its end, and its days as bits from Monday. */
+private val RowsSaver = listSaver<List<BlockedWindow>, Int>(
+    save = { rows ->
+        rows.flatMap { row ->
+            listOf(row.start.toSecondOfDay(), row.end.toSecondOfDay(), row.days.sumOf { 1 shl it.ordinal })
+        }
+    },
     restore = { flat ->
-        flat.chunked(2).map { (start, end) -> TimeRange(LocalTime.ofSecondOfDay(start.toLong()), LocalTime.ofSecondOfDay(end.toLong())) }
+        flat.chunked(3).map { (start, end, days) ->
+            BlockedWindow(
+                start = LocalTime.ofSecondOfDay(start.toLong()),
+                end = LocalTime.ofSecondOfDay(end.toLong()),
+                days = DayOfWeek.entries.filterTo(mutableSetOf()) { days and (1 shl it.ordinal) != 0 },
+            )
+        }
     },
 )
 
-private val DaysSaver = listSaver<Set<DayOfWeek>, Int>(
-    save = { days -> days.map { it.value } },
-    restore = { values -> values.mapTo(mutableSetOf()) { DayOfWeek.of(it) } },
+/** Every time a row can start or end at, from midnight in half-hour steps. */
+private val TIMES = List(24 * 60 / BlockedWindow.STEP_MINUTES) { LocalTime.MIDNIGHT.plusMinutes(it * STEP_MINUTES) }
+
+/** Work hours first, then nights. */
+private val SUGGESTED_TIMES = listOf(
+    LocalTime.of(9, 0) to LocalTime.of(17, 0),
+    LocalTime.of(22, 0) to LocalTime.of(8, 0),
 )
+
+/** One row: its times and a button to remove it, then its days. */
+@Composable
+private fun BlockedWindowRow(
+    window: BlockedWindow,
+    onWindowChange: (BlockedWindow) -> Unit,
+    onDayToggle: (DayOfWeek) -> Unit,
+    onRemove: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Column(
+            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TimeMenuButton(
+                    time = window.start,
+                    onTimePick = { start ->
+                        // A row can't end where it starts, so push the end on by a step if they'd meet
+                        val end = if (start == window.end) start.plusMinutes(STEP_MINUTES) else window.end
+                        onWindowChange(window.copy(start = start, end = end))
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = stringResource(R.string.blocked_hours_to),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TimeMenuButton(
+                    time = window.end,
+                    excludedTime = window.start,
+                    onTimePick = { end -> onWindowChange(window.copy(end = end)) },
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onRemove) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.blocked_hours_remove),
+                    )
+                }
+            }
+            DayToggles(days = window.days, onDayToggle = onDayToggle, modifier = Modifier.padding(end = 8.dp))
+        }
+    }
+}
 
 /**
  * One toggle a day, in the locale's week order, joined into a connected button group. Each shows the
  * day's initial and is read out by its full name, since "T" alone could be Tuesday or Thursday.
  */
 @Composable
-private fun DayToggles(days: Set<DayOfWeek>, onDaysChange: (Set<DayOfWeek>) -> Unit) {
-    val hapticHelper = rememberHapticHelper()
+private fun DayToggles(days: Set<DayOfWeek>, onDayToggle: (DayOfWeek) -> Unit, modifier: Modifier = Modifier) {
     val locale = LocalConfiguration.current.locales[0]
     val week = remember(locale) { weekDays(locale) }
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         week.forEachIndexed { index, day ->
             val name = day.getDisplayName(TextStyle.FULL_STANDALONE, locale)
             ToggleButton(
                 checked = day in days,
-                onCheckedChange = { checked ->
-                    hapticHelper.playToggle(checked)
-                    onDaysChange(if (checked) days + day else days - day)
-                },
+                onCheckedChange = { onDayToggle(day) },
                 modifier = Modifier
                     .weight(1f)
                     .semantics { contentDescription = name },
@@ -217,72 +299,16 @@ private fun DayToggles(days: Set<DayOfWeek>, onDaysChange: (Set<DayOfWeek>) -> U
                     week.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
-                // Seven buttons share the dialog's width, so the default side padding would squeeze the letter out
+                // Seven buttons share the row, so the default side padding would squeeze the letter out
                 contentPadding = PaddingValues(0.dp),
             ) {
                 Text(
                     // Some locales, like pt-PT, give lowercase initials
                     text = day.getDisplayName(TextStyle.NARROW_STANDALONE, locale).uppercase(locale),
+                    maxLines = 1,
                     modifier = Modifier.clearAndSetSemantics {},
                 )
             }
-        }
-    }
-}
-
-/** Every time a range can start or end at, from midnight in half-hour steps. */
-private val TIMES = List(BlockedHours.SLOTS_PER_DAY) { LocalTime.MIDNIGHT.plusMinutes(it * STEP_MINUTES) }
-
-/** Work hours first, then nights. */
-private val SUGGESTED_RANGES = listOf(
-    TimeRange(LocalTime.of(9, 0), LocalTime.of(17, 0)),
-    TimeRange(LocalTime.of(22, 0), LocalTime.of(8, 0)),
-)
-
-/**
- * The first suggestion that doesn't overlap a row already there; once both are taken, the first free
- * hour of the day (or half hour, if that's all that's free).
- */
-private fun suggestedRange(ranges: List<TimeRange>): TimeRange {
-    val taken = ranges.toBlockedHours()
-    fun isFree(start: LocalTime) = !BlockedHours.range(start, start.plusMinutes(STEP_MINUTES)).overlaps(taken)
-    SUGGESTED_RANGES.firstOrNull { !BlockedHours.range(it.start, it.end).overlaps(taken) }?.let { return it }
-    val start = TIMES.firstOrNull { isFree(it) } ?: return SUGGESTED_RANGES.first()
-    val next = start.plusMinutes(STEP_MINUTES)
-    return TimeRange(start, if (isFree(next)) next.plusMinutes(STEP_MINUTES) else next)
-}
-
-@Composable
-private fun BlockedRangeRow(range: TimeRange, onRangeChange: (TimeRange) -> Unit, onRemove: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TimeMenuButton(
-            time = range.start,
-            onTimePick = { start ->
-                // A range can't end where it starts, so push the end on by a step if they'd meet
-                onRangeChange(TimeRange(start, if (start == range.end) start.plusMinutes(STEP_MINUTES) else range.end))
-            },
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = stringResource(R.string.blocked_hours_to),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        TimeMenuButton(
-            time = range.end,
-            excludedTime = range.start,
-            onTimePick = { end -> onRangeChange(range.copy(end = end)) },
-            modifier = Modifier.weight(1f),
-        )
-        IconButton(onClick = onRemove) {
-            Icon(
-                imageVector = Icons.Filled.Close,
-                contentDescription = stringResource(R.string.blocked_hours_remove),
-            )
         }
     }
 }
@@ -307,9 +333,16 @@ private fun TimeMenuButton(
             onClick = { expanded = true },
             modifier = Modifier.fillMaxWidth(),
             // The default padding leaves no room for the arrow on narrow phones
-            contentPadding = PaddingValues(start = 16.dp, end = 8.dp),
+            contentPadding = PaddingValues(start = 12.dp, end = 4.dp),
         ) {
-            Text(text = time.toLabel())
+            // Shrinks to fit at large font sizes instead of wrapping
+            AutoResizingText(
+                text = time.toLabel(),
+                modifier = Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Clip,
+            )
             Icon(imageVector = Icons.Filled.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
@@ -340,7 +373,7 @@ private fun TimeMenuButton(
 
 private fun LocalTime.toLabel(): String = "%02d:%02d".format(hour, minute)
 
-private const val STEP_MINUTES = BlockedHours.SLOT_MINUTES.toLong()
+private const val STEP_MINUTES = BlockedWindow.STEP_MINUTES.toLong()
 
 /** The height Material 3 gives each [DropdownMenuItem]. */
 private val MENU_ITEM_HEIGHT = 48.dp
@@ -350,10 +383,13 @@ private val MENU_ITEM_HEIGHT = 48.dp
 fun BlockedHoursDialogPreview() {
     ScrollessTheme(darkTheme = true) {
         BlockedHoursDialog(
-            initialBlockedHours = (
-                BlockedHours.range(LocalTime.of(9, 0), LocalTime.of(15, 30)) +
-                    BlockedHours.range(LocalTime.of(16, 0), LocalTime.of(17, 0))
-                ).onDays(DayOfWeek.entries.toSet() - DayOfWeek.SATURDAY - DayOfWeek.SUNDAY),
+            initialBlockedHours = BlockedHours(
+                listOf(
+                    BlockedWindow(LocalTime.of(9, 0), LocalTime.of(18, 0), setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY)),
+                    BlockedWindow(LocalTime.of(23, 0), LocalTime.of(7, 0), DayOfWeek.entries.toSet()),
+                    BlockedWindow(LocalTime.of(10, 0), LocalTime.of(12, 0), setOf(DayOfWeek.SATURDAY)),
+                ),
+            ),
             onConfirm = { },
             onDismiss = { },
         )

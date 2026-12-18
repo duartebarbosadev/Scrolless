@@ -485,7 +485,7 @@ fun HomeScreen(
         BlockedHoursDialog(
             initialBlockedHours = uiState.settings.blockedHours,
             onConfirm = { blockedHours ->
-                Timber.i("Blocked hours saved: %s on %s", blockedHours.ranges(), blockedHours.days)
+                Timber.i("Blocked hours saved: %s", blockedHours.windows)
                 showBlockedHoursDialog = false
                 viewModel.onBlockedHoursChange(blockedHours)
             },
