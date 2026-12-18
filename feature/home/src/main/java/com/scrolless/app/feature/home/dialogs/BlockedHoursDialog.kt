@@ -18,6 +18,7 @@ package com.scrolless.app.feature.home.dialogs
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -66,13 +67,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.scrolless.app.core.model.BlockedHours
 import com.scrolless.app.core.model.BlockedWindow
-import com.scrolless.app.designsystem.component.AutoResizingText
 import com.scrolless.app.designsystem.theme.ScrollessTheme
 import com.scrolless.app.designsystem.tooling.DevicePreviews
 import com.scrolless.app.designsystem.util.rememberHapticHelper
@@ -234,33 +234,16 @@ private fun BlockedWindowRow(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
-            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(start = 12.dp, end = 4.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TimeMenuButton(
-                    time = window.start,
-                    onTimePick = { start ->
-                        // A row can't end where it starts, so push the end on by a step if they'd meet
-                        val end = if (start == window.end) start.plusMinutes(STEP_MINUTES) else window.end
-                        onWindowChange(window.copy(start = start, end = end))
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = stringResource(R.string.blocked_hours_to),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                TimeMenuButton(
-                    time = window.end,
-                    excludedTime = window.start,
-                    onTimePick = { end -> onWindowChange(window.copy(end = end)) },
-                    modifier = Modifier.weight(1f),
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TimesRow(
+                    window = window,
+                    onWindowChange = onWindowChange,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(top = 8.dp),
                 )
                 IconButton(onClick = onRemove) {
                     Icon(
@@ -270,6 +253,62 @@ private fun BlockedWindowRow(
                 }
             }
             DayToggles(days = window.days, onDayToggle = onDayToggle, modifier = Modifier.padding(end = 8.dp))
+        }
+    }
+}
+
+/**
+ * "From … to …" side by side, or at large font sizes, where both times don't fit on one line, with
+ * the end on a line of its own.
+ */
+@Composable
+private fun TimesRow(window: BlockedWindow, onWindowChange: (BlockedWindow) -> Unit, modifier: Modifier = Modifier) {
+    val to = stringResource(R.string.blocked_hours_to)
+    val toStyle = MaterialTheme.typography.bodyMedium
+    val timeStyle = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier = modifier) {
+        val density = LocalDensity.current
+        val timeWidth = with(density) { measurer.measure(TIME_PLACEHOLDER, timeStyle).size.width.toDp() } + TIME_BUTTON_EXTRA_WIDTH
+        val toWidth = with(density) { measurer.measure(to, toStyle).size.width.toDp() }
+        val fitsOnOneLine = timeWidth * 2 + toWidth + TIMES_SPACING * 2 <= maxWidth
+
+        val start = @Composable { buttonModifier: Modifier ->
+            TimeMenuButton(
+                time = window.start,
+                onTimePick = { start ->
+                    // A row can't end where it starts, so push the end on by a step if they'd meet
+                    val end = if (start == window.end) start.plusMinutes(STEP_MINUTES) else window.end
+                    onWindowChange(window.copy(start = start, end = end))
+                },
+                modifier = buttonModifier,
+            )
+        }
+        val end = @Composable { buttonModifier: Modifier ->
+            TimeMenuButton(
+                time = window.end,
+                excludedTime = window.start,
+                onTimePick = { end -> onWindowChange(window.copy(end = end)) },
+                modifier = buttonModifier,
+            )
+        }
+        val toText = @Composable { Text(text = to, style = toStyle, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+
+        if (fitsOnOneLine) {
+            Row(horizontalArrangement = Arrangement.spacedBy(TIMES_SPACING), verticalAlignment = Alignment.CenterVertically) {
+                start(Modifier.weight(1f))
+                toText()
+                end(Modifier.weight(1f))
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(TIMES_SPACING)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(TIMES_SPACING), verticalAlignment = Alignment.CenterVertically) {
+                    start(Modifier.weight(1f))
+                    toText()
+                }
+                // Lines up with the start above
+                end(Modifier.fillMaxWidth().padding(end = toWidth + TIMES_SPACING))
+            }
         }
     }
 }
@@ -335,15 +374,8 @@ private fun TimeMenuButton(
             // The default padding leaves no room for the arrow on narrow phones
             contentPadding = PaddingValues(start = 12.dp, end = 4.dp),
         ) {
-            // Shrinks to fit at large font sizes instead of wrapping
-            AutoResizingText(
-                text = time.toLabel(),
-                modifier = Modifier.weight(1f, fill = false),
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Clip,
-            )
-            Icon(imageVector = Icons.Filled.ArrowDropDown, contentDescription = null)
+            Text(text = time.toLabel(), maxLines = 1, softWrap = false)
+            Icon(imageVector = Icons.Filled.ArrowDropDown, contentDescription = null, modifier = Modifier.size(TIME_ARROW_SIZE))
         }
         DropdownMenu(
             expanded = expanded,
@@ -374,6 +406,16 @@ private fun TimeMenuButton(
 private fun LocalTime.toLabel(): String = "%02d:%02d".format(hour, minute)
 
 private const val STEP_MINUTES = BlockedWindow.STEP_MINUTES.toLong()
+
+private val TIME_ARROW_SIZE = 20.dp
+
+/** The widest a time gets, to measure whether two fit on a line. */
+private const val TIME_PLACEHOLDER = "00:00"
+
+/** What a [TimeMenuButton] adds around its time: the arrow and the padding either side. */
+private val TIME_BUTTON_EXTRA_WIDTH = TIME_ARROW_SIZE + 12.dp + 4.dp
+
+private val TIMES_SPACING = 6.dp
 
 /** The height Material 3 gives each [DropdownMenuItem]. */
 private val MENU_ITEM_HEIGHT = 48.dp
