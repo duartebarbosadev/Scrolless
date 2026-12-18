@@ -29,13 +29,13 @@ import java.time.temporal.ChronoUnit
  *
  * It runs from [start] up to [end] (exclusive), in [STEP_MINUTES] steps. When [end] comes first it
  * runs past midnight, and belongs to the day it starts on: 22:00 to 07:00 on Fridays blocks Saturday
- * 03:00 but not Friday 03:00.
+ * 03:00 but not Friday 03:00. When they're the same it runs a whole day, so 00:00 to 00:00 blocks all
+ * of each of its days.
  */
 @Immutable
 data class BlockedWindow(val start: LocalTime, val end: LocalTime, val days: Set<DayOfWeek>) {
 
     init {
-        require(start != end) { "A window must end at a different time than it starts" }
         require(start.isOnStep() && end.isOnStep()) { "Times must fall on a $STEP_MINUTES minute step" }
         require(days.isNotEmpty()) { "A window needs at least one day" }
     }
@@ -46,7 +46,7 @@ data class BlockedWindow(val start: LocalTime, val end: LocalTime, val days: Set
         return if (start < end) {
             time >= start && time < end && day in days
         } else {
-            // Past midnight, the early hours belong to the day before
+            // Past midnight, or a whole day from start, the early hours belong to the day before
             (time >= start && day in days) || (time < end && day.minus(1) in days)
         }
     }
@@ -73,16 +73,13 @@ data class BlockedHours(val windows: List<BlockedWindow>) {
     fun isBlockedAt(dateTime: LocalDateTime): Boolean = windows.any { it.isBlockedAt(dateTime) }
 
     /**
-     * When the block that [dateTime] falls in ends, or `null` if [dateTime] isn't blocked. Windows
-     * that touch or overlap end together, so the whole day on days in a row ends at midnight after
-     * the last of them.
-     *
-     * A block that never ends, the whole day every day, ends at the start of [dateTime]'s step.
+     * When the block that [dateTime] falls in ends, or `null` if [dateTime] isn't blocked or the block
+     * never ends, the whole day every day. Windows that touch or overlap end together, so the whole
+     * day on days in a row ends at midnight after the last of them.
      */
     fun endOfBlockAt(dateTime: LocalDateTime): LocalDateTime? {
         if (!isBlockedAt(dateTime)) return null
-        val stepStart = stepStartOf(dateTime)
-        return stepsAfter(stepStart, STEPS_PER_WEEK).firstOrNull { !isBlockedAt(it) } ?: stepStart
+        return stepsAfter(stepStartOf(dateTime), STEPS_PER_WEEK).firstOrNull { !isBlockedAt(it) }
     }
 
     /**

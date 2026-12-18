@@ -49,9 +49,8 @@ class BlockedHoursTest {
     }
 
     @Test
-    fun `a window must start and end on a half-hour step, at different times, on some day`() {
+    fun `a window must start and end on a half-hour step, on some day`() {
         assertThrows(IllegalArgumentException::class.java) { BlockedWindow(time(9, 15), time(10), EVERY_DAY) }
-        assertThrows(IllegalArgumentException::class.java) { BlockedWindow(time(9), time(9), EVERY_DAY) }
         assertThrows(IllegalArgumentException::class.java) { BlockedWindow(time(9), time(10), emptySet()) }
     }
 
@@ -136,11 +135,39 @@ class BlockedHoursTest {
     }
 
     @Test
-    fun `a block that never ends ends at the start of the current half hour`() {
-        val always = hours(window(0, 12, EVERY_DAY), window(12, 0, EVERY_DAY))
+    fun `a window from midnight to midnight blocks the whole of its days`() {
+        val wholeWeekend = hours(window(0, 0, setOf(SATURDAY, SUNDAY)))
 
-        assertEquals(on(MONDAY, 5), always.endOfBlockAt(on(MONDAY, 5, 10)))
-        assertNull(always.nextBlockAfter(on(MONDAY, 5)))
+        assertFalse(wholeWeekend.isBlockedAt(on(FRIDAY, 23, 59)))
+        assertTrue(wholeWeekend.isBlockedAt(on(SATURDAY, 0)))
+        assertTrue(wholeWeekend.isBlockedAt(on(SUNDAY, 23, 59)))
+        assertFalse(wholeWeekend.isBlockedAt(on(MONDAY, 0).plusDays(7)))
+        assertEquals(on(MONDAY, 0).plusDays(7), wholeWeekend.endOfBlockAt(on(SATURDAY, 10)))
+        assertEquals(on(SATURDAY, 0), wholeWeekend.nextBlockAfter(on(MONDAY, 10)))
+    }
+
+    @Test
+    fun `a window that ends where it starts runs a whole day from its start`() {
+        val mondayOn = hours(window(9, 9, setOf(MONDAY)))
+
+        assertFalse(mondayOn.isBlockedAt(on(MONDAY, 8, 59)))
+        assertTrue(mondayOn.isBlockedAt(on(MONDAY, 9)))
+        assertTrue(mondayOn.isBlockedAt(on(TUESDAY, 8, 59)))
+        assertFalse(mondayOn.isBlockedAt(on(TUESDAY, 9)))
+        assertEquals(on(TUESDAY, 9), mondayOn.endOfBlockAt(on(MONDAY, 20)))
+    }
+
+    @Test
+    fun `a block that never ends has no end and no next start`() {
+        listOf(
+            hours(window(0, 0, EVERY_DAY)),
+            hours(window(0, 12, EVERY_DAY), window(12, 0, EVERY_DAY)),
+        ).forEach { always ->
+            assertTrue(always.isBlockedAt(on(MONDAY, 5, 10)))
+            assertNull(always.endOfBlockAt(on(MONDAY, 5, 10)))
+            assertNull(always.nextBlockAfter(on(MONDAY, 5)))
+            assertEquals(0L, always.millisUntilNextBlocked(on(MONDAY, 5).atZone(UTC)))
+        }
     }
 
     @Test

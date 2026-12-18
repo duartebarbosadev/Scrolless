@@ -276,18 +276,14 @@ private fun TimesRow(window: BlockedWindow, onWindowChange: (BlockedWindow) -> U
         val start = @Composable { buttonModifier: Modifier ->
             TimeMenuButton(
                 time = window.start,
-                onTimePick = { start ->
-                    // A row can't end where it starts, so push the end on by a step if they'd meet
-                    val end = if (start == window.end) start.plusMinutes(STEP_MINUTES) else window.end
-                    onWindowChange(window.copy(start = start, end = end))
-                },
+                // Ending where it starts makes the row a whole day, 00:00 to 00:00 being all of each day
+                onTimePick = { start -> onWindowChange(window.copy(start = start)) },
                 modifier = buttonModifier,
             )
         }
         val end = @Composable { buttonModifier: Modifier ->
             TimeMenuButton(
                 time = window.end,
-                excludedTime = window.start,
                 onTimePick = { end -> onWindowChange(window.copy(end = end)) },
                 modifier = buttonModifier,
             )
@@ -354,12 +350,7 @@ private fun DayToggles(days: Set<DayOfWeek>, onDayToggle: (DayOfWeek) -> Unit, m
 
 /** Shows [time] as "22:00" and opens a list of the day's times, in half-hour steps, to pick another. */
 @Composable
-private fun TimeMenuButton(
-    time: LocalTime,
-    onTimePick: (LocalTime) -> Unit,
-    modifier: Modifier = Modifier,
-    excludedTime: LocalTime? = null,
-) {
+private fun TimeMenuButton(time: LocalTime, onTimePick: (LocalTime) -> Unit, modifier: Modifier = Modifier) {
     var expanded by remember { mutableStateOf(false) }
     val menuScroll = rememberScrollState()
     val menuItemHeight = with(LocalDensity.current) { MENU_ITEM_HEIGHT.roundToPx() }
@@ -383,7 +374,7 @@ private fun TimeMenuButton(
             modifier = Modifier.heightIn(max = 280.dp),
             scrollState = menuScroll,
         ) {
-            TIMES.filter { it != excludedTime }.forEach { option ->
+            TIMES.forEach { option ->
                 val picked = option == time
                 DropdownMenuItem(
                     text = {

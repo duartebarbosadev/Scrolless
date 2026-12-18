@@ -42,19 +42,8 @@ class BlockedHoursOfMaskTest {
     }
 
     @Test
-    fun `the whole day becomes two windows`() {
-        assertEquals(
-            BlockedHours(listOf(window(0, 12, EVERY_DAY), window(12, 0, EVERY_DAY))),
-            blockedHoursOfMask(slots(0 until 48)),
-        )
-    }
-
-    @Test
-    fun `skipped days from builds of the weekday change are kept`() {
-        // 22:00 to 07:00, skipping Saturday (bit 53) and Sunday (bit 54)
-        val mask = slots(44 until 48) or slots(0 until 14) or (1L shl 53) or (1L shl 54)
-
-        assertEquals(BlockedHours(listOf(window(22, 7, EVERY_DAY - DayOfWeek.SATURDAY - DayOfWeek.SUNDAY))), blockedHoursOfMask(mask))
+    fun `the whole day becomes one window from midnight to midnight`() {
+        assertEquals(BlockedHours(listOf(window(0, 0, EVERY_DAY))), blockedHoursOfMask(slots(0 until 48)))
     }
 
     private fun slots(range: IntRange): Long = range.fold(0L) { mask, slot -> mask or (1L shl slot) }

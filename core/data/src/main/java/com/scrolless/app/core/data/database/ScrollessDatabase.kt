@@ -429,10 +429,9 @@ abstract class ScrollessDatabase : RoomDatabase() {
 }
 
 /**
- * The windows a version 13 `blocked_hours` mask stood for. Bit `n`, below 48, blocked the half hour
- * that starts `n * 30` minutes after midnight, every day. Bits 48 to 54 skipped Monday to Sunday; no
- * release set them, but builds of the weekday change did. Neighbouring half hours become one window,
- * across midnight too, and the whole day becomes two windows, since a window can't end where it starts.
+ * The windows a version 13 `blocked_hours` mask stood for, every day. Bit `n` blocked the half hour
+ * that starts `n * 30` minutes after midnight. Neighbouring half hours become one window, across
+ * midnight too, and the whole day becomes 00:00 to 00:00.
  */
 internal fun blockedHoursOfMask(mask: Long): BlockedHours {
     fun isBlocked(slot: Int) = mask and (1L shl slot.mod(LEGACY_SLOTS)) != 0L
@@ -440,13 +439,8 @@ internal fun blockedHoursOfMask(mask: Long): BlockedHours {
 
     val slots = 0 until LEGACY_SLOTS
     if (slots.none(::isBlocked)) return BlockedHours.NONE
-    val days = DayOfWeek.entries.filterTo(mutableSetOf()) { mask and (1L shl (LEGACY_SLOTS + it.ordinal)) == 0L }
-        .ifEmpty { DayOfWeek.entries.toSet() }
-    if (slots.all(::isBlocked)) {
-        return BlockedHours(
-            listOf(BlockedWindow(LocalTime.MIDNIGHT, LocalTime.NOON, days), BlockedWindow(LocalTime.NOON, LocalTime.MIDNIGHT, days)),
-        )
-    }
+    val days = DayOfWeek.entries.toSet()
+    if (slots.all(::isBlocked)) return BlockedHours(listOf(BlockedWindow(LocalTime.MIDNIGHT, LocalTime.MIDNIGHT, days)))
     return BlockedHours(
         slots.filter { isBlocked(it) && !isBlocked(it - 1) }.map { start ->
             var end = start

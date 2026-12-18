@@ -63,7 +63,7 @@ import kotlinx.coroutines.delay
 
 /**
  * The hours that block shorts whatever the mode, summed up in a line: when the block that's on now
- * ends, the rows' times and days, or with rows on different days, how many and when the next starts.
+ * ends, if it ever does, the rows' times and days, or with rows on different days, how many and when the next starts.
  * While [isPaused] nothing is blocked, so it shows the hours as if none were on. Tapping it edits them.
  */
 @Composable
@@ -79,10 +79,15 @@ internal fun BlockedHoursCard(blockedHours: BlockedHours, isPaused: Boolean, onC
     val status = when (summary) {
         BlockedHoursSummary.Empty -> stringResource(R.string.blocked_hours_card_empty)
 
+        BlockedHoursSummary.AlwaysOn -> stringResource(R.string.blocked_hours_card_always)
+
         is BlockedHoursSummary.OnUntil -> stringResource(R.string.blocked_hours_card_now, summary.end.label(summary.showDay))
 
         is BlockedHoursSummary.Times -> {
-            val times = summary.windows.joinToString(", ") { "${it.start.toLabel()}–${it.end.toLabel()}" }
+            val allDay = stringResource(R.string.blocked_hours_card_all_day)
+            val times = summary.windows.joinToString(", ") {
+                if (it.isAllDay()) allDay else "${it.start.toLabel()}–${it.end.toLabel()}"
+            }
             if (summary.days == null) {
                 stringResource(R.string.blocked_hours_card_ranges, times)
             } else {
@@ -98,7 +103,7 @@ internal fun BlockedHoursCard(blockedHours: BlockedHours, isPaused: Boolean, onC
         }
     }
     // Stands out while it's blocking, since that's what explains why shorts are blocked right now
-    val blockingNow = summary is BlockedHoursSummary.OnUntil
+    val blockingNow = summary is BlockedHoursSummary.OnUntil || summary is BlockedHoursSummary.AlwaysOn
     val accent = MaterialTheme.colorScheme.primary
     val containerColor by animateColorAsState(
         targetValue = if (blockingNow) {
@@ -191,10 +196,16 @@ private const val LOCK_SNAP_START_SCALE = 0.6f
 
 private fun LocalTime.toLabel(): String = "%02d:%02d".format(hour, minute)
 
+/** 00:00 to 00:00, all of each of its days. Other windows that end where they start run into the next day, so show their times. */
+private fun BlockedWindow.isAllDay() = start == LocalTime.MIDNIGHT && end == LocalTime.MIDNIGHT
+
 /** What the card says about some blocked hours. */
 internal sealed interface BlockedHoursSummary {
 
     data object Empty : BlockedHoursSummary
+
+    /** Blocking now and never stops: the whole day, every day. */
+    data object AlwaysOn : BlockedHoursSummary
 
     /** Blocking now, until [end], which names its day when [showDay]. */
     data class OnUntil(val end: LocalDateTime, val showDay: Boolean) : BlockedHoursSummary
@@ -209,10 +220,13 @@ internal sealed interface BlockedHoursSummary {
 /** What the card says about [blockedHours] at [now]. While [isPaused] nothing counts as blocking now. */
 internal fun summarize(blockedHours: BlockedHours, now: LocalDateTime, isPaused: Boolean): BlockedHoursSummary {
     val windows = blockedHours.windows
-    val end = if (isPaused) null else blockedHours.endOfBlockAt(now)
+    val blockedNow = !isPaused && blockedHours.isBlockedAt(now)
+    val end = if (blockedNow) blockedHours.endOfBlockAt(now) else null
     val days = windows.map { it.days }.distinct().singleOrNull()
     return when {
         blockedHours.isEmpty -> BlockedHoursSummary.Empty
+
+        blockedNow && end == null -> BlockedHoursSummary.AlwaysOn
 
         // A bare time reads as its next one, so an end further off than that names its day
         end != null -> BlockedHoursSummary.OnUntil(end, showDay = isADayOrMoreAway(now, end))

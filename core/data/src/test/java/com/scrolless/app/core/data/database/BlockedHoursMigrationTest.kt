@@ -85,6 +85,16 @@ class BlockedHoursMigrationTest {
         assertEquals(BlockOption.DailyLimit, settings.activeBlockOption)
     }
 
+    @Test
+    fun `the whole day from version 13 becomes one window from midnight to midnight`() = runTest {
+        writeDatabase(version = 13, blockedHoursMask = slots(0 until 48))
+
+        assertEquals(
+            BlockedHours(listOf(window(0, 0, 0, 0, EVERY_DAY))),
+            migrated().userSettingsDao().getUserSettings().blockedHours,
+        )
+    }
+
     private fun migrated(): ScrollessDatabase = Room.databaseBuilder(context, ScrollessDatabase::class.java, name)
         .addMigrations(ScrollessDatabase.MIGRATION_12_13, ScrollessDatabase.MIGRATION_13_14)
         .allowMainThreadQueries()

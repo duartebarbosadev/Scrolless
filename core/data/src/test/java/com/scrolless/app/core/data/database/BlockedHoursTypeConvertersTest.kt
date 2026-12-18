@@ -57,4 +57,32 @@ class BlockedHoursTypeConvertersTest {
 
         assertEquals("22:00-00:00/57", stored)
     }
+
+    @Test
+    fun `a whole day is stored as midnight to midnight`() {
+        val wholeDay = BlockedHours(listOf(BlockedWindow(LocalTime.MIDNIGHT, LocalTime.MIDNIGHT, weekdays)))
+
+        assertEquals("00:00-00:00/12345", converters.fromBlockedHours(wholeDay))
+        assertEquals(wholeDay, converters.toBlockedHours("00:00-00:00/12345"))
+    }
+
+    @Test
+    fun `text that doesn't parse reads as no blocked hours`() {
+        listOf(
+            "rubbish",
+            // No days
+            "09:00-18:00",
+            "09:00-18:00/",
+            // No such day
+            "09:00-18:00/8",
+            "09:00-18:00/0",
+            // Off the half-hour step
+            "09:15-18:00/12345",
+            "25:00-18:00/12345",
+            // One bad window spoils the rest
+            "09:00-18:00/12345;;",
+        ).forEach { text ->
+            assertEquals(text, BlockedHours.NONE, converters.toBlockedHours(text))
+        }
+    }
 }

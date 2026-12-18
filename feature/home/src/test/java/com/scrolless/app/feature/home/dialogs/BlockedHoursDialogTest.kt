@@ -82,5 +82,25 @@ class BlockedHoursDialogTest {
         assertTrue(saved.isBlockedAt(LocalDateTime.of(2026, 12, 28, 3, 0)))
     }
 
+    @Test
+    fun `a row from midnight to midnight is saved as the whole day`() {
+        val rows = emptyList<BlockedWindow>().withNewRow()
+            .let { listOf(it[0].copy(start = LocalTime.MIDNIGHT, end = LocalTime.MIDNIGHT)) }
+            .withDayToggled(0, DayOfWeek.MONDAY)
+        val saved = BlockedHours(rows)
+
+        assertEquals(listOf(window(0, 0, everyDay - DayOfWeek.MONDAY)), saved.windows)
+        // Tuesday 29 December 2026, from its first minute to its last
+        assertTrue(saved.isBlockedAt(LocalDateTime.of(2026, 12, 29, 0, 0)))
+        assertTrue(saved.isBlockedAt(LocalDateTime.of(2026, 12, 29, 23, 59)))
+        // Monday 28 December
+        assertFalse(saved.isBlockedAt(LocalDateTime.of(2026, 12, 28, 12, 0)))
+    }
+
+    @Test
+    fun `with the whole day taken a new row still gets the first suggestion`() {
+        assertEquals(window(9, 17, everyDay), listOf(window(0, 0, everyDay)).withNewRow().last())
+    }
+
     private fun window(start: Int, end: Int, days: Set<DayOfWeek>) = BlockedWindow(LocalTime.of(start, 0), LocalTime.of(end, 0), days)
 }

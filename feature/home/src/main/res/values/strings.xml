@@ -69,7 +69,7 @@
     <!-- Home card subtitle when no blocked hours are set. -->
     <string name="blocked_hours_card_empty">Block shorts at set times, like at night</string>
 
-    <!-- %1$s lists the blocked ranges, such as "22:00–07:00" or "09:00–17:00, 22:00–07:00". -->
+    <!-- %1$s lists the blocked ranges, such as "22:00–07:00", "09:00–17:00, 22:00–07:00" or "All day" (blocked_hours_card_all_day). -->
     <string name="blocked_hours_card_ranges">%1$s every day</string>
 
     <!-- Same as blocked_hours_card_ranges, when the blocked hours only apply on some days. %1$s lists the ranges as there, %2$s the days, such as "Mon–Fri" or "Sat, Sun". -->
@@ -77,6 +77,12 @@
 
     <!-- %1$s is when the blocked time that's on now ends, such as "07:00", or with the short day name when it's a day or more away, such as "Sat 00:00". -->
     <string name="blocked_hours_card_now">On now, until %1$s</string>
+
+    <!-- Home card subtitle when the blocked hours cover the whole day, every day, so they never stop. -->
+    <string name="blocked_hours_card_always">On all the time</string>
+
+    <!-- Stands for a blocked range from 00:00 to 00:00 where the card lists ranges, as in "All day · Sat, Sun" or "All day every day". -->
+    <string name="blocked_hours_card_all_day">All day</string>
 
     <!-- Home card subtitle when the blocked hours have rows on different days, too many to list. %1$d is how many rows, %2$s when the next one starts, such as "22:00" or "Mon 09:00". -->
     <plurals name="blocked_hours_card_schedules_next">

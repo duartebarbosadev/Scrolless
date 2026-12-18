@@ -58,7 +58,7 @@ class BlockedHoursCardTest {
     @Test
     fun `a block on now says when it ends, with its day when that's days away`() {
         val workHours = hours(window(9, 18, weekdays))
-        val wholeWeekdays = hours(window(0, 12, weekdays), window(12, 0, weekdays))
+        val wholeWeekdays = hours(window(0, 0, weekdays))
 
         assertEquals(
             BlockedHoursSummary.OnUntil(LocalDateTime.of(2026, 10, 28, 18, 0), showDay = false),
@@ -67,6 +67,30 @@ class BlockedHoursCardTest {
         assertEquals(
             BlockedHoursSummary.OnUntil(LocalDateTime.of(2026, 10, 31, 0, 0), showDay = true),
             summarize(wholeWeekdays, wednesdayMorning, isPaused = false),
+        )
+    }
+
+    @Test
+    fun `the whole day every day is on all the time, however it's split`() {
+        assertEquals(BlockedHoursSummary.AlwaysOn, summarize(hours(window(0, 0, everyDay)), wednesdayMorning, isPaused = false))
+        assertEquals(
+            BlockedHoursSummary.AlwaysOn,
+            summarize(hours(window(0, 12, everyDay), window(12, 0, everyDay)), wednesdayMorning, isPaused = false),
+        )
+        // Paused, it's listed instead
+        assertEquals(
+            BlockedHoursSummary.Times(listOf(window(0, 0, everyDay)), days = null),
+            summarize(hours(window(0, 0, everyDay)), wednesdayMorning, isPaused = true),
+        )
+    }
+
+    @Test
+    fun `a whole day on some days is listed with its days when not on now`() {
+        val wholeWeekend = everyDay - weekdays
+
+        assertEquals(
+            BlockedHoursSummary.Times(listOf(window(0, 0, wholeWeekend)), wholeWeekend),
+            summarize(hours(window(0, 0, wholeWeekend)), wednesdayMorning, isPaused = false),
         )
     }
 
