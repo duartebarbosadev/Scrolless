@@ -57,7 +57,7 @@ class BlockedHoursBlockHandler(
             Timber.v("BlockedHours.onPeriodic: blocked hour -> block")
             return BlockingResult.BlockNow
         }
-        val untilBlockedHour = blockedHours.millisUntilNextBlocked(timeProvider.localDateTimeNow())
+        val untilBlockedHour = blockedHours.millisUntilNextBlocked(timeProvider.zonedDateTimeNow())
             ?: return modeHandler.onPeriodicCheck(currentDailyUsage, elapsedTime)
         return when (val result = modeHandler.onPeriodicCheck(currentDailyUsage, elapsedTime)) {
             BlockingResult.BlockNow -> result

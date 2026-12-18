@@ -151,7 +151,7 @@ fun BlockedHoursDialog(initialBlockedHours: BlockedHours, onConfirm: (BlockedHou
                     Button(
                         onClick = {
                             hapticHelper.playConfirm()
-                            onConfirm(ranges.toBlockedHours().onDays(days.ifEmpty { DayOfWeek.entries.toSet() }))
+                            onConfirm(blockedHoursOf(ranges, days))
                         },
                         enabled = canSave,
                     ) {
@@ -164,7 +164,14 @@ fun BlockedHoursDialog(initialBlockedHours: BlockedHours, onConfirm: (BlockedHou
 }
 
 /** One "from … to …" row of blocked times. [end] is exclusive and never equals [start]. */
-private data class TimeRange(val start: LocalTime, val end: LocalTime)
+internal data class TimeRange(val start: LocalTime, val end: LocalTime)
+
+/**
+ * What the dialog saves: the rows joined together, on [days]. Rows that overlap or meet merge, even
+ * at midnight. With no rows nothing is blocked on any day, so no days falls back to every day.
+ */
+internal fun blockedHoursOf(ranges: List<TimeRange>, days: Set<DayOfWeek>): BlockedHours =
+    ranges.toBlockedHours().onDays(days.ifEmpty { DayOfWeek.entries.toSet() })
 
 private fun List<TimeRange>.toBlockedHours(): BlockedHours =
     fold(BlockedHours.NONE) { hours, range -> hours + BlockedHours.range(range.start, range.end) }

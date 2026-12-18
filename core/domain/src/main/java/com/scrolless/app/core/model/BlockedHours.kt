@@ -20,6 +20,7 @@ import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 
 /**
@@ -88,36 +89,38 @@ value class BlockedHours(val mask: Long) {
     fun overlaps(other: BlockedHours): Boolean = (mask and other.mask and ALL_SLOTS_MASK) != 0L
 
     /**
-     * When the block that [dateTime] falls in ends, or `null` if [dateTime] isn't blocked.
+     * When the block that [dateTime] falls in ends, or `null` if [dateTime] isn't blocked. Blocks of the
+     * whole day on days in a row end days later, at midnight after the last of them.
      *
      * A block that never ends, the whole day every day, ends at the start of [dateTime]'s half hour.
      */
-    fun endOfBlockAt(dateTime: LocalDateTime): LocalTime? {
+    fun endOfBlockAt(dateTime: LocalDateTime): LocalDateTime? {
         if (!isBlockedAt(dateTime)) return null
         val slotStart = slotStartOf(dateTime)
         return (1..SLOTS_PER_WEEK).asSequence()
             .map { slotStart.plusMinutes(it * SLOT_MINUTES.toLong()) }
             .firstOrNull { !isBlockedAt(it) }
-            ?.toLocalTime()
-            ?: slotStart.toLocalTime()
+            ?: slotStart
     }
 
     /**
-     * Milliseconds from [dateTime] until the next blocked time starts, or `null` if nothing is ever blocked.
+     * Milliseconds from [now] until the next blocked time starts, or `null` if nothing is ever blocked.
+     * Blocked times are on the local clock, so a clock change before then moves the next block by an hour.
      *
-     * Returns `0` when [dateTime] is already blocked.
+     * Returns `0` when [now] is already blocked.
      */
-    fun millisUntilNextBlocked(dateTime: LocalDateTime): Long? {
+    fun millisUntilNextBlocked(now: ZonedDateTime): Long? {
         if (isEmpty) return null
-        if (isBlockedAt(dateTime)) return 0L
+        val localNow = now.toLocalDateTime()
+        if (isBlockedAt(localNow)) return 0L
 
-        val slotStart = slotStartOf(dateTime)
+        val slotStart = slotStartOf(localNow)
         // A week and a day reaches a block on any day, even one that started the day before
         val nextBlocked = (1..SLOTS_PER_WEEK + SLOTS_PER_DAY).asSequence()
             .map { slotStart.plusMinutes(it * SLOT_MINUTES.toLong()) }
             .firstOrNull { isBlockedAt(it) }
             ?: return null
-        return ChronoUnit.MILLIS.between(dateTime, nextBlocked)
+        return ChronoUnit.MILLIS.between(now, nextBlocked.atZone(now.zone))
     }
 
     /**

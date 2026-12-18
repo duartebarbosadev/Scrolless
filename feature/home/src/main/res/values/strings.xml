@@ -78,6 +78,9 @@
     <!-- %1$s is when the blocked time that's on now ends, such as "07:00". -->
     <string name="blocked_hours_card_now">On now, until %1$s</string>
 
+    <!-- Same as blocked_hours_card_now, when the block ends on a later day, such as blocking the whole day Monday to Friday. %1$s is the short day name, such as "Sat", %2$s the time, such as "00:00". -->
+    <string name="blocked_hours_card_now_until_day">On now, until %1$s %2$s</string>
+
     <!-- %1$s is how long shorts are blocked each day, such as "12h". Shown when the ranges are too many to list. -->
     <string name="blocked_hours_card_total">%1$s a day</string>
 

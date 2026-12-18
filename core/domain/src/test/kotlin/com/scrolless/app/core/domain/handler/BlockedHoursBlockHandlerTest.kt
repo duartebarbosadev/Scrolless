@@ -25,6 +25,9 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,10 +37,12 @@ import org.junit.Test
 class BlockedHoursBlockHandlerTest {
 
     private var localNow: LocalDateTime = LocalDateTime.of(2026, 12, 6, 12, 0)
+    private var zone: ZoneId = ZoneOffset.UTC
     private val timeProvider = object : TimeProvider {
         override fun currentTimeInMillis(): Long = 0L
         override fun localDateNow(): LocalDate = localNow.toLocalDate()
         override fun localDateTimeNow(): LocalDateTime = localNow
+        override fun zonedDateTimeNow(): ZonedDateTime = localNow.atZone(zone)
     }
     private val mode = FakeModeHandler()
 
@@ -103,6 +108,22 @@ class BlockedHoursBlockHandlerTest {
         // Tuesday 03:00 is still Monday night's block
         localNow = LocalDateTime.of(2026, 12, 8, 3, 0)
         assertTrue(mondayNights.onEnterContent(currentDailyUsage = 0L))
+    }
+
+    @Test
+    fun `the next blocked hour is checked on time across a clock change`() = runTest {
+        // Lisbon's clocks went back an hour at 02:00 on Sunday 25 October 2026, so from Saturday
+        // 21:00 to 22:00 the next day is 26 hours, not 25
+        zone = ZoneId.of("Europe/Lisbon")
+        localNow = LocalDateTime.of(2026, 10, 24, 21, 0)
+        val sundayNights = BlockedHoursBlockHandler(
+            mode,
+            BlockedHours.range(LocalTime.of(22, 0), LocalTime.of(7, 0)).onDays(setOf(DayOfWeek.SUNDAY)),
+            timeProvider,
+        )
+        mode.periodic = BlockingResult.Continue
+
+        assertEquals(BlockingResult.CheckLater(26 * HOUR_MILLIS), sundayNights.onPeriodicCheck(currentDailyUsage = 0L, elapsedTime = 0L))
     }
 
     @Test

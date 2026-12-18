@@ -27,6 +27,8 @@ import java.time.DayOfWeek.WEDNESDAY
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset.UTC
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -42,7 +44,7 @@ class BlockedHoursTest {
     fun `nothing is blocked by default`() {
         assertTrue(BlockedHours.NONE.isEmpty)
         assertFalse(BlockedHours.NONE.isBlockedAt(at(10)))
-        assertNull(BlockedHours.NONE.millisUntilNextBlocked(at(10)))
+        assertNull(BlockedHours.NONE.millisUntilNextBlocked(at(10).atZone(UTC)))
         assertEquals(emptyList<Pair<LocalTime, LocalTime>>(), BlockedHours.NONE.ranges())
         assertEquals(Duration.ZERO, BlockedHours.NONE.blockedPerDay)
     }
@@ -84,20 +86,20 @@ class BlockedHoursTest {
 
     @Test
     fun `endOfBlockAt finds where the block ends, across midnight too`() {
-        assertEquals(time(7), nights.endOfBlockAt(at(23)))
-        assertEquals(time(7), nights.endOfBlockAt(at(2, 45)))
+        assertEquals(at(7).plusDays(1), nights.endOfBlockAt(at(23)))
+        assertEquals(at(7), nights.endOfBlockAt(at(2, 45)))
         assertNull(nights.endOfBlockAt(at(12)))
-        assertEquals(time(15, 30), BlockedHours.range(time(9), time(15, 30)).endOfBlockAt(at(15, 10)))
+        assertEquals(at(15, 30), BlockedHours.range(time(9), time(15, 30)).endOfBlockAt(at(15, 10)))
     }
 
     @Test
     fun `the time until the next block wraps past midnight`() {
         val blocked = BlockedHours.range(time(1), time(1, 30))
 
-        assertEquals(0L, blocked.millisUntilNextBlocked(at(1, 15)))
-        assertEquals(30 * MINUTE_MILLIS, blocked.millisUntilNextBlocked(at(0, 30)))
-        assertEquals(150 * MINUTE_MILLIS, blocked.millisUntilNextBlocked(at(22, 30)))
-        assertEquals(10 * MINUTE_MILLIS, BlockedHours.range(time(15, 30), time(16)).millisUntilNextBlocked(at(15, 20)))
+        assertEquals(0L, blocked.millisUntilNextBlocked(at(1, 15).atZone(UTC)))
+        assertEquals(30 * MINUTE_MILLIS, blocked.millisUntilNextBlocked(at(0, 30).atZone(UTC)))
+        assertEquals(150 * MINUTE_MILLIS, blocked.millisUntilNextBlocked(at(22, 30).atZone(UTC)))
+        assertEquals(10 * MINUTE_MILLIS, BlockedHours.range(time(15, 30), time(16)).millisUntilNextBlocked(at(15, 20).atZone(UTC)))
     }
 
     @Test
@@ -114,7 +116,7 @@ class BlockedHoursTest {
         val blocked = BlockedHours.range(time(0), time(12)) + BlockedHours.range(time(12), time(0))
 
         assertEquals(listOf(LocalTime.MIDNIGHT to LocalTime.MIDNIGHT), blocked.ranges())
-        assertEquals(time(5), blocked.endOfBlockAt(at(5, 10)))
+        assertEquals(at(5), blocked.endOfBlockAt(at(5, 10)))
     }
 
     @Test
@@ -194,29 +196,59 @@ class BlockedHoursTest {
         assertTrue(wholeDay.isBlockedAt(on(WEDNESDAY, 0)))
         assertTrue(wholeDay.isBlockedAt(on(WEDNESDAY, 23, 59)))
         assertFalse(wholeDay.isBlockedAt(on(DayOfWeek.THURSDAY, 0)))
-        assertEquals(LocalTime.MIDNIGHT, wholeDay.endOfBlockAt(on(WEDNESDAY, 10)))
+        assertEquals(on(DayOfWeek.THURSDAY, 0), wholeDay.endOfBlockAt(on(WEDNESDAY, 10)))
     }
 
     @Test
     fun `the time until the next block skips the days not picked`() {
         val workHours = BlockedHours.range(time(9), time(18)).onDays(WEEKDAYS)
 
-        assertEquals(49 * HOUR_MILLIS, workHours.millisUntilNextBlocked(on(SATURDAY, 8)))
-        assertEquals(HOUR_MILLIS, workHours.millisUntilNextBlocked(on(MONDAY, 8)))
-        assertEquals(0L, workHours.millisUntilNextBlocked(on(MONDAY, 9)))
+        assertEquals(49 * HOUR_MILLIS, workHours.millisUntilNextBlocked(on(SATURDAY, 8).atZone(UTC)))
+        assertEquals(HOUR_MILLIS, workHours.millisUntilNextBlocked(on(MONDAY, 8).atZone(UTC)))
+        assertEquals(0L, workHours.millisUntilNextBlocked(on(MONDAY, 9).atZone(UTC)))
         // Only Saturday night is picked, so from Saturday 07:00 the next block is that night
-        assertEquals(15 * HOUR_MILLIS, nights.onDays(setOf(SATURDAY)).millisUntilNextBlocked(on(SATURDAY, 7)))
+        assertEquals(15 * HOUR_MILLIS, nights.onDays(setOf(SATURDAY)).millisUntilNextBlocked(on(SATURDAY, 7).atZone(UTC)))
         // ...and from Sunday 07:00 it's six days and fifteen hours away
-        assertEquals((6 * 24 + 15) * HOUR_MILLIS, nights.onDays(setOf(SATURDAY)).millisUntilNextBlocked(on(SUNDAY, 7)))
+        assertEquals((6 * 24 + 15) * HOUR_MILLIS, nights.onDays(setOf(SATURDAY)).millisUntilNextBlocked(on(SUNDAY, 7).atZone(UTC)))
     }
 
     @Test
     fun `a block across midnight ends the morning after, even on a day not picked`() {
         val fridayNight = nights.onDays(setOf(FRIDAY))
 
-        assertEquals(time(7), fridayNight.endOfBlockAt(on(FRIDAY, 23)))
-        assertEquals(time(7), fridayNight.endOfBlockAt(on(SATURDAY, 2)))
+        assertEquals(on(SATURDAY, 7), fridayNight.endOfBlockAt(on(FRIDAY, 23)))
+        assertEquals(on(SATURDAY, 7), fridayNight.endOfBlockAt(on(SATURDAY, 2)))
         assertNull(fridayNight.endOfBlockAt(on(SUNDAY, 2)))
+    }
+
+    @Test
+    fun `the whole day on days in a row ends at midnight after the last of them`() {
+        val wholeWeekdays = (BlockedHours.range(time(0), time(12)) + BlockedHours.range(time(12), time(0))).onDays(WEEKDAYS)
+
+        assertEquals(on(SATURDAY, 0), wholeWeekdays.endOfBlockAt(on(WEDNESDAY, 10)))
+        assertEquals(on(SATURDAY, 0), wholeWeekdays.endOfBlockAt(on(FRIDAY, 23, 59)))
+    }
+
+    @Test
+    fun `the time until the next block follows a clock change`() {
+        // Lisbon's clocks went back an hour at 02:00 on Sunday 25 October 2026
+        val lisbon = ZoneId.of("Europe/Lisbon")
+        val workHours = BlockedHours.range(time(9), time(18)).onDays(WEEKDAYS)
+
+        // Saturday 22:00 to Monday 09:00 is 35 hours on the clock, but 36 really pass
+        assertEquals(36 * HOUR_MILLIS, workHours.millisUntilNextBlocked(LocalDateTime.of(2026, 10, 24, 22, 0).atZone(lisbon)))
+        // They went forward on Sunday 29 March, so Saturday 28 22:00 to Monday 09:00 is only 34 hours
+        assertEquals(34 * HOUR_MILLIS, workHours.millisUntilNextBlocked(LocalDateTime.of(2026, 3, 28, 22, 0).atZone(lisbon)))
+    }
+
+    @Test
+    fun `rows that meet at midnight are one overnight block, owned by the day it starts on`() {
+        val nightsInTwoRows = (BlockedHours.range(time(0), time(7)) + BlockedHours.range(time(22), time(0))).onDays(WEEKDAYS)
+
+        assertEquals(listOf(time(22) to time(7)), nightsInTwoRows.ranges())
+        assertTrue(nightsInTwoRows.isBlockedAt(on(SATURDAY, 3)))
+        assertFalse(nightsInTwoRows.isBlockedAt(on(MONDAY, 3)))
+        assertTrue(nightsInTwoRows.isBlockedAt(on(TUESDAY, 3)))
     }
 
     @Test

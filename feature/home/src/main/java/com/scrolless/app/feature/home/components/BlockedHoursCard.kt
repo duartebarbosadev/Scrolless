@@ -58,6 +58,7 @@ import com.scrolless.app.feature.home.R
 import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.format.TextStyle
 import kotlinx.coroutines.delay
 
 /**
@@ -77,7 +78,14 @@ internal fun BlockedHoursCard(blockedHours: BlockedHours, isPaused: Boolean, onC
     val status = when {
         blockedHours.isEmpty -> stringResource(R.string.blocked_hours_card_empty)
 
-        blockEnd != null -> stringResource(R.string.blocked_hours_card_now, blockEnd.toLabel())
+        // A bare time reads as its next one, so an end further off than that names its day
+        blockEnd != null && isADayOrMoreAway(now, blockEnd) -> stringResource(
+            R.string.blocked_hours_card_now_until_day,
+            blockEnd.dayOfWeek.getDisplayName(TextStyle.SHORT_STANDALONE, locale),
+            blockEnd.toLocalTime().toLabel(),
+        )
+
+        blockEnd != null -> stringResource(R.string.blocked_hours_card_now, blockEnd.toLocalTime().toLabel())
 
         // Too many ranges to read at a glance become the total a day
         ranges.size <= 2 && blockedHours.isEveryDay -> stringResource(R.string.blocked_hours_card_ranges, rangesLabel)
@@ -181,6 +189,9 @@ private val LOCK_BADGE_SIZE = 40.dp
 private const val LOCK_SNAP_START_SCALE = 0.6f
 
 private fun LocalTime.toLabel(): String = "%02d:%02d".format(hour, minute)
+
+/** Whether [end] is a day or more after [now], so its time alone would read as an earlier one. */
+internal fun isADayOrMoreAway(now: LocalDateTime, end: LocalDateTime): Boolean = !end.isBefore(now.plusDays(1))
 
 /** The local time, updated every minute, so anything showing the current hour changes on time. */
 @Composable
