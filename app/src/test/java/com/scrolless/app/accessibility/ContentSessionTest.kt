@@ -16,7 +16,10 @@
  */
 package com.scrolless.app.accessibility
 
+import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
+import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME
 import com.scrolless.app.core.model.BlockableApp
+import com.scrolless.app.core.model.ContentBlockAction
 import com.scrolless.app.core.model.ResolvedBlockableApp
 import com.scrolless.app.ui.overlay.ContentCover
 import com.scrolless.app.ui.overlay.ContentCoverTarget
@@ -73,5 +76,34 @@ class ContentSessionTest {
         val session = ContentSession(content, 10_000)
 
         assertEquals(0L, session.finish(1_000)!!.durationMillis)
+    }
+
+    @Test
+    fun `sends home after two backs in one visit`() {
+        val shorts = content.copy(app = ResolvedBlockableApp(BlockableApp.SHORTS, "com.google.android.youtube"), cover = null)
+        val back = shorts.blockAction as ContentBlockAction.PerformGlobalAction
+        val session = ContentSession(shorts, 1_000)
+
+        assertEquals(GLOBAL_ACTION_BACK, session.nextGlobalAction(back))
+        assertEquals(GLOBAL_ACTION_BACK, session.nextGlobalAction(back))
+        assertEquals(GLOBAL_ACTION_HOME, session.nextGlobalAction(back))
+        assertEquals(GLOBAL_ACTION_HOME, session.nextGlobalAction(back))
+    }
+
+    @Test
+    fun `a new visit starts with back again`() {
+        val back = ContentBlockAction.PerformGlobalAction(GLOBAL_ACTION_BACK)
+        val earlier = ContentSession(content, 1_000)
+        repeat(3) { earlier.nextGlobalAction(back) }
+
+        assertEquals(GLOBAL_ACTION_BACK, ContentSession(content, 5_000).nextGlobalAction(back))
+    }
+
+    @Test
+    fun `actions other than back are sent unchanged`() {
+        val home = ContentBlockAction.PerformGlobalAction(GLOBAL_ACTION_HOME)
+        val session = ContentSession(content, 1_000)
+
+        repeat(3) { assertEquals(GLOBAL_ACTION_HOME, session.nextGlobalAction(home)) }
     }
 }

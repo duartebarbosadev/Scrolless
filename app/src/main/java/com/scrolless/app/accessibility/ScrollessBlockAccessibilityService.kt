@@ -218,7 +218,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 if (viewingSession !== session) return@launch
                 when (action) {
                     is BlockingResult.BlockNow -> {
-                        Timber.i("Periodic check: limit reached (elapsed=%d). Navigating back.", elapsed)
+                        Timber.i("Periodic check: limit reached (elapsed=%d). Blocking now.", elapsed)
                         enforceBlocking(session)
                     }
 
@@ -233,6 +233,23 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Blocks again if the video is still on screen after a navigation action.
+     * Events that arrive after a Back without a screen to read can't end the session, so read the screen first
+     * rather than pressing again on a screen the user already left.
+     */
+    private val blockRetryCheck: Runnable = Runnable {
+        val session = viewingSession ?: return@Runnable
+        refreshDetectedContent()
+        // Reading the screen may have ended this session, or replaced it with one that handles its own blocking.
+        if (viewingSession === session) {
+            Timber.d("Block retry: video still on screen, blocking again")
+            videoCheckRunnable.run()
+        } else {
+            Timber.d("Block retry: video already left, not blocking again")
         }
     }
 
@@ -598,6 +615,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     /** Stops periodic usage checks when the user exits blocked content. */
     private fun stopPeriodicCheck() {
         mainHandler.removeCallbacks(videoCheckRunnable)
+        mainHandler.removeCallbacks(blockRetryCheck)
         Timber.d("Stopped periodic usage checks")
     }
 
@@ -605,7 +623,13 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     private suspend fun enforceBlocking(session: ContentSession) {
         if (viewingSession !== session || isBlockingSuppressed) return
         when (val action = session.content.blockAction) {
-            is ContentBlockAction.PerformGlobalAction -> performGlobalAction(action.action)
+            is ContentBlockAction.PerformGlobalAction -> {
+                performGlobalAction(session.nextGlobalAction(action))
+                // Leaving the video ends the session, which cancels this check. If the user is still on it, try again.
+                mainHandler.removeCallbacks(videoCheckRunnable)
+                mainHandler.removeCallbacks(blockRetryCheck)
+                mainHandler.postDelayed(blockRetryCheck, BLOCK_RETRY_DELAY_MILLIS)
+            }
 
             ContentBlockAction.CoverVideoRegion -> {
                 // The user may have switched apps while we were waiting for the blocking decision.
@@ -735,6 +759,12 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     private companion object {
         /** Default event debounce timeout in ms (matches android:notificationTimeout in accessibility_service_config.xml). */
         const val DEFAULT_NOTIFICATION_TIMEOUT_MS = 250L
+
+        /**
+         * How long to wait for the screen to change after a navigation action before trying again.
+         * Longer than the 1.2 s in which Block All ignores repeated blocks, so the retry isn't skipped.
+         */
+        const val BLOCK_RETRY_DELAY_MILLIS = 1_500L
 
         /** Minimum viewing duration required to record usage. Sub-second visits (like immediate blocks) are ignored. */
         const val MIN_TRACKED_DURATION_MILLIS = 1_000L
