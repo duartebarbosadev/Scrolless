@@ -17,6 +17,7 @@
 package com.scrolless.app.core.model.usage
 
 import com.scrolless.app.core.model.BlockableApp
+import com.scrolless.app.core.model.DailyReelCount
 import com.scrolless.app.core.model.SessionSegment
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -42,6 +43,30 @@ fun List<SessionSegment>.calculateDailyTotals(startDate: LocalDate, endDateInclu
                 .filterValues { it > 0L },
         )
     }
+}
+
+/**
+ * Average reels per weekday from [startDate] to [endDateInclusive], given the counts of every day
+ * ([this] may reach back further than the window).
+ *
+ * Counting starts on the first day that has any reels, so the days before the reel counter had
+ * data don't drag the average down. From then on, days with no reels count as zero. A weekday that
+ * has no day in the counted range is missing from the result, and so is everything when there are
+ * no reels at all.
+ */
+fun List<DailyReelCount>.calculateWeekdayReelAverages(startDate: LocalDate, endDateInclusive: LocalDate): Map<DayOfWeek, Double> {
+    val firstDayWithReels = minOfOrNull { it.date } ?: return emptyMap()
+    val countStart = maxOf(startDate, firstDayWithReels)
+    if (endDateInclusive.isBefore(countStart)) return emptyMap()
+
+    val reelsByDate = filter { it.date in countStart..endDateInclusive }
+        .groupBy({ it.date }, { it.count })
+        .mapValues { (_, counts) -> counts.sum() }
+    val dayCount = ChronoUnit.DAYS.between(countStart, endDateInclusive).toInt()
+    return (0..dayCount)
+        .map { countStart.plusDays(it.toLong()) }
+        .groupBy { it.dayOfWeek }
+        .mapValues { (_, dates) -> dates.sumOf { reelsByDate[it] ?: 0 }.toDouble() / dates.size }
 }
 
 /**

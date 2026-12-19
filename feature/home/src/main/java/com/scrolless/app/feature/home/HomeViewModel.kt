@@ -28,7 +28,9 @@ import com.scrolless.app.core.model.IntervalUsage
 import com.scrolless.app.core.model.SessionSegment
 import com.scrolless.app.core.model.usage.DailyUsageTotal
 import com.scrolless.app.core.model.usage.calculateWeekdayAverages
+import com.scrolless.app.core.model.usage.calculateWeekdayReelAverages
 import com.scrolless.app.core.repository.BlockingConfigRepository
+import com.scrolless.app.core.repository.ReelCountStore
 import com.scrolless.app.core.repository.SessionSegmentStore
 import com.scrolless.app.core.repository.UserSettingsStore
 import com.scrolless.app.core.util.combine
@@ -67,6 +69,7 @@ class HomeViewModel @Inject constructor(
     private val userSettingsStore: UserSettingsStore,
     private val blockingConfigRepository: BlockingConfigRepository,
     private val sessionSegmentStore: SessionSegmentStore,
+    private val reelCountStore: ReelCountStore,
 ) : ViewModel() {
 
     private val _selectedAveragePeriod = MutableStateFlow(UsageAveragePeriod.LAST_WEEK)
@@ -142,6 +145,25 @@ class HomeViewModel @Inject constructor(
         )
     }
 
+    /** Tagged with its date, so a newly selected day never shows the previous day's count. */
+    private val selectedDayReels = selectedAnalyticsDate.flatMapLatest { date ->
+        reelCountStore.observeDay(date).map { countsByApp -> date to countsByApp.values.sum() }
+    }
+
+    /**
+     * Average reels per weekday over the chosen period. It reads every stored day, not just the
+     * period, so it can tell where the reel data starts.
+     */
+    private val weekdayReelAverages = combine(
+        currentDate,
+        userSettingsStore.getFirstLaunchDate(),
+        _selectedAveragePeriod,
+        ::Triple,
+    ).flatMapLatest { (today, firstLaunchDate, period) ->
+        val start = averageStartDate(period, today, firstLaunchDate ?: LocalDate.EPOCH)
+        reelCountStore.observeRange(LocalDate.EPOCH, today).map { it.calculateWeekdayReelAverages(start, today) }
+    }
+
     private val analyticsSnapshot = combine(
         selectedAnalyticsDate,
         currentDate,
@@ -149,7 +171,8 @@ class HomeViewModel @Inject constructor(
         detailedWindowSegments,
         _selectedAveragePeriod,
         userSettingsStore.getFirstLaunchDate(),
-    ) { selectedDate, today, dailyTotals, detailedSegments, period, firstLaunchDate ->
+        selectedDayReels,
+    ) { selectedDate, today, dailyTotals, detailedSegments, period, firstLaunchDate, (reelsDate, reelCount) ->
         buildUsageAnalyticsUiState(
             selectedDate = selectedDate.coerceAtMost(today),
             today = today,
@@ -157,8 +180,8 @@ class HomeViewModel @Inject constructor(
             detailedSegments = detailedSegments,
             period = period,
             firstLaunchDate = firstLaunchDate ?: LocalDate.EPOCH,
-        )
-    }
+        ).copy(dayReelCount = if (reelsDate == selectedDate) reelCount else 0)
+    }.combine(weekdayReelAverages) { analytics, averages -> analytics.copy(weekdayReelAverages = averages) }
 
     /** The blocking config, with its interval window rolled forward to the one running now. */
     private val currentBlockingConfig: Flow<BlockingConfig> = blockingConfigRepository.observeConfig()
@@ -429,6 +452,7 @@ class HomeViewModel @Inject constructor(
                 date = date,
                 sessionSegments = emptyList(),
             )
+            reelCountStore.clearDay(date)
         }
     }
 
@@ -491,6 +515,13 @@ data class HomeUiState(
     val averagePeriod: UsageAveragePeriod = UsageAveragePeriod.LAST_WEEK,
 )
 
+/** First day counted by the averages for [period], never before the app was first launched. */
+private fun averageStartDate(period: UsageAveragePeriod, today: LocalDate, firstLaunchDate: LocalDate): LocalDate = when (period) {
+    UsageAveragePeriod.LAST_WEEK -> maxOf(today.minusDays(7), firstLaunchDate)
+    UsageAveragePeriod.LAST_MONTH -> maxOf(today.minusDays(30), firstLaunchDate)
+    UsageAveragePeriod.LAST_YEAR -> maxOf(today.minusDays(365), firstLaunchDate)
+}
+
 private fun buildUsageAnalyticsUiState(
     selectedDate: LocalDate,
     today: LocalDate,
@@ -527,11 +558,7 @@ private fun buildUsageAnalyticsUiState(
     val selectedDay = daySummaries[selectedDate]
         ?: buildUsageAnalyticsDayUiState(date = selectedDate, segments = detailedSegmentsByDate[selectedDate].orEmpty())
 
-    val averageStartDate = when (period) {
-        UsageAveragePeriod.LAST_WEEK -> maxOf(today.minusDays(7), firstLaunchDate)
-        UsageAveragePeriod.LAST_MONTH -> maxOf(today.minusDays(30), firstLaunchDate)
-        UsageAveragePeriod.LAST_YEAR -> maxOf(today.minusDays(365), firstLaunchDate)
-    }
+    val averageStartDate = averageStartDate(period, today, firstLaunchDate)
     val dataStartDate = maxOf(today.minusDays(ANALYTICS_PAGER_DAY_COUNT.toLong()), firstLaunchDate)
 
     return UsageAnalyticsUiState(

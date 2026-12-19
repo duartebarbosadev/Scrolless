@@ -34,5 +34,7 @@ interface SessionSegmentStore {
 
     suspend fun updateSessionSegmentDuration(lastSessionId: Long, sessionTime: Long)
 
+    suspend fun addSessionSegmentReels(lastSessionId: Long, addedReels: Int)
+
     suspend fun replaceSessionSegmentsForDate(date: LocalDate, sessionSegments: List<SessionSegment>)
 }

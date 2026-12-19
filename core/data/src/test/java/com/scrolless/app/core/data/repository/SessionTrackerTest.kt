@@ -194,6 +194,50 @@ class SessionTrackerTest : BaseTest() {
     }
 
     @Test
+    fun `a new segment keeps the reels counted while viewing`() = runTest(testDispatcher) {
+        val capturedSegments = mutableListOf<SessionSegment>()
+        coEvery { store.addSessionSegment(capture(capturedSegments)) } returns 1L
+
+        sessionTracker.onAppOpen(BlockableApp.REELS)
+        delay(5_000.milliseconds)
+        sessionTracker.addToDailyUsage(5_000L, BlockableApp.REELS, reelCount = 3)
+
+        assertEquals(3, capturedSegments.single().reelCount)
+    }
+
+    @Test
+    fun `reopening within the merge window adds the new reels to the segment`() = runTest(testDispatcher) {
+        coEvery { store.addSessionSegment(any()) } returns 1L
+
+        sessionTracker.onAppOpen(BlockableApp.REELS)
+        delay(5_000.milliseconds)
+        sessionTracker.addToDailyUsage(5_000L, BlockableApp.REELS, reelCount = 3)
+        sessionTracker.onAppClose()
+        delay(1_000.milliseconds)
+        sessionTracker.onAppOpen(BlockableApp.REELS)
+        delay(2_000.milliseconds)
+        sessionTracker.addToDailyUsage(2_000L, BlockableApp.REELS, reelCount = 2)
+
+        coVerify(exactly = 1) { store.addSessionSegment(any()) }
+        coVerify(exactly = 1) { store.addSessionSegmentReels(1L, 2) }
+    }
+
+    @Test
+    fun `a viewing across midnight shares its reels by time on each side`() = runTest(testDispatcher) {
+        val capturedSegments = mutableListOf<SessionSegment>()
+        coEvery { store.addSessionSegment(capture(capturedSegments)) } returns 1L
+
+        val now = timeProvider.localDateTimeNow()
+        delay(Duration.between(now, now.toLocalDate().atTime(23, 55)).toMillis().milliseconds)
+        sessionTracker.onAppOpen(BlockableApp.REELS)
+        val sessionDuration = 11 * 60 * 1000L
+        delay(sessionDuration.milliseconds)
+        sessionTracker.addToDailyUsage(sessionDuration, BlockableApp.REELS, reelCount = 10)
+
+        assertEquals(listOf(4, 6), capturedSegments.map { it.reelCount })
+    }
+
+    @Test
     fun `watching brainrot changes segment at midnight`() = runTest(testDispatcher) {
 
         val capturedSegments = mutableListOf<SessionSegment>()

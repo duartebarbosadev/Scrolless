@@ -20,4 +20,4 @@ import androidx.compose.runtime.Immutable
 import java.time.LocalDateTime
 
 @Immutable
-data class SessionSegment(val app: BlockableApp, val durationMillis: Long, val startDateTime: LocalDateTime)
+data class SessionSegment(val app: BlockableApp, val durationMillis: Long, val startDateTime: LocalDateTime, val reelCount: Int = 0)
