@@ -35,12 +35,14 @@ class SettingsViewModel @Inject constructor(private val userSettingsStore: UserS
         userSettingsStore.getAllowVideosSentByDm(),
         userSettingsStore.getTimerOverlayEnabled(),
         userSettingsStore.getIncludeStories(),
-    ) { pauseDurationMillis, allowVideosSentByDm, timerOverlayEnabled, includeStories ->
+        userSettingsStore.getFinishCurrentReel(),
+    ) { pauseDurationMillis, allowVideosSentByDm, timerOverlayEnabled, includeStories, finishCurrentReel ->
         SettingsUiState(
             pauseDurationMinutes = (pauseDurationMillis / 60_000L).toInt().coerceIn(1, 60),
             allowVideosSentByDm = allowVideosSentByDm,
             timerOverlayEnabled = timerOverlayEnabled,
             includeStories = includeStories,
+            finishCurrentReel = finishCurrentReel,
         )
     }
         .stateIn(
@@ -48,6 +50,12 @@ class SettingsViewModel @Inject constructor(private val userSettingsStore: UserS
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = SettingsUiState(),
         )
+
+    fun onFinishCurrentReelChange(enabled: Boolean) {
+        viewModelScope.launch {
+            userSettingsStore.setFinishCurrentReel(enabled)
+        }
+    }
 
     fun onIncludeStoriesChange(enabled: Boolean) {
         viewModelScope.launch {
@@ -76,6 +84,7 @@ class SettingsViewModel @Inject constructor(private val userSettingsStore: UserS
 
 data class SettingsUiState(
     val includeStories: Boolean = false,
+    val finishCurrentReel: Boolean = true,
     val pauseDurationMinutes: Int = 5,
     val allowVideosSentByDm: Boolean = false,
     val timerOverlayEnabled: Boolean = true,

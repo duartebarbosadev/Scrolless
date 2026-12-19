@@ -124,6 +124,9 @@ android {
         buildConfig = true
     }
 
+    // Lets Robolectric tests load the app's strings.
+    testOptions.unitTests.isIncludeAndroidResources = true
+
     // Lists the app's languages for the per-app language setting on Android 13+.
     @Suppress("UnstableApiUsage")
     androidResources {

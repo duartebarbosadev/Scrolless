@@ -38,4 +38,5 @@ data class BlockingSettings(
     val intervalAllowanceMillis: Long = 0L,
     val intervalLengthMillis: Long = 0L,
     val blockedHours: BlockedHours = BlockedHours.NONE,
+    val reelLimit: Int = 0,
 )

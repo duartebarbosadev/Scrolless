@@ -53,10 +53,14 @@ class UserSettingsStoreImpl @Inject constructor(private val userSettingsDao: Use
     private val _pauseUntil = MutableStateFlow(0L)
     private val _firstLaunchAt = MutableStateFlow(-1L)
     private val _pauseDuration = MutableStateFlow(5 * 60 * 1000L)
+    private val _finishCurrentReel = MutableStateFlow(true)
     private val _includeStories = MutableStateFlow(false)
     private val _allowVideosSentByDm = MutableStateFlow(false)
 
     init {
+        coroutineScope.launch {
+            userSettingsDao.getFinishCurrentReel().collect { _finishCurrentReel.value = it }
+        }
         coroutineScope.launch {
             userSettingsDao.getIncludeStories().collect { _includeStories.value = it }
         }
@@ -162,6 +166,13 @@ class UserSettingsStoreImpl @Inject constructor(private val userSettingsDao: Use
     override suspend fun setAllowVideosSentByDm(checked: Boolean) {
         _allowVideosSentByDm.value = checked
         userSettingsDao.setAllowVideosSentByDm(checked)
+    }
+
+    override fun getFinishCurrentReel(): Flow<Boolean> = _finishCurrentReel
+
+    override suspend fun setFinishCurrentReel(enabled: Boolean) {
+        _finishCurrentReel.value = enabled
+        userSettingsDao.setFinishCurrentReel(enabled)
     }
 
     override fun getIncludeStories(): Flow<Boolean> = _includeStories

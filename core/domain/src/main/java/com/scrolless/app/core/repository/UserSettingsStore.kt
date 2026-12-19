@@ -49,6 +49,9 @@ interface UserSettingsStore {
     fun getAllowVideosSentByDm(): Flow<Boolean>
     suspend fun setAllowVideosSentByDm(checked: Boolean)
 
+    fun getFinishCurrentReel(): Flow<Boolean>
+    suspend fun setFinishCurrentReel(enabled: Boolean)
+
     fun getIncludeStories(): Flow<Boolean>
     suspend fun setIncludeStories(enabled: Boolean)
 

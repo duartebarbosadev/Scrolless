@@ -38,6 +38,9 @@ abstract class SessionSegmentDao : BaseDao<SessionSegmentEntity> {
     @Query("UPDATE session_segments SET durationMillis = :sessionTime WHERE id = :lastSessionId")
     abstract suspend fun updateDuration(lastSessionId: Long, sessionTime: Long)
 
+    @Query("UPDATE session_segments SET reelCount = reelCount + :addedReels WHERE id = :lastSessionId")
+    abstract suspend fun addReels(lastSessionId: Long, addedReels: Int)
+
     @Query("SELECT COALESCE(SUM(durationMillis), 0) FROM session_segments WHERE startDateTime >= :date AND startDateTime < :datePlusOneDay")
     abstract fun getTotalDuration(date: LocalDate, datePlusOneDay: LocalDate): Flow<Long>
 

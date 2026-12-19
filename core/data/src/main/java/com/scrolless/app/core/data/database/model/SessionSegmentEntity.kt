@@ -38,6 +38,7 @@ data class SessionSegmentEntity(
     val app: BlockableApp,
     val durationMillis: Long,
     val startDateTime: LocalDateTime,
+    val reelCount: Int = 0,
 )
 
 fun SessionSegmentEntity.toSessionSegment(): SessionSegment {
@@ -45,5 +46,6 @@ fun SessionSegmentEntity.toSessionSegment(): SessionSegment {
         app = this.app,
         durationMillis = this.durationMillis,
         startDateTime = this.startDateTime,
+        reelCount = this.reelCount,
     )
 }

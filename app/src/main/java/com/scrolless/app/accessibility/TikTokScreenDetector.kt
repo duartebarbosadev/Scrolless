@@ -26,7 +26,14 @@ import com.scrolless.app.core.model.DetectionMethod
  */
 internal class TikTokScreenDetector(override val app: BlockableApp) : ContentCoverDetector {
     private val playerViewId = (app.getDetectionMethod() as DetectionMethod.ViewId).viewId
-    override val viewIds = setOf(playerViewId)
+    private val liveLabelViewIds = if (app == BlockableApp.TIKTOK) setOf("tv_live_nickname", "tv_live_tips") else emptySet()
+    override val viewIds = buildSet {
+        add(playerViewId)
+        if (liveLabelViewIds.isNotEmpty()) {
+            addAll(liveLabelViewIds)
+            add(FEED_PAGER_VIEW_ID)
+        }
+    }
     override val titleRes = R.string.tiktok_blocked_title
     override val descriptionRes = R.string.tiktok_blocked_description
 
@@ -36,7 +43,25 @@ internal class TikTokScreenDetector(override val app: BlockableApp) : ContentCov
      * to the user because our opaque cover occludes it. In that case, keep it covered as long
      * as the player view remains at the covered bounds.
      */
-    override fun coverBounds(nodes: List<ContentCoverNode>, activeCoverBounds: ContentBounds?): ContentBounds? = nodes.firstOrNull {
-        it.viewId == playerViewId && it.bounds.isVisible && (it.isVisible || it.bounds == activeCoverBounds)
-    }?.bounds
+    override fun coverBounds(nodes: List<ContentCoverNode>, activeCoverBounds: ContentBounds?): ContentBounds? {
+        val shown = nodes.filter { it.bounds.isVisible && (it.isVisible || it.bounds == activeCoverBounds) }
+        return shown.firstOrNull { it.viewId == playerViewId }?.bounds ?: liveBounds(nodes, shown, activeCoverBounds)
+    }
+
+    /** A LIVE in the feed has no ordinary player, so its labels mark the feed pager to cover. */
+    private fun liveBounds(
+        nodes: List<ContentCoverNode>,
+        shown: List<ContentCoverNode>,
+        activeCoverBounds: ContentBounds?,
+    ): ContentBounds? {
+        val feed = shown.filter { it.viewId == FEED_PAGER_VIEW_ID }.minByOrNull { it.bounds.height }?.bounds ?: return null
+        val hasLabel = nodes.any {
+            it.viewId in liveLabelViewIds && it.bounds.isVisible && it.bounds in feed && (it.isVisible || feed == activeCoverBounds)
+        }
+        return feed.takeIf { hasLabel }
+    }
+
+    private companion object {
+        const val FEED_PAGER_VIEW_ID = "viewpager"
+    }
 }

@@ -15,11 +15,17 @@
   ~ You should have received a copy of the GNU General Public License
   ~ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Scrolless</string>
     <string name="accessibility_service_description">This service detects when Reels, Shorts, TikTok, and Facebook Reels are opened so that Scrolless can block them if configured.</string>
     <string name="timer_default_value" translatable="false">00:00</string>
     <string name="tiktok_blocked_title">TikTok videos are blocked</string>
     <!-- Inbox and Profile are TikTok's own tab names; use the labels the TikTok app shows in this language. -->
     <string name="tiktok_blocked_description">Use the tabs below to open Inbox or Profile.</string>
+    <string name="kick_out_prompt_title" tools:ignore="MissingTranslation">Time\'s up.</string>
+    <string name="kick_out_prompt_leave_now" tools:ignore="MissingTranslation">Leave now</string>
+    <string name="kick_out_prompt_after_reel" tools:ignore="MissingTranslation">After this reel</string>
+    <string name="still_watching_prompt_title" tools:ignore="MissingTranslation">Still watching the same reel?</string>
+    <string name="still_watching_prompt_yes" tools:ignore="MissingTranslation">Yes</string>
+    <string name="still_watching_prompt_swiped" tools:ignore="MissingTranslation">No, I\'ve swiped</string>
 </resources>

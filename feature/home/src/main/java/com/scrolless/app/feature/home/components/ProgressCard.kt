@@ -86,6 +86,8 @@ fun ProgressCard(
     intervalLengthMillis: Long,
     intervalUsage: IntervalUsage,
     modifier: Modifier = Modifier,
+    reelCount: Int = 0,
+    reelLimit: Int = 0,
     listSessionSegments: List<SessionSegment> = emptyList(),
     onClick: () -> Unit = {},
 ) {
@@ -99,15 +101,20 @@ fun ProgressCard(
         lengthMillis = intervalLengthMillis,
     )
 
-    val primaryText = if (isIntervalMode) {
-        intervalUsage.usageMillis.formatTime()
-    } else {
-        currentUsage.formatTime()
+    val isReelLimitMode = blockOption == BlockOption.ReelLimit
+
+    val primaryText = when {
+        isReelLimitMode -> reelCount.toString()
+        isIntervalMode -> intervalUsage.usageMillis.formatTime()
+        else -> currentUsage.formatTime()
     }
-    val limitChipText = if (limitMillis > 0L && (isIntervalMode || blockOption == BlockOption.DailyLimit)) {
-        limitMillis.formatTime()
-    } else {
-        null
+    val limitChipText = when {
+        isReelLimitMode && reelLimit > 0 -> stringResource(R.string.reel_limit_chip, reelLimit)
+
+        limitMillis > 0L && (isIntervalMode || blockOption == BlockOption.DailyLimit) ->
+            stringResource(R.string.limit_chip, limitMillis.formatTime())
+
+        else -> null
     }
 
     val resetText = if (isIntervalRunning) {
@@ -130,8 +137,11 @@ fun ProgressCard(
             )
         }
     val legendItems = remember(progressBarSegments) { buildLegendItems(progressBarSegments) }
+    val ringColor = MaterialTheme.colorScheme.primary
+    val ringSegments = if (isReelLimitMode && reelLimit > 0) reelRingSegments(reelCount, ringColor) else progressBarSegments
 
     val segmentProgressFraction = when {
+        isReelLimitMode && reelLimit > 0 -> clampedProgress / 100f
         blockOption == BlockOption.DailyLimit && limitMillis > 0L -> clampedProgress / 100f
         blockOption == BlockOption.IntervalTimer && limitMillis > 0L -> clampedProgress / 100f
         progressBarSegments.isNotEmpty() -> 1f
@@ -141,6 +151,7 @@ fun ProgressCard(
     val isLimitReached = when (blockOption) {
         BlockOption.DailyLimit -> limitMillis in 1..currentUsage
         BlockOption.IntervalTimer -> limitMillis in 1..intervalUsage.usageMillis
+        BlockOption.ReelLimit -> reelLimit in 1..reelCount
         else -> false
     }
 
@@ -225,7 +236,7 @@ fun ProgressCard(
 
                 SegmentedCircularProgressIndicator(
                     modifier = Modifier.size(180.dp),
-                    segments = progressBarSegments,
+                    segments = ringSegments,
                     progressFraction = segmentProgressFraction,
                     strokeWidth = 8.dp,
                     // Shows how much of the limit is left
@@ -259,7 +270,7 @@ fun ProgressCard(
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                         ) {
                             AutoResizingText(
-                                text = stringResource(R.string.limit_chip, limitChipText),
+                                text = limitChipText,
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = limitChipTextColor,
                                 textAlign = TextAlign.Center,
@@ -351,6 +362,9 @@ internal fun buildProgressBarSegments(
         )
     }
 }
+
+internal fun reelRingSegments(reelCount: Int, color: Color): List<ProgressBarSegment> =
+    if (reelCount > 0) listOf(ProgressBarSegment(segmentName = "", usageMillis = reelCount.toLong(), color = color)) else emptyList()
 
 internal fun buildLegendItems(progressBarSegments: List<ProgressBarSegment>): List<LegendItem> =
     progressBarSegments.groupBy { it.segmentName }.mapNotNull { (segmentName, segments) ->

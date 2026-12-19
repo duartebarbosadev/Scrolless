@@ -20,6 +20,7 @@ import androidx.compose.runtime.Immutable
 import com.scrolless.app.core.model.BlockableApp
 import com.scrolless.app.core.model.SessionSegment
 import com.scrolless.app.core.model.usage.WeekdayUsageAverage
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZonedDateTime
 
@@ -42,6 +43,10 @@ data class UsageAnalyticsUiState(
     val weekdayAverages: List<WeekdayUsageAverage> = emptyList(),
     val canNavigateNext: Boolean = false,
     val dataStartDate: LocalDate = ZonedDateTime.now().toLocalDate(),
+    /** Reels counted on [selectedDate]. */
+    val dayReelCount: Int = 0,
+    /** Average reels per weekday over the chosen average period. A weekday with no counted day is absent. */
+    val weekdayReelAverages: Map<DayOfWeek, Double> = emptyMap(),
 )
 
 @Immutable
