@@ -16,6 +16,7 @@
  */
 package com.scrolless.app.accessibility
 
+import android.graphics.Rect
 import com.scrolless.app.core.model.BlockableApp
 import com.scrolless.app.core.model.ResolvedBlockableApp
 import org.junit.Assert.assertEquals
@@ -31,7 +32,7 @@ import org.robolectric.annotation.Config
 @Config(manifest = Config.NONE, sdk = [28, 35, 37], shadows = [IndexedTestNode::class])
 class InstagramDmReelTest {
     private var allowVideosSentByDm = true
-    private val service = Robolectric.buildService(TestAccessibilityService::class.java).create().get()
+    private val service: TestAccessibilityService = Robolectric.buildService(TestAccessibilityService::class.java).create().get()
     private val scanner = ContentScanner(service, { false }, { allowVideosSentByDm }, { false })
     private val instagram = ResolvedBlockableApp(BlockableApp.REELS, "com.instagram.android")
     private val dmViews = listOf("sender_username_or_fullname", "sender_timestamp", "reply_bar_edittext")
@@ -47,6 +48,40 @@ class InstagramDmReelTest {
         // On the phone, the hold hides the sender and timestamp but keeps the reply bar.
         showReel(listOf("reply_bar_edittext"))
         assertEquals(DmExemption.Unclear, dmExemption())
+    }
+
+    @Test
+    fun `typing a comment keeps a reel unclear even if the keyboard hides every DM view`() {
+        // On the phone, tapping the comment box hides the sender and timestamp for ~200 ms while the keyboard opens.
+        typeInto(COMMENT_BOX)
+        showReel(emptyList())
+        assertEquals(DmExemption.Unclear, dmExemption())
+    }
+
+    @Test
+    fun `closing the comment keyboard keeps a reel unclear while the box slides off screen`() {
+        // On the phone, Back hides every DM view for a moment, and the still-focused box reports it isn't visible.
+        typeInto(COMMENT_BOX, visible = false)
+        showReel(emptyList())
+        assertEquals(DmExemption.Unclear, dmExemption())
+    }
+
+    @Test
+    fun `a focused field that is unknown or in another app does not count as typing`() {
+        showReel(emptyList())
+
+        typeInto("com.instagram.android:id/action_bar_search_edit_text")
+        assertEquals(DmExemption.DoesNotApply, dmExemption())
+
+        typeInto("com.example.other:id/layout_comment_thread_edittext_multiline")
+        assertEquals(DmExemption.DoesNotApply, dmExemption())
+    }
+
+    @Test
+    fun `a suggested reel is clearly not exempt even while typing a comment`() {
+        typeInto(COMMENT_BOX)
+        showReel(listOf("suggested_title"))
+        assertEquals(DmExemption.DoesNotApply, dmExemption())
     }
 
     @Test
@@ -90,6 +125,22 @@ class InstagramDmReelTest {
 
         assertTrue(shared.canContinueWith(next))
         assertFalse(next.keepingDmExemptionOf(shared).blockingSuppressed)
+    }
+
+    /** Gives input focus to the text field [viewId], as tapping it does. */
+    private fun typeInto(viewId: String, visible: Boolean = true) {
+        service.inputFocus = testNode().apply {
+            packageName = viewId.substringBefore(':')
+            viewIdResourceName = viewId
+            isEditable = true
+            isFocused = true
+            isVisibleToUser = visible
+            setBoundsInScreen(Rect(0, 2100, 1080, 2250))
+        }
+    }
+
+    private companion object {
+        const val COMMENT_BOX = "com.instagram.android:id/layout_comment_thread_edittext_multiline"
     }
 
     private fun showReel(childViewIds: List<String>) =
