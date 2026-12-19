@@ -45,11 +45,11 @@ class BlockedHoursTypeConverters {
     }
 }
 
-internal fun BlockedHours.toStoredText(): String = windows.joinToString(WINDOW_SEPARATOR) { window ->
+private fun BlockedHours.toStoredText(): String = windows.joinToString(WINDOW_SEPARATOR) { window ->
     "${window.start}-${window.end}/" + window.days.sorted().joinToString("") { it.value.toString() }
 }
 
-internal fun blockedHoursOfStoredText(text: String): BlockedHours {
+private fun blockedHoursOfStoredText(text: String): BlockedHours {
     if (text.isEmpty()) return BlockedHours.NONE
     return BlockedHours(
         text.split(WINDOW_SEPARATOR).map { window ->

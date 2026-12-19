@@ -87,7 +87,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 
     testImplementation(libs.mockk.jvm)
-    // Opens real databases for the migration tests
+    // Opens a real database for the migration test
     testImplementation(libs.robolectric)
 
     coreLibraryDesugaring(libs.core.jdk.desugaring)

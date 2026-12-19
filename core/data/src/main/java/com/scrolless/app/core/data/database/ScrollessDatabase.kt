@@ -25,10 +25,6 @@ import com.scrolless.app.core.data.database.dao.SessionSegmentDao
 import com.scrolless.app.core.data.database.dao.UserSettingsDao
 import com.scrolless.app.core.data.database.model.SessionSegmentEntity
 import com.scrolless.app.core.data.database.model.UserSettingsEntity
-import com.scrolless.app.core.model.BlockedHours
-import com.scrolless.app.core.model.BlockedWindow
-import java.time.DayOfWeek
-import java.time.LocalTime
 
 /**
  * The [RoomDatabase]
@@ -38,7 +34,7 @@ import java.time.LocalTime
         UserSettingsEntity::class,
         SessionSegmentEntity::class,
     ],
-    version = 14,
+    version = 13,
     exportSchema = false,
 )
 @TypeConverters(
@@ -326,128 +322,8 @@ abstract class ScrollessDatabase : RoomDatabase() {
         }
         val MIGRATION_12_13 = object : Migration(12, 13) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE user_settings ADD COLUMN blocked_hours INTEGER NOT NULL DEFAULT 0")
-            }
-        }
-
-        // Blocked hours move from one mask shared by every day to windows with their own days, stored
-        // as text. SQLite on Android can't drop the old column, so rebuild user_settings without it.
-        val MIGRATION_13_14 = object : Migration(13, 14) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                val mask = db.query("SELECT blocked_hours FROM user_settings WHERE id = 1").use { cursor ->
-                    if (cursor.moveToFirst()) cursor.getLong(0) else 0L
-                }
-                db.execSQL(
-                    """
-                    CREATE TABLE IF NOT EXISTS user_settings_new (
-                        `id` INTEGER NOT NULL,
-                        `active_block_option` TEXT NOT NULL,
-                        `daily_limit` INTEGER NOT NULL,
-                        `interval_allowance` INTEGER NOT NULL,
-                        `interval_length` INTEGER NOT NULL,
-                        `interval_window_start_at` INTEGER NOT NULL,
-                        `interval_usage` INTEGER NOT NULL,
-                        `timer_overlay_enabled` INTEGER NOT NULL,
-                        `timer_overlay_x` INTEGER NOT NULL,
-                        `timer_overlay_y` INTEGER NOT NULL,
-                        `waiting_for_accessibility` INTEGER NOT NULL,
-                        `has_seen_accessibility_explainer` INTEGER NOT NULL,
-                        `pause_until_at` INTEGER NOT NULL,
-                        `first_launch_at` INTEGER NOT NULL DEFAULT 0,
-                        `has_seen_review_prompt` INTEGER NOT NULL DEFAULT 0,
-                        `review_prompt_attempt_count` INTEGER NOT NULL DEFAULT 0,
-                        `review_prompt_last_attempt_at` INTEGER NOT NULL DEFAULT 0,
-                        `pause_duration_millis` INTEGER NOT NULL DEFAULT 300000,
-                        `include_stories` INTEGER NOT NULL DEFAULT 0,
-                        `except_reels_sent_by_dm` INTEGER NOT NULL DEFAULT 0,
-                        `has_seen_background_setup` INTEGER NOT NULL DEFAULT 0,
-                        `blocked_hours_windows` TEXT NOT NULL DEFAULT '',
-                        PRIMARY KEY(`id`)
-                    )
-                    """.trimIndent(),
-                )
-                db.execSQL(
-                    """
-                    INSERT INTO user_settings_new (
-                        id,
-                        active_block_option,
-                        daily_limit,
-                        interval_allowance,
-                        interval_length,
-                        interval_window_start_at,
-                        interval_usage,
-                        timer_overlay_enabled,
-                        timer_overlay_x,
-                        timer_overlay_y,
-                        waiting_for_accessibility,
-                        has_seen_accessibility_explainer,
-                        pause_until_at,
-                        first_launch_at,
-                        has_seen_review_prompt,
-                        review_prompt_attempt_count,
-                        review_prompt_last_attempt_at,
-                        pause_duration_millis,
-                        include_stories,
-                        except_reels_sent_by_dm,
-                        has_seen_background_setup
-                    )
-                    SELECT
-                        id,
-                        active_block_option,
-                        daily_limit,
-                        interval_allowance,
-                        interval_length,
-                        interval_window_start_at,
-                        interval_usage,
-                        timer_overlay_enabled,
-                        timer_overlay_x,
-                        timer_overlay_y,
-                        waiting_for_accessibility,
-                        has_seen_accessibility_explainer,
-                        pause_until_at,
-                        first_launch_at,
-                        has_seen_review_prompt,
-                        review_prompt_attempt_count,
-                        review_prompt_last_attempt_at,
-                        pause_duration_millis,
-                        include_stories,
-                        except_reels_sent_by_dm,
-                        has_seen_background_setup
-                    FROM user_settings
-                    """.trimIndent(),
-                )
-                db.execSQL(
-                    "UPDATE user_settings_new SET blocked_hours_windows = ? WHERE id = 1",
-                    arrayOf(blockedHoursOfMask(mask).toStoredText()),
-                )
-                db.execSQL("DROP TABLE user_settings")
-                db.execSQL("ALTER TABLE user_settings_new RENAME TO user_settings")
-                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_user_settings_id ON user_settings (id)")
+                db.execSQL("ALTER TABLE user_settings ADD COLUMN blocked_hours TEXT NOT NULL DEFAULT ''")
             }
         }
     }
 }
-
-/**
- * The windows a version 13 `blocked_hours` mask stood for, every day. Bit `n` blocked the half hour
- * that starts `n * 30` minutes after midnight. Neighbouring half hours become one window, across
- * midnight too, and the whole day becomes 00:00 to 00:00.
- */
-internal fun blockedHoursOfMask(mask: Long): BlockedHours {
-    fun isBlocked(slot: Int) = mask and (1L shl slot.mod(LEGACY_SLOTS)) != 0L
-    fun timeOf(slot: Int): LocalTime = LocalTime.MIDNIGHT.plusMinutes(slot.mod(LEGACY_SLOTS) * 30L)
-
-    val slots = 0 until LEGACY_SLOTS
-    if (slots.none(::isBlocked)) return BlockedHours.NONE
-    val days = DayOfWeek.entries.toSet()
-    if (slots.all(::isBlocked)) return BlockedHours(listOf(BlockedWindow(LocalTime.MIDNIGHT, LocalTime.MIDNIGHT, days)))
-    return BlockedHours(
-        slots.filter { isBlocked(it) && !isBlocked(it - 1) }.map { start ->
-            var end = start
-            while (isBlocked(end)) end++
-            BlockedWindow(timeOf(start), timeOf(end), days)
-        },
-    )
-}
-
-private const val LEGACY_SLOTS = 48

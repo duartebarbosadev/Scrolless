@@ -19,11 +19,9 @@ package com.scrolless.app.core.data.database
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
+import com.scrolless.app.core.data.database.model.UserSettingsEntity
 import com.scrolless.app.core.model.BlockOption
 import com.scrolless.app.core.model.BlockedHours
-import com.scrolless.app.core.model.BlockedWindow
-import java.time.DayOfWeek
-import java.time.LocalTime
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -34,8 +32,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * Opens databases written the way versions 12 and 13 wrote them, and reads them back through Room
- * after the migrations, which also checks the rebuilt table matches what Room expects.
+ * Opens a database written the way version 12 wrote it and reads it back through Room after the
+ * migration, which also checks the migrated table matches what Room expects.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [35])
@@ -52,59 +50,43 @@ class BlockedHoursMigrationTest {
     }
 
     @Test
-    fun `settings from version 12, before blocked hours, have none and keep everything else`() = runTest {
-        writeDatabase(version = 12, blockedHoursMask = null)
+    fun `settings from version 12 keep everything else and have no blocked hours`() = runTest {
+        writeVersion12Database()
 
-        val settings = migrated().userSettingsDao().getUserSettings()
-
-        assertEquals(BlockedHours.NONE, settings.blockedHours)
-        assertEquals(BlockOption.DailyLimit, settings.activeBlockOption)
-        assertEquals(1_200_000L, settings.dailyLimit)
-        assertEquals(true, settings.includeStories)
-        assertEquals(600_000L, settings.pauseDurationMillis)
-    }
-
-    @Test
-    fun `no blocked hours in version 13 stay none`() = runTest {
-        writeDatabase(version = 13, blockedHoursMask = 0L)
-
-        assertEquals(BlockedHours.NONE, migrated().userSettingsDao().getUserSettings().blockedHours)
-    }
-
-    @Test
-    fun `blocked hours from version 13 become windows on every day`() = runTest {
-        // 22:00 to 07:00 and 12:00 to 13:30, every day
-        writeDatabase(version = 13, blockedHoursMask = slots(44 until 48) or slots(0 until 14) or slots(24 until 27))
-
-        val settings = migrated().userSettingsDao().getUserSettings()
-
-        assertEquals(
-            BlockedHours(listOf(window(12, 0, 13, 30, EVERY_DAY), window(22, 0, 7, 0, EVERY_DAY))),
-            settings.blockedHours,
+        val expected = UserSettingsEntity(
+            activeBlockOption = BlockOption.DailyLimit,
+            dailyLimit = 1_200_000L,
+            intervalAllowance = 900_000L,
+            intervalLength = 5_400_000L,
+            intervalWindowStartAt = 1_700_000_000_000L,
+            intervalUsage = 22_902L,
+            timerOverlayEnabled = false,
+            timerOverlayX = 125,
+            timerOverlayY = 5,
+            waitingForAccessibility = true,
+            hasSeenAccessibilityExplainer = true,
+            pauseUntilAt = 1_700_000_000_001L,
+            firstLaunchAt = 1_700_000_000_002L,
+            hasSeenReviewPrompt = true,
+            reviewPromptAttemptCount = 2,
+            reviewPromptLastAttemptAt = 1_700_000_000_003L,
+            pauseDurationMillis = 600_000L,
+            includeStories = true,
+            allowVideosSentByDm = true,
+            hasSeenBackgroundSetup = true,
+            blockedHours = BlockedHours.NONE,
         )
-        assertEquals(BlockOption.DailyLimit, settings.activeBlockOption)
-    }
-
-    @Test
-    fun `the whole day from version 13 becomes one window from midnight to midnight`() = runTest {
-        writeDatabase(version = 13, blockedHoursMask = slots(0 until 48))
-
-        assertEquals(
-            BlockedHours(listOf(window(0, 0, 0, 0, EVERY_DAY))),
-            migrated().userSettingsDao().getUserSettings().blockedHours,
-        )
+        assertEquals(expected, migrated().userSettingsDao().getUserSettings())
     }
 
     private fun migrated(): ScrollessDatabase = Room.databaseBuilder(context, ScrollessDatabase::class.java, name)
-        .addMigrations(ScrollessDatabase.MIGRATION_12_13, ScrollessDatabase.MIGRATION_13_14)
+        .addMigrations(ScrollessDatabase.MIGRATION_12_13)
         .allowMainThreadQueries()
         .build()
         .also { database = it }
 
-    /** Writes the settings row as version [version] did; [blockedHoursMask] only exists from 13. */
-    private fun writeDatabase(version: Int, blockedHoursMask: Long?) {
+    private fun writeVersion12Database() {
         val db = SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name).apply { parentFile?.mkdirs() }, null)
-        val blockedHoursColumn = if (blockedHoursMask != null) ", `blocked_hours` INTEGER NOT NULL DEFAULT 0" else ""
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `user_settings` (`id` INTEGER NOT NULL, `active_block_option` TEXT NOT NULL, " +
                 "`daily_limit` INTEGER NOT NULL, `interval_allowance` INTEGER NOT NULL, `interval_length` INTEGER NOT NULL, " +
@@ -115,7 +97,7 @@ class BlockedHoursMigrationTest {
                 "`has_seen_review_prompt` INTEGER NOT NULL DEFAULT 0, `review_prompt_attempt_count` INTEGER NOT NULL DEFAULT 0, " +
                 "`review_prompt_last_attempt_at` INTEGER NOT NULL DEFAULT 0, `pause_duration_millis` INTEGER NOT NULL DEFAULT 300000, " +
                 "`include_stories` INTEGER NOT NULL DEFAULT 0, `except_reels_sent_by_dm` INTEGER NOT NULL DEFAULT 0, " +
-                "`has_seen_background_setup` INTEGER NOT NULL DEFAULT 0$blockedHoursColumn, PRIMARY KEY(`id`))",
+                "`has_seen_background_setup` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`))",
         )
         db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_user_settings_id` ON `user_settings` (`id`)")
         db.execSQL(
@@ -127,21 +109,13 @@ class BlockedHoursMigrationTest {
         db.execSQL(
             "INSERT INTO user_settings (id, active_block_option, daily_limit, interval_allowance, interval_length, " +
                 "interval_window_start_at, interval_usage, timer_overlay_enabled, timer_overlay_x, timer_overlay_y, " +
-                "waiting_for_accessibility, has_seen_accessibility_explainer, pause_until_at, pause_duration_millis, include_stories" +
-                (if (blockedHoursMask != null) ", blocked_hours" else "") +
-                ") VALUES (1, 'DailyLimit', 1200000, 0, 0, 0, 0, 1, 0, 100, 0, 1, 0, 600000, 1" +
-                (if (blockedHoursMask != null) ", $blockedHoursMask" else "") + ")",
+                "waiting_for_accessibility, has_seen_accessibility_explainer, pause_until_at, first_launch_at, " +
+                "has_seen_review_prompt, review_prompt_attempt_count, review_prompt_last_attempt_at, pause_duration_millis, " +
+                "include_stories, except_reels_sent_by_dm, has_seen_background_setup) " +
+                "VALUES (1, 'DailyLimit', 1200000, 900000, 5400000, 1700000000000, 22902, 0, 125, 5, 1, 1, 1700000000001, " +
+                "1700000000002, 1, 2, 1700000000003, 600000, 1, 1, 1)",
         )
-        db.version = version
+        db.version = 12
         db.close()
-    }
-
-    private fun slots(range: IntRange): Long = range.fold(0L) { mask, slot -> mask or (1L shl slot) }
-
-    private fun window(startHour: Int, startMinute: Int, endHour: Int, endMinute: Int, days: Set<DayOfWeek>) =
-        BlockedWindow(LocalTime.of(startHour, startMinute), LocalTime.of(endHour, endMinute), days)
-
-    private companion object {
-        val EVERY_DAY = DayOfWeek.entries.toSet()
     }
 }
