@@ -20,6 +20,8 @@ import android.graphics.Rect
 import com.scrolless.app.core.model.BlockableApp
 import com.scrolless.app.core.model.ResolvedBlockableApp
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -97,6 +99,34 @@ class InstagramDmReelTest {
         assertEquals(DmExemption.DoesNotApply, dmExemption())
     }
 
+    // The next two follow one viewing session the way the service does: each scan continues the session and keeps
+    // its DM answer when the new screen is unclear. The scanner can't tell reels apart, so swiping in the viewer
+    // stays in the same session.
+
+    @Test
+    fun `a later reel in the same viewer that shows only the reply bar keeps the DM answer`() {
+        showReel(dmViews)
+        val shared = content()
+        // Another reel the user swiped to. On the phone, reels after a shared one show no DM views, but if one
+        // showed only a reply bar, it would be allowed like the shared reel.
+        showReel(listOf("reply_bar_edittext"))
+        val next = content()
+
+        assertTrue(shared.canContinueWith(next))
+        assertTrue(next.keepingDmExemptionOf(shared).blockingSuppressed)
+    }
+
+    @Test
+    fun `a later reel in the same viewer with no DM views is blocked after a shared reel`() {
+        showReel(dmViews)
+        val shared = content()
+        showReel(emptyList())
+        val next = content()
+
+        assertTrue(shared.canContinueWith(next))
+        assertFalse(next.keepingDmExemptionOf(shared).blockingSuppressed)
+    }
+
     /** Gives input focus to the text field [viewId], as tapping it does. */
     private fun typeInto(viewId: String, visible: Boolean = true) {
         service.inputFocus = testNode().apply {
@@ -116,5 +146,7 @@ class InstagramDmReelTest {
     private fun showReel(childViewIds: List<String>) =
         service.showTestWindow(instagram.packageId, viewId = "clips_viewer_view_pager", childViewIds = childViewIds)
 
-    private fun dmExemption() = requireNotNull(scanner.findVisibleBlockedContent(instagram)).dmExemption
+    private fun content() = requireNotNull(scanner.findVisibleBlockedContent(instagram))
+
+    private fun dmExemption() = content().dmExemption
 }
