@@ -383,13 +383,13 @@ internal class ContentScanner(
     }
 
     /**
-     * True while one of [rule]'s typing fields is on screen and has input focus. The field gets focus on the tap,
-     * before the keyboard opens and hides the other DM views.
+     * True while one of [rule]'s typing fields has input focus. The field gets focus on the tap, before the keyboard
+     * opens, and keeps it until its keyboard has closed, even while it slides off screen with the keyboard.
      */
     private fun isTyping(app: ResolvedBlockableApp, rule: DmExemptionRule): Boolean {
         if (rule.typingFieldViewIds.isEmpty()) return false
         val focused = service.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return false
-        return focused.viewIdResourceName in rule.typingFieldViewIds.map(app::getViewId) && isNodeVisibleToTheUser(focused)
+        return focused.viewIdResourceName in rule.typingFieldViewIds.map(app::getViewId)
     }
 
     /**

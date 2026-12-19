@@ -57,11 +57,16 @@ class InstagramDmReelTest {
     }
 
     @Test
-    fun `a focused field that is off screen, unknown or in another app does not count as typing`() {
-        showReel(emptyList())
-
+    fun `closing the comment keyboard keeps a reel unclear while the box slides off screen`() {
+        // On the phone, Back hides every DM view for a moment, and the still-focused box reports it isn't visible.
         typeInto(COMMENT_BOX, visible = false)
-        assertEquals(DmExemption.DoesNotApply, dmExemption())
+        showReel(emptyList())
+        assertEquals(DmExemption.Unclear, dmExemption())
+    }
+
+    @Test
+    fun `a focused field that is unknown or in another app does not count as typing`() {
+        showReel(emptyList())
 
         typeInto("com.instagram.android:id/action_bar_search_edit_text")
         assertEquals(DmExemption.DoesNotApply, dmExemption())
