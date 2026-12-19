@@ -451,9 +451,10 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             if (!activeSession.content.canContinueWith(detectedContent)) {
                 onBlockedContentExited()
             } else {
-                val suppressionChanged = activeSession.blockingSuppressed != detectedContent.blockingSuppressed
-                activeSession.content = detectedContent
-                if (activeSession.isCovered && detectedContent.cover?.let { blockedContentOverlayManager.show(it) } != true) {
+                val content = detectedContent.keepingDmExemptionOf(activeSession.content)
+                val suppressionChanged = activeSession.blockingSuppressed != content.blockingSuppressed
+                activeSession.content = content
+                if (activeSession.isCovered && content.cover?.let { blockedContentOverlayManager.show(it) } != true) {
                     // The failed update removed the cover. Start a new viewing period below.
                     onBlockedContentExited()
                 } else {
