@@ -73,6 +73,7 @@ object DataDiModule {
                 ScrollessDatabase.MIGRATION_10_11,
                 ScrollessDatabase.MIGRATION_11_12,
                 ScrollessDatabase.MIGRATION_12_13,
+                ScrollessDatabase.MIGRATION_13_14,
             ).fallbackToDestructiveMigration(true) // Not recommended but for now it shouldn't matter
             .fallbackToDestructiveMigrationOnDowngrade(true).addCallback(
                 object : RoomDatabase.Callback() {

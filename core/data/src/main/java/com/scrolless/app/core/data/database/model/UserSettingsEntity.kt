@@ -59,7 +59,8 @@ data class UserSettingsEntity(
     @ColumnInfo(name = "include_stories", defaultValue = "0") val includeStories: Boolean = false,
     @ColumnInfo(name = "except_reels_sent_by_dm", defaultValue = "0") val allowVideosSentByDm: Boolean = false,
     @ColumnInfo(name = "has_seen_background_setup", defaultValue = "0") val hasSeenBackgroundSetup: Boolean = false,
-    @ColumnInfo(name = "blocked_hours", defaultValue = "0") val blockedHours: Long = 0L,
+    // Stored as text by BlockedHoursTypeConverters
+    @ColumnInfo(name = "blocked_hours_windows", defaultValue = "") val blockedHours: BlockedHours = BlockedHours.NONE,
 )
 
 fun UserSettingsEntity.toBlockingConfig(): BlockingConfig = BlockingConfig(
@@ -68,7 +69,7 @@ fun UserSettingsEntity.toBlockingConfig(): BlockingConfig = BlockingConfig(
         dailyLimitMillis = dailyLimit,
         intervalAllowanceMillis = intervalAllowance,
         intervalLengthMillis = intervalLength,
-        blockedHours = BlockedHours(blockedHours),
+        blockedHours = blockedHours,
     ),
     intervalUsage = IntervalUsage(startMillis = intervalWindowStartAt, usageMillis = intervalUsage),
 )

@@ -21,10 +21,12 @@ import com.scrolless.app.core.data.database.dao.UserSettingsDao
 import com.scrolless.app.core.data.database.model.UserSettingsEntity
 import com.scrolless.app.core.model.BlockOption
 import com.scrolless.app.core.model.BlockedHours
+import com.scrolless.app.core.model.BlockedWindow
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -98,11 +100,11 @@ class BlockingConfigRepositoryImplTest {
 
     @Test
     fun `saving blocked hours keeps the selected mode`() = runTest {
-        val blockedHours = BlockedHours.range(LocalTime.of(22, 0), LocalTime.of(7, 0))
+        val blockedHours = BlockedHours(listOf(BlockedWindow(LocalTime.of(22, 0), LocalTime.of(7, 0), DayOfWeek.entries.toSet())))
 
         repository.setBlockedHours(blockedHours)
 
-        coVerify(exactly = 1) { dao.setBlockedHours(blockedHours.mask) }
+        coVerify(exactly = 1) { dao.setBlockedHours(blockedHours) }
         coVerify(exactly = 0) { dao.setActiveBlockOption(any()) }
     }
 
