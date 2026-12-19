@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BlockingConfigRepositoryImplTest {
@@ -144,6 +145,28 @@ class BlockingConfigRepositoryImplTest {
 
         assertEquals(20_000L, updated.usageMillis)
         coVerify { dao.updateIntervalState(windowStart = 1_000L, usage = 20_000L) }
+    }
+
+    @Test
+    fun `configuring the reel limit saves it and selects reel limit mode`() = runTest {
+        repository.configureReelLimit(reels = 25)
+
+        coVerify(exactly = 1) { dao.configureReelLimit(25) }
+    }
+
+    @Test
+    fun `a reel limit of zero is rejected`() = runTest {
+        val failure = runCatching { repository.configureReelLimit(reels = 0) }.exceptionOrNull()
+
+        assertTrue(failure is IllegalArgumentException)
+        coVerify(exactly = 0) { dao.configureReelLimit(any()) }
+    }
+
+    @Test
+    fun `the saved reel limit reaches the blocking settings`() = runTest {
+        coEvery { dao.getUserSettings() } returns config().copy(reelLimit = 25)
+
+        assertEquals(25, repository.getConfig().settings.reelLimit)
     }
 
     @Test

@@ -35,6 +35,9 @@ interface BlockingConfigRepository {
     /** Saves the daily limit and selects daily limit mode. */
     suspend fun configureDailyLimit(limitMillis: Long)
 
+    /** Saves the number of reels allowed per day and selects reel limit mode. */
+    suspend fun configureReelLimit(reels: Int)
+
     /** Saves the interval settings and selects interval mode, keeping the running window. */
     suspend fun configureIntervalTimer(allowanceMillis: Long, intervalLengthMillis: Long)
 

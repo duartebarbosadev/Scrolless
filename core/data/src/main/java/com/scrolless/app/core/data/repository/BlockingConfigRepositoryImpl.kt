@@ -61,6 +61,11 @@ class BlockingConfigRepositoryImpl @Inject constructor(
         userSettingsDao.configureDailyLimit(limitMillis)
     }
 
+    override suspend fun configureReelLimit(reels: Int) = writeMutex.withLock {
+        require(reels > 0) { "Reel limit must be greater than zero" }
+        userSettingsDao.configureReelLimit(reels)
+    }
+
     override suspend fun configureIntervalTimer(allowanceMillis: Long, intervalLengthMillis: Long) = writeMutex.withLock {
         require(allowanceMillis > 0L) { "Interval allowance must be greater than zero" }
         require(intervalLengthMillis > 0L) { "Interval length must be greater than zero" }

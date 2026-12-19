@@ -18,6 +18,7 @@ package com.scrolless.app.accessibility
 
 import com.scrolless.app.core.model.BlockableApp
 import com.scrolless.app.core.model.ResolvedBlockableApp
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -50,6 +51,15 @@ class InstagramStoriesTest {
         assertNotNull(scanner.findVisibleBlockedContent(instagram))
         includeStories = true
         assertNotNull(scanner.findVisibleBlockedContent(instagram))
+    }
+
+    @Test
+    fun `only a Stories viewer is marked as Stories`() {
+        includeStories = true
+        show("reel_viewer_root")
+        assertEquals(true, scanner.findVisibleBlockedContent(instagram)?.isStories)
+        show("clips_viewer_view_pager")
+        assertEquals(false, scanner.findVisibleBlockedContent(instagram)?.isStories)
     }
 
     @Test

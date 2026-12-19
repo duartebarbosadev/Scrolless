@@ -17,9 +17,11 @@
 package com.scrolless.app.core.domain.usage
 
 import com.scrolless.app.core.model.BlockableApp
+import com.scrolless.app.core.model.DailyReelCount
 import com.scrolless.app.core.model.SessionSegment
 import com.scrolless.app.core.model.usage.calculateDailyTotals
 import com.scrolless.app.core.model.usage.calculateWeekdayAverages
+import com.scrolless.app.core.model.usage.calculateWeekdayReelAverages
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
@@ -65,6 +67,52 @@ class UsageAnalyticsExtensionsTest {
 
         assertEquals(listOf(startDate, startDate.plusDays(1), endDate), totals.map { it.date })
         assertEquals(0L, totals[1].totalMillis)
+    }
+
+    @Test
+    fun `reel averages skip the days before the first reels`() {
+        val monday = LocalDate.of(2026, 5, 25)
+        val counts = listOf(
+            DailyReelCount(monday, BlockableApp.REELS, 10),
+            DailyReelCount(monday, BlockableApp.FACEBOOK, 2),
+            DailyReelCount(monday.plusDays(2), BlockableApp.REELS, 6),
+        )
+
+        // The window starts a week earlier, but that Monday is before the first reels
+        val averages = counts.calculateWeekdayReelAverages(monday.minusDays(7), monday.plusDays(6))
+
+        assertEquals(12.0, averages.getValue(DayOfWeek.MONDAY), 0.0001)
+        assertEquals(0.0, averages.getValue(DayOfWeek.TUESDAY), 0.0001)
+        assertEquals(6.0, averages.getValue(DayOfWeek.WEDNESDAY), 0.0001)
+    }
+
+    @Test
+    fun `reel averages count empty days after the first reels as zero`() {
+        val monday = LocalDate.of(2026, 5, 18)
+        val counts = listOf(DailyReelCount(monday, BlockableApp.REELS, 10))
+
+        val averages = counts.calculateWeekdayReelAverages(monday, monday.plusDays(13))
+
+        // Two Mondays, only one with reels
+        assertEquals(5.0, averages.getValue(DayOfWeek.MONDAY), 0.0001)
+    }
+
+    @Test
+    fun `reel averages leave out weekdays without a counted day`() {
+        val friday = LocalDate.of(2026, 5, 29)
+        val counts = listOf(DailyReelCount(friday, BlockableApp.REELS, 9))
+
+        val averages = counts.calculateWeekdayReelAverages(friday.minusDays(7), friday.plusDays(2))
+
+        assertEquals(setOf(DayOfWeek.FRIDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY), averages.keys)
+        assertEquals(9.0, averages.getValue(DayOfWeek.FRIDAY), 0.0001)
+    }
+
+    @Test
+    fun `reel averages are empty without any reels`() {
+        val day = LocalDate.of(2026, 5, 25)
+
+        assertEquals(emptyMap<DayOfWeek, Double>(), emptyList<DailyReelCount>().calculateWeekdayReelAverages(day, day.plusDays(6)))
     }
 
     @Test

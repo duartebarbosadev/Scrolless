@@ -79,6 +79,15 @@ class FacebookStoriesTest {
     }
 
     @Test
+    fun `only a Stories viewer is marked as Stories`() {
+        includeStories = true
+        showWindow(windowTitle = "${facebook.packageId}/$storyActivity")
+        assertEquals(true, scanner.findVisibleBlockedContent(facebook)?.isStories)
+        showWindow(contentDescription = "FbShortsComposerAttachmentComponentSpec_STICKER")
+        assertEquals(false, scanner.findVisibleBlockedContent(facebook)?.isStories)
+    }
+
+    @Test
     fun `Normal Facebook feed and another app are not counted`() {
         includeStories = true
         showWindow(windowTitle = "com.facebook.katana/com.facebook.katana.activity.FbMainTabActivity")

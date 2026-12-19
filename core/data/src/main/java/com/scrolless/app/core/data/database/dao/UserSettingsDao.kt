@@ -42,6 +42,11 @@ abstract class UserSettingsDao : BaseDao<UserSettingsEntity> {
 
     suspend fun configureDailyLimit(limitMillis: Long) = configureDailyLimit(BlockOption.DailyLimit, limitMillis)
 
+    @Query("UPDATE user_settings SET active_block_option = :blockOption, reel_limit = :reels WHERE id = 1")
+    protected abstract suspend fun configureReelLimit(blockOption: BlockOption, reels: Int)
+
+    suspend fun configureReelLimit(reels: Int) = configureReelLimit(BlockOption.ReelLimit, reels)
+
     @Query(
         """
         UPDATE user_settings

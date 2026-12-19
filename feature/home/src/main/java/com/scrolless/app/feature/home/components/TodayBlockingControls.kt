@@ -54,6 +54,7 @@ import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -75,6 +76,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -147,6 +149,7 @@ fun TodayBlockingControls(
     onBlockedHoursClick: () -> Unit,
     onPauseToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    onConfigureReelLimit: () -> Unit = {},
 ) {
     val hapticFeedback = rememberHapticHelper()
 
@@ -154,11 +157,13 @@ fun TodayBlockingControls(
     val blockAllInteractionSource = remember { MutableInteractionSource() }
     val dailyLimitInteractionSource = remember { MutableInteractionSource() }
     val intervalInteractionSource = remember { MutableInteractionSource() }
+    val reelLimitInteractionSource = remember { MutableInteractionSource() }
 
     // Where the Daily Limit and Interval buttons currently sit, so what hangs below them can follow the
     // button group's press-to-expand animation. Only read during layout, so updates don't recompose.
     var dailyLimitBounds by remember { mutableStateOf(Rect.Zero) }
     var intervalBounds by remember { mutableStateOf(Rect.Zero) }
+    var reelLimitBounds by remember { mutableStateOf(Rect.Zero) }
 
     val motionScheme = MaterialTheme.motionScheme
     val expandIn = expandVertically(expandFrom = Alignment.Top, animationSpec = motionScheme.defaultSpatialSpec()) +
@@ -207,11 +212,29 @@ fun TodayBlockingControls(
                 Timber.i("IntervalTimer clicked from feature row")
                 onIntervalTimerClick()
             },
+            onReelLimitClick = {
+                val isSelected = uiState.blockOption == BlockOption.ReelLimit
+                hapticFeedback.playToggle(!isSelected)
+                if (uiState.settings.reelLimit == 0 && !isSelected) {
+                    Timber.d("ReelLimit clicked -> open ReelLimitDialog (no limit set)")
+                    onConfigureReelLimit()
+                } else {
+                    val newOption = if (isSelected) {
+                        BlockOption.NothingSelected
+                    } else {
+                        BlockOption.ReelLimit
+                    }
+                    Timber.i("ReelLimit clicked -> newOption=%s (prev=%s)", newOption, uiState.blockOption)
+                    onBlockOptionSelected(newOption)
+                }
+            },
             blockAllInteractionSource = blockAllInteractionSource,
             dailyLimitInteractionSource = dailyLimitInteractionSource,
             intervalInteractionSource = intervalInteractionSource,
+            reelLimitInteractionSource = reelLimitInteractionSource,
             onDailyLimitPlaced = { dailyLimitBounds = it },
             onIntervalPlaced = { intervalBounds = it },
+            onReelLimitPlaced = { reelLimitBounds = it },
         )
 
         AnimatedVisibility(
@@ -234,6 +257,29 @@ fun TodayBlockingControls(
                         Timber.d("Open DailyLimit config button clicked")
                         onConfigureDailyLimit()
                     },
+                    modifier = hangingModifier,
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = uiState.blockOption == BlockOption.ReelLimit,
+            enter = expandIn,
+            exit = fadeOut(animationSpec = snap()),
+        ) {
+            HangingBelowButton(
+                buttonBounds = { reelLimitBounds },
+                widthFor = { buttonWidth ->
+                    (buttonWidth - FEATURE_BUTTON_SELECTED_CORNER.toPx() * 2).roundToInt()
+                        .coerceAtLeast((CONFIG_TAB_FLARE_RADIUS * 4).roundToPx())
+                },
+            ) { hangingModifier ->
+                ConfigButton(
+                    onClick = {
+                        Timber.d("Open ReelLimit config button clicked")
+                        onConfigureReelLimit()
+                    },
+                    contentDescription = stringResource(id = R.string.reel_limit_configure_content_description),
                     modifier = hangingModifier,
                 )
             }
@@ -335,7 +381,11 @@ fun TodayBlockingControls(
 }
 
 @Composable
-fun ConfigButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ConfigButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentDescription: String = stringResource(id = R.string.daily_limit_configure_time_content_description),
+) {
     val density = LocalDensity.current
     val shape = remember(density) {
         with(density) {
@@ -360,7 +410,7 @@ fun ConfigButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Icon(
             painter = painterResource(id = R.drawable.ic_tune),
-            contentDescription = stringResource(id = R.string.daily_limit_configure_time_content_description),
+            contentDescription = contentDescription,
             modifier = Modifier.size(22.dp),
         )
     }
@@ -619,6 +669,9 @@ fun FeatureButtonsRow(
     modifier: Modifier = Modifier,
     onDailyLimitPlaced: (Rect) -> Unit = {},
     onIntervalPlaced: (Rect) -> Unit = {},
+    onReelLimitClick: () -> Unit = {},
+    reelLimitInteractionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    onReelLimitPlaced: (Rect) -> Unit = {},
 ) {
     ButtonGroup(
         overflowIndicator = {},
@@ -683,6 +736,24 @@ fun FeatureButtonsRow(
             },
             menuContent = {},
         )
+
+        customItem(
+            buttonGroupContent = {
+                FeatureButton(
+                    onClick = onReelLimitClick,
+                    icon = R.drawable.ic_reel_limit,
+                    text = stringResource(id = R.string.reel_limit),
+                    isSelected = selectedOption == BlockOption.ReelLimit,
+                    interactionSource = reelLimitInteractionSource,
+                    tintIcon = true,
+                    modifier = Modifier
+                        .weight(1f)
+                        .animateWidth(reelLimitInteractionSource)
+                        .onPlaced { onReelLimitPlaced(it.unclippedBoundsInRoot()) },
+                )
+            },
+            menuContent = {},
+        )
     }
 }
 
@@ -696,6 +767,7 @@ fun FeatureButton(
     isEnabled: Boolean = true,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     checkedShape: Shape = MaterialTheme.shapes.extraLarge,
+    tintIcon: Boolean = false,
 ) {
     val finalModifier = if (!isEnabled) modifier.alpha(0.7f) else modifier
 
@@ -764,6 +836,7 @@ fun FeatureButton(
                 painter = painterResource(id = icon),
                 // The text below already labels the button
                 contentDescription = null,
+                colorFilter = if (tintIcon) ColorFilter.tint(LocalContentColor.current) else null,
                 modifier = Modifier
                     .size(32.dp)
                     .graphicsLayer(

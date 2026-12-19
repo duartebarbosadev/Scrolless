@@ -244,6 +244,16 @@
 
     <string name="time_limit_dialog_title">Set Daily Limit Time</string>
 
+    <string name="reel_limit">Reel\nLimit</string>
+    <string name="reel_limit_chip">Limit: %1$d</string>
+    <string name="reel_count_of_limit">%1$d / %2$d</string>
+    <string name="reel_limit_configure_content_description">Configure reel limit</string>
+    <string name="reel_limit_dialog_title">Reels per day</string>
+    <string name="reel_limit_dialog_hint">Counts Instagram, Facebook, TikTok, YouTube Shorts and Spotlight videos together. Other apps are not limited.</string>
+    <string name="reel_limit_dialog_field_label">Number of reels</string>
+    <string name="reel_limit_dialog_confirm">Save</string>
+    <string name="reel_limit_dialog_cancel">Cancel</string>
+
     <string name="usage_analytics_today">Today</string>
     <string name="usage_analytics_previous_day">Previous day</string>
     <string name="usage_analytics_next_day">Next day</string>
@@ -260,6 +270,11 @@
     </plurals>
     <!-- Start and end time of a session, for example "08:20-08:30". -->
     <string name="usage_analytics_time_range">%1$s-%2$s</string>
+    <plurals name="usage_analytics_reel_count">
+        <item quantity="one">%1$d reel</item>
+        <item quantity="other">%1$d reels</item>
+    </plurals>
+    <string name="usage_analytics_duration_and_reels">%1$s · %2$s</string>
     <string name="usage_analytics_expand">Expand</string>
     <string name="usage_analytics_collapse">Collapse</string>
     <!-- Short weekday labels under the weekly average chart; use the standard abbreviation, about 3 characters. -->
@@ -271,5 +286,6 @@
     <string name="usage_analytics_day_sat">Sat</string>
     <string name="usage_analytics_day_sun">Sun</string>
     <string name="visit_github">Visit GitHub Repository</string>
+    <string name="reels_card_title">Reels</string>
 
 </resources>

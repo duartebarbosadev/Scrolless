@@ -25,6 +25,9 @@ internal data class DetectedBlockedContent(
     val app: ResolvedBlockableApp,
     val blockingSuppressed: Boolean,
     val cover: ContentCover? = null,
+    /** True for a Stories viewer, which shares the app's session but never counts reels. */
+    val isStories: Boolean = false,
+    val pagePosition: Int? = null,
 ) {
     /** The action required for this screen: cover its video when possible, otherwise use the app's normal action. */
     val blockAction: ContentBlockAction
@@ -40,6 +43,15 @@ internal class ContentSession(var content: DetectedBlockedContent, val startedAt
 
     /** Whether blocking is temporarily skipped for this screen while viewing time is still counted. */
     val blockingSuppressed: Boolean get() = content.blockingSuppressed
+
+    /** Set once the entry check lets the user view. Reels aren't counted before that. */
+    var entryAllowed: Boolean = false
+
+    private var reelCount = 0
+
+    fun addReel() {
+        reelCount++
+    }
 
     /** Whether a cover has stopped this session's viewing time but screen detection must continue. */
     var isCovered: Boolean = false
@@ -69,11 +81,14 @@ internal class ContentSession(var content: DetectedBlockedContent, val startedAt
 
     private fun finishOnce(nowMillis: Long): FinishedViewing {
         viewingFinished = true
-        return FinishedViewing(app, startedAtMillis, maxOf(startedAtMillis, nowMillis))
+        return FinishedViewing(app, startedAtMillis, maxOf(startedAtMillis, nowMillis), reelCount)
     }
 }
 
+private const val MIN_RECORDED_DURATION_MILLIS = 1_000L
+
 /** Completed viewing session ready to be saved to usage history. */
-internal data class FinishedViewing(val app: ResolvedBlockableApp, val startedAtMillis: Long, val endedAtMillis: Long) {
+internal data class FinishedViewing(val app: ResolvedBlockableApp, val startedAtMillis: Long, val endedAtMillis: Long, val reelCount: Int) {
     val durationMillis: Long get() = endedAtMillis - startedAtMillis
+    val isLongEnoughToRecord: Boolean get() = durationMillis >= MIN_RECORDED_DURATION_MILLIS
 }
