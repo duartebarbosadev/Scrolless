@@ -16,8 +16,6 @@
  */
 package com.scrolless.app.feature.home.components
 
-import android.icu.text.DateFormatSymbols
-import android.icu.util.ULocale
 import java.time.DayOfWeek
 import java.time.temporal.WeekFields
 import java.util.Locale
@@ -27,24 +25,6 @@ internal fun weekDays(locale: Locale): List<DayOfWeek> {
     val first = WeekFields.of(locale).firstDayOfWeek
     return List(DayOfWeek.entries.size) { first.plus(it.toLong()) }
 }
-
-/**
- * Short day names for [locale], to keep a list of days on one line: its abbreviations, like "Mon",
- * unless those are whole words, as Portugal's "segunda" is, then its shorter form, "seg".
- */
-internal fun shortDayNames(locale: Locale): Map<DayOfWeek, String> {
-    val symbols = DateFormatSymbols.getInstance(ULocale.forLocale(locale))
-    // ICU lists the days from Sunday, at 1
-    fun names(width: Int): Map<DayOfWeek, String> {
-        val weekdays = symbols.getWeekdays(DateFormatSymbols.STANDALONE, width)
-        return DayOfWeek.entries.associateWith { weekdays[it.value % 7 + 1] }
-    }
-    return pickShortDayNames(abbreviated = names(DateFormatSymbols.ABBREVIATED), short = names(DateFormatSymbols.SHORT))
-}
-
-/** [abbreviated], unless any is longer than [MAX_ABBREVIATION_LETTERS] letters, then [short]. */
-internal fun pickShortDayNames(abbreviated: Map<DayOfWeek, String>, short: Map<DayOfWeek, String>): Map<DayOfWeek, String> =
-    if (abbreviated.values.any { name -> name.count { it.isLetter() } > MAX_ABBREVIATION_LETTERS }) short else abbreviated
 
 /**
  * [days] by their [names] in the order of [week], with three or more days in a row joined into a
@@ -75,6 +55,3 @@ internal fun formatDays(days: Set<DayOfWeek>, week: List<DayOfWeek>, names: Map<
 
 /** Fewer days in a row than this are listed one by one, since "Sat–Sun" reads worse than "Sat, Sun". */
 private const val MIN_SPAN_DAYS = 3
-
-/** Abbreviations up to this long, like "Mon" or "lun.", fit a short list of days. */
-private const val MAX_ABBREVIATION_LETTERS = 4

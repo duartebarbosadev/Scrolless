@@ -71,7 +71,7 @@ internal fun BlockedHoursCard(blockedHours: BlockedHours, isPaused: Boolean, onC
     val now by rememberLocalTime()
     val locale = LocalConfiguration.current.locales[0]
     val week = remember(locale) { weekDays(locale) }
-    val dayNames = remember(locale) { shortDayNames(locale) }
+    val dayNames = DayOfWeek.entries.associateWith { it.shortLabel() }
     fun LocalDateTime.label(showDay: Boolean) =
         if (showDay) "${dayNames.getValue(dayOfWeek)} ${toLocalTime().toLabel()}" else toLocalTime().toLabel()
 

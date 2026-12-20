@@ -17,7 +17,6 @@
 package com.scrolless.app.feature.home
 
 import com.scrolless.app.feature.home.components.formatDays
-import com.scrolless.app.feature.home.components.pickShortDayNames
 import com.scrolless.app.feature.home.components.weekDays
 import java.time.DayOfWeek
 import java.time.DayOfWeek.FRIDAY
@@ -64,23 +63,5 @@ class WeekDaysTest {
         // Sunday starts the week in the US, so the weekend wraps there
         assertEquals("Sat, Sun", formatDays(setOf(SATURDAY, SUNDAY), sundayFirst, english))
         assertEquals("Fri–Sun", formatDays(setOf(FRIDAY, SATURDAY, SUNDAY), sundayFirst, english))
-    }
-
-    @Test
-    fun `abbreviations are used unless they're whole words`() {
-        // As ICU names the days in English and in Portugal's Portuguese
-        val englishShort = DayOfWeek.entries.associateWith { it.getDisplayName(TextStyle.SHORT, Locale.UK).take(2) }
-        val portugal = mapOf(
-            MONDAY to "segunda", TUESDAY to "terça", WEDNESDAY to "quarta", DayOfWeek.THURSDAY to "quinta",
-            FRIDAY to "sexta", SATURDAY to "sábado", SUNDAY to "domingo",
-        )
-        val portugalShort = mapOf(
-            MONDAY to "seg", TUESDAY to "ter", WEDNESDAY to "qua", DayOfWeek.THURSDAY to "qui", FRIDAY to "sex",
-            SATURDAY to "sáb", SUNDAY to "dom",
-        )
-
-        assertEquals(english, pickShortDayNames(abbreviated = english, short = englishShort))
-        assertEquals(portugalShort, pickShortDayNames(abbreviated = portugal, short = portugalShort))
-        assertEquals("seg–qua, sex", formatDays(setOf(MONDAY, TUESDAY, WEDNESDAY, FRIDAY), mondayFirst, portugalShort))
     }
 }
