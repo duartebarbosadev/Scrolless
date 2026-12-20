@@ -203,6 +203,16 @@ class BlockedHoursTest {
     }
 
     @Test
+    fun `when the clocks go back, the next block is still ahead in the second of the repeated hours`() {
+        // Lisbon's clocks went back from 02:00 to 01:00 on Sunday 25 October 2026, so 01:10 came twice
+        val firstPass = LocalDateTime.of(2026, 10, 25, 1, 10).atZone(ZoneId.of("Europe/Lisbon"))
+        val night = hours(BlockedWindow(time(1, 30), time(7), EVERY_DAY))
+
+        assertEquals(20 * MINUTE_MILLIS, night.millisUntilNextBlocked(firstPass))
+        assertEquals(20 * MINUTE_MILLIS, night.millisUntilNextBlocked(firstPass.withLaterOffsetAtOverlap()))
+    }
+
+    @Test
     fun `a Thursday night window seen on Friday morning`() {
         val thursdayNight = hours(window(22, 7, setOf(THURSDAY)))
 

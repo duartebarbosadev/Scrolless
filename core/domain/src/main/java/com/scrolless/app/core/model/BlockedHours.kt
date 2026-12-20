@@ -103,8 +103,11 @@ data class BlockedHours(val windows: List<BlockedWindow>) {
     fun millisUntilNextBlocked(now: ZonedDateTime): Long? {
         val localNow = now.toLocalDateTime()
         if (isBlockedAt(localNow)) return 0L
-        val next = nextBlockAfter(localNow) ?: return null
-        return ChronoUnit.MILLIS.between(now, next.atZone(now.zone))
+        val next = nextBlockAfter(localNow)?.atZone(now.zone) ?: return null
+        // When the clocks go back an hour comes twice, and a start in it is taken as its first pass.
+        // If that's already behind, the start still to come is the one in the second pass.
+        val upcoming = if (next.isBefore(now)) next.withLaterOffsetAtOverlap() else next
+        return ChronoUnit.MILLIS.between(now, upcoming)
     }
 
     companion object {
