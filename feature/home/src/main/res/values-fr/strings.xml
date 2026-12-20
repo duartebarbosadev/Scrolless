@@ -38,6 +38,29 @@
     <string name="background_step_description">Certains téléphones ferment Scrolless en arrière-plan, ce qui arrête le blocage.</string>
     <string name="background_step_title">Garder Scrolless actif</string>
     <string name="block_all">Bloquer\ntout</string>
+    <string name="blocked_hours_title">Heures de blocage</string>
+    <string name="blocked_hours_card_empty">Bloquez les vidéos courtes à heures fixes, comme la nuit</string>
+    <string name="blocked_hours_card_ranges">%1$s · tous les jours</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">En cours · fin : %1$s</string>
+    <string name="blocked_hours_card_always">Toujours actif</string>
+    <string name="blocked_hours_card_all_day">Toute la journée</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d plage · prochaine : %2$s</item>
+        <item quantity="many">%1$d de plages · prochaine : %2$s</item>
+        <item quantity="other">%1$d plages · prochaine : %2$s</item>
+    </plurals>
+    <plurals name="blocked_hours_card_schedules">
+        <item quantity="one">%1$d plage</item>
+        <item quantity="many">%1$d de plages</item>
+        <item quantity="other">%1$d plages</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Les vidéos courtes restent bloquées à ces heures, les jours que vous choisissez pour chaque plage, quel que soit le mode.</string>
+    <string name="blocked_hours_add">Ajouter une plage horaire</string>
+    <string name="blocked_hours_to">à</string>
+    <string name="blocked_hours_remove">Supprimer</string>
+    <string name="blocked_hours_dialog_cancel">Annuler</string>
+    <string name="blocked_hours_dialog_save">Enregistrer</string>
     <string name="close">Fermer</string>
     <string name="daily_limit">Limite\nquotidienne</string>
     <string name="daily_limit_configure_time_content_description">Configurer la limite de temps quotidienne</string>

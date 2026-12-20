@@ -38,6 +38,27 @@
     <string name="background_step_description">Ορισμένα τηλέφωνα κλείνουν το Scrolless στο παρασκήνιο, με αποτέλεσμα να σταματά ο αποκλεισμός.</string>
     <string name="background_step_title">Διατηρήστε το Scrolless σε λειτουργία</string>
     <string name="block_all">Αποκλεισμός\nόλων</string>
+    <string name="blocked_hours_title">Ώρες αποκλεισμού</string>
+    <string name="blocked_hours_card_empty">Αποκλείστε σύντομα βίντεο σε συγκεκριμένες ώρες, π.χ. το βράδυ</string>
+    <string name="blocked_hours_card_ranges">%1$s · κάθε μέρα</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Ενεργό τώρα, έως %1$s</string>
+    <string name="blocked_hours_card_always">Πάντα ενεργό</string>
+    <string name="blocked_hours_card_all_day">Όλη μέρα</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d πρόγραμμα · επόμενο: %2$s</item>
+        <item quantity="other">%1$d προγράμματα · επόμενο: %2$s</item>
+    </plurals>
+    <plurals name="blocked_hours_card_schedules">
+        <item quantity="one">%1$d πρόγραμμα</item>
+        <item quantity="other">%1$d προγράμματα</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Τα σύντομα βίντεο μένουν αποκλεισμένα αυτές τις ώρες, τις ημέρες που επιλέγετε για την καθεμία, σε όποια λειτουργία κι αν είστε.</string>
+    <string name="blocked_hours_add">Προσθήκη ωρών</string>
+    <string name="blocked_hours_to">έως</string>
+    <string name="blocked_hours_remove">Αφαίρεση</string>
+    <string name="blocked_hours_dialog_cancel">Ακύρωση</string>
+    <string name="blocked_hours_dialog_save">Αποθήκευση</string>
     <string name="close">Κλείσιμο</string>
     <string name="daily_limit">Ημερήσιο\nόριο</string>
     <string name="daily_limit_configure_time_content_description">Διαμόρφωση χρόνου ημερήσιου ορίου</string>

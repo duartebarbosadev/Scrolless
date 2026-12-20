@@ -38,6 +38,25 @@
     <string name="background_step_description">部分手機會在背景關閉 Scrolless，導致封鎖停止。</string>
     <string name="background_step_title">讓 Scrolless 保持執行</string>
     <string name="block_all">全部\n封鎖</string>
+    <string name="blocked_hours_title">封鎖時段</string>
+    <string name="blocked_hours_card_empty">在固定時間封鎖短影音，例如夜間</string>
+    <string name="blocked_hours_card_ranges">每天 %1$s</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">封鎖中，直到 %1$s</string>
+    <string name="blocked_hours_card_always">始終封鎖</string>
+    <string name="blocked_hours_card_all_day">全天</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="other">%1$d 個時段 · 下次：%2$s</item>
+    </plurals>
+    <plurals name="blocked_hours_card_schedules">
+        <item quantity="other">%1$d 個時段</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">在你為各時段選擇的日子裡，短影音會在這些時間被封鎖，無論使用哪種模式。</string>
+    <string name="blocked_hours_add">新增封鎖時段</string>
+    <string name="blocked_hours_to">至</string>
+    <string name="blocked_hours_remove">移除</string>
+    <string name="blocked_hours_dialog_cancel">取消</string>
+    <string name="blocked_hours_dialog_save">儲存</string>
     <string name="close">關閉</string>
     <string name="daily_limit">每日\n限制</string>
     <string name="daily_limit_configure_time_content_description">設定每日限制時間</string>

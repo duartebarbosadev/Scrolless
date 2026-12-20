@@ -38,6 +38,25 @@
     <string name="background_step_description">一部の端末ではバックグラウンドでScrollessが終了され、ブロックが停止します。</string>
     <string name="background_step_title">Scrollessを実行し続ける</string>
     <string name="block_all">すべて\nブロック</string>
+    <string name="blocked_hours_title">ブロックする時間帯</string>
+    <string name="blocked_hours_card_empty">夜間など、決まった時間にショート動画をブロック</string>
+    <string name="blocked_hours_card_ranges">毎日 %1$s</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">ブロック中（%1$sまで）</string>
+    <string name="blocked_hours_card_always">常にブロック中</string>
+    <string name="blocked_hours_card_all_day">終日</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="other">時間帯%1$d件 · 次回 %2$s</item>
+    </plurals>
+    <plurals name="blocked_hours_card_schedules">
+        <item quantity="other">時間帯%1$d件</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">どのモードでも、選んだ曜日のこれらの時間帯はショート動画がブロックされます。曜日は時間帯ごとに選べます。</string>
+    <string name="blocked_hours_add">時間帯を追加</string>
+    <string name="blocked_hours_to">～</string>
+    <string name="blocked_hours_remove">削除</string>
+    <string name="blocked_hours_dialog_cancel">キャンセル</string>
+    <string name="blocked_hours_dialog_save">保存</string>
     <string name="close">閉じる</string>
     <string name="daily_limit">1日の\n制限</string>
     <string name="daily_limit_configure_time_content_description">1日の制限時間を設定</string>

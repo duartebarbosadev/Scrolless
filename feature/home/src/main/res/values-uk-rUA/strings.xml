@@ -38,6 +38,31 @@
     <string name="background_step_description">Деякі телефони закривають Scrolless у фоновому режимі, і блокування перестає працювати.</string>
     <string name="background_step_title">Не дайте Scrolless зупинитися</string>
     <string name="block_all">Блокувати\nвсе</string>
+    <string name="blocked_hours_title">Години блокування</string>
+    <string name="blocked_hours_card_empty">Блокуйте короткі відео у визначений час, наприклад уночі</string>
+    <string name="blocked_hours_card_ranges">%1$s · щодня</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Зараз активно, до %1$s</string>
+    <string name="blocked_hours_card_always">Завжди активно</string>
+    <string name="blocked_hours_card_all_day">Увесь день</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d період · наступний: %2$s</item>
+        <item quantity="few">%1$d періоди · наступний: %2$s</item>
+        <item quantity="many">%1$d періодів · наступний: %2$s</item>
+        <item quantity="other">%1$d періоду · наступний: %2$s</item>
+    </plurals>
+    <plurals name="blocked_hours_card_schedules">
+        <item quantity="one">%1$d період</item>
+        <item quantity="few">%1$d періоди</item>
+        <item quantity="many">%1$d періодів</item>
+        <item quantity="other">%1$d періоду</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Короткі відео блокуються в цей час у дні, які ви виберете для кожного періоду, у будь-якому режимі.</string>
+    <string name="blocked_hours_add">Додати період</string>
+    <string name="blocked_hours_to">до</string>
+    <string name="blocked_hours_remove">Видалити</string>
+    <string name="blocked_hours_dialog_cancel">Скасувати</string>
+    <string name="blocked_hours_dialog_save">Зберегти</string>
     <string name="close">Закрити</string>
     <string name="daily_limit">Денний\nліміт</string>
     <string name="daily_limit_configure_time_content_description">Налаштувати час денного ліміту</string>

@@ -38,6 +38,25 @@
     <string name="background_step_description">โทรศัพท์บางรุ่นปิด Scrolless ในเบื้องหลัง ทำให้การบล็อกหยุดทำงาน</string>
     <string name="background_step_title">ให้ Scrolless ทำงานต่อไป</string>
     <string name="block_all">บล็อก\nทั้งหมด</string>
+    <string name="blocked_hours_title">เวลาที่บล็อก</string>
+    <string name="blocked_hours_card_empty">บล็อกวิดีโอสั้นตามเวลาที่กำหนด เช่น ตอนกลางคืน</string>
+    <string name="blocked_hours_card_ranges">%1$s · ทุกวัน</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">กำลังบล็อก จนถึง %1$s</string>
+    <string name="blocked_hours_card_always">บล็อกตลอดเวลา</string>
+    <string name="blocked_hours_card_all_day">ทั้งวัน</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="other">%1$d กำหนดการ · ถัดไป %2$s</item>
+    </plurals>
+    <plurals name="blocked_hours_card_schedules">
+        <item quantity="other">%1$d กำหนดการ</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">วิดีโอสั้นจะถูกบล็อกตามเวลาเหล่านี้ในวันที่คุณเลือกให้แต่ละช่วง ไม่ว่าจะใช้โหมดใด</string>
+    <string name="blocked_hours_add">เพิ่มเวลาที่บล็อก</string>
+    <string name="blocked_hours_to">ถึง</string>
+    <string name="blocked_hours_remove">นำออก</string>
+    <string name="blocked_hours_dialog_cancel">ยกเลิก</string>
+    <string name="blocked_hours_dialog_save">บันทึก</string>
     <string name="close">ปิด</string>
     <string name="daily_limit">จำกัด\nรายวัน</string>
     <string name="daily_limit_configure_time_content_description">ตั้งค่าเวลาขีดจำกัดรายวัน</string>

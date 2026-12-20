@@ -38,6 +38,31 @@
     <string name="background_step_description">Некоторые телефоны закрывают Scrolless в фоновом режиме, и блокировка перестаёт работать.</string>
     <string name="background_step_title">Не дайте Scrolless остановиться</string>
     <string name="block_all">Блокировать\nвсе</string>
+    <string name="blocked_hours_title">Часы блокировки</string>
+    <string name="blocked_hours_card_empty">Блокируйте короткие видео в заданное время, например ночью</string>
+    <string name="blocked_hours_card_ranges">%1$s · каждый день</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Сейчас активно, до %1$s</string>
+    <string name="blocked_hours_card_always">Всегда активно</string>
+    <string name="blocked_hours_card_all_day">Весь день</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d период · следующий: %2$s</item>
+        <item quantity="few">%1$d периода · следующий: %2$s</item>
+        <item quantity="many">%1$d периодов · следующий: %2$s</item>
+        <item quantity="other">%1$d периода · следующий: %2$s</item>
+    </plurals>
+    <plurals name="blocked_hours_card_schedules">
+        <item quantity="one">%1$d период</item>
+        <item quantity="few">%1$d периода</item>
+        <item quantity="many">%1$d периодов</item>
+        <item quantity="other">%1$d периода</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Короткие видео блокируются в это время по дням, которые вы выберете для каждого периода, в любом режиме.</string>
+    <string name="blocked_hours_add">Добавить период</string>
+    <string name="blocked_hours_to">до</string>
+    <string name="blocked_hours_remove">Удалить</string>
+    <string name="blocked_hours_dialog_cancel">Отмена</string>
+    <string name="blocked_hours_dialog_save">Сохранить</string>
     <string name="close">Закрыть</string>
     <string name="daily_limit">Дневной\nлимит</string>
     <string name="daily_limit_configure_time_content_description">Настроить время дневного лимита</string>

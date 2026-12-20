@@ -38,6 +38,27 @@
     <string name="background_step_description">Bazı telefonlar Scrolless\'ı arka planda kapatır ve bu da engellemeyi durdurur.</string>
     <string name="background_step_title">Scrolless\'ı çalışır durumda tut</string>
     <string name="block_all">Tümünü\nengelle</string>
+    <string name="blocked_hours_title">Engelleme saatleri</string>
+    <string name="blocked_hours_card_empty">Kısa videoları gece gibi belirli saatlerde engelle</string>
+    <string name="blocked_hours_card_ranges">%1$s · her gün</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Şu anda etkin, bitiş: %1$s</string>
+    <string name="blocked_hours_card_always">Her zaman etkin</string>
+    <string name="blocked_hours_card_all_day">Tüm gün</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d program · sıradaki: %2$s</item>
+        <item quantity="other">%1$d program · sıradaki: %2$s</item>
+    </plurals>
+    <plurals name="blocked_hours_card_schedules">
+        <item quantity="one">%1$d program</item>
+        <item quantity="other">%1$d program</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Hangi modda olursan ol, kısa videolar bu saatlerde, her biri için seçtiğin günlerde engellenir.</string>
+    <string name="blocked_hours_add">Engelleme saati ekle</string>
+    <string name="blocked_hours_to">–</string>
+    <string name="blocked_hours_remove">Kaldır</string>
+    <string name="blocked_hours_dialog_cancel">İptal</string>
+    <string name="blocked_hours_dialog_save">Kaydet</string>
     <string name="close">Kapat</string>
     <string name="daily_limit">Günlük\nsınır</string>
     <string name="daily_limit_configure_time_content_description">Günlük sınır süresini yapılandır</string>

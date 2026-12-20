@@ -38,6 +38,31 @@
     <string name="background_step_description">Niektóre telefony zamykają Scrolless w tle, co zatrzymuje blokowanie.</string>
     <string name="background_step_title">Utrzymaj Scrolless w działaniu</string>
     <string name="block_all">Zablokuj\nwszystko</string>
+    <string name="blocked_hours_title">Godziny blokady</string>
+    <string name="blocked_hours_card_empty">Blokuj krótkie filmy o stałych porach, np. w nocy</string>
+    <string name="blocked_hours_card_ranges">%1$s · codziennie</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Aktywne teraz, do %1$s</string>
+    <string name="blocked_hours_card_always">Zawsze aktywne</string>
+    <string name="blocked_hours_card_all_day">Cały dzień</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d blokada · następna: %2$s</item>
+        <item quantity="few">%1$d blokady · następna: %2$s</item>
+        <item quantity="many">%1$d blokad · następna: %2$s</item>
+        <item quantity="other">%1$d blokady · następna: %2$s</item>
+    </plurals>
+    <plurals name="blocked_hours_card_schedules">
+        <item quantity="one">%1$d blokada</item>
+        <item quantity="few">%1$d blokady</item>
+        <item quantity="many">%1$d blokad</item>
+        <item quantity="other">%1$d blokady</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Krótkie filmy są blokowane w tych godzinach w dni wybrane dla każdej z blokad, niezależnie od trybu.</string>
+    <string name="blocked_hours_add">Dodaj godziny blokady</string>
+    <string name="blocked_hours_to">do</string>
+    <string name="blocked_hours_remove">Usuń</string>
+    <string name="blocked_hours_dialog_cancel">Anuluj</string>
+    <string name="blocked_hours_dialog_save">Zapisz</string>
     <string name="close">Zamknij</string>
     <string name="daily_limit">Dzienny\nlimit</string>
     <string name="daily_limit_configure_time_content_description">Skonfiguruj czas dziennego limitu</string>

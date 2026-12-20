@@ -38,6 +38,29 @@
     <string name="background_step_description">טלפונים מסוימים סוגרים את Scrolless ברקע, וכך החסימה מפסיקה.</string>
     <string name="background_step_title">שמירה על Scrolless פעיל</string>
     <string name="block_all">חסימת\nהכול</string>
+    <string name="blocked_hours_title">שעות חסימה</string>
+    <string name="blocked_hours_card_empty">חסימת סרטונים קצרים בשעות קבועות, למשל בלילה</string>
+    <string name="blocked_hours_card_ranges">%1$s · בכל יום</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">פעיל עכשיו, עד %1$s</string>
+    <string name="blocked_hours_card_always">פעיל כל הזמן</string>
+    <string name="blocked_hours_card_all_day">כל היום</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d תזמון · הבא: %2$s</item>
+        <item quantity="two">%1$d תזמונים · הבא: %2$s</item>
+        <item quantity="other">%1$d תזמונים · הבא: %2$s</item>
+    </plurals>
+    <plurals name="blocked_hours_card_schedules">
+        <item quantity="one">%1$d תזמון</item>
+        <item quantity="two">%1$d תזמונים</item>
+        <item quantity="other">%1$d תזמונים</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">סרטונים קצרים נשארים חסומים בשעות האלה, בימים שתבחרו לכל תזמון, בכל מצב חסימה.</string>
+    <string name="blocked_hours_add">הוספת שעות חסימה</string>
+    <string name="blocked_hours_to">עד</string>
+    <string name="blocked_hours_remove">הסרה</string>
+    <string name="blocked_hours_dialog_cancel">ביטול</string>
+    <string name="blocked_hours_dialog_save">שמירה</string>
     <string name="close">סגירה</string>
     <string name="daily_limit">מגבלה\nיומית</string>
     <string name="get_started">בואו נתחיל</string>

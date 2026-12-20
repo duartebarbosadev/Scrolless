@@ -38,6 +38,27 @@
     <string name="background_step_description">Nogle telefoner lukker Scrolless i baggrunden, så blokeringen stopper.</string>
     <string name="background_step_title">Hold Scrolless kørende</string>
     <string name="block_all">Blokér\nalt</string>
+    <string name="blocked_hours_title">Blokerede tidsrum</string>
+    <string name="blocked_hours_card_empty">Bloker korte videoer på faste tidspunkter, f.eks. om natten</string>
+    <string name="blocked_hours_card_ranges">%1$s · hver dag</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Aktiv nu, indtil %1$s</string>
+    <string name="blocked_hours_card_always">Altid aktiv</string>
+    <string name="blocked_hours_card_all_day">Hele dagen</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d tidsrum · næste: %2$s</item>
+        <item quantity="other">%1$d tidsrum · næste: %2$s</item>
+    </plurals>
+    <plurals name="blocked_hours_card_schedules">
+        <item quantity="one">%1$d tidsrum</item>
+        <item quantity="other">%1$d tidsrum</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Korte videoer er blokeret i disse tidsrum på de dage, du vælger for hvert af dem, uanset tilstand.</string>
+    <string name="blocked_hours_add">Tilføj tidsrum</string>
+    <string name="blocked_hours_to">til</string>
+    <string name="blocked_hours_remove">Fjern</string>
+    <string name="blocked_hours_dialog_cancel">Annuller</string>
+    <string name="blocked_hours_dialog_save">Gem</string>
     <string name="close">Luk</string>
     <string name="daily_limit">Daglig\ngrænse</string>
     <string name="get_started">Kom i gang</string>
