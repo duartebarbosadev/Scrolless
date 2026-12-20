@@ -247,7 +247,7 @@ internal fun summarize(blockedHours: BlockedHours, now: LocalDateTime, isPaused:
 private const val MAX_LISTED_WINDOWS = 2
 
 /** Whether [end] is a day or more after [now], so its time alone would read as an earlier one. */
-internal fun isADayOrMoreAway(now: LocalDateTime, end: LocalDateTime): Boolean = !end.isBefore(now.plusDays(1))
+private fun isADayOrMoreAway(now: LocalDateTime, end: LocalDateTime): Boolean = !end.isBefore(now.plusDays(1))
 
 /** The local time, updated every minute, so anything showing the current hour changes on time. */
 @Composable

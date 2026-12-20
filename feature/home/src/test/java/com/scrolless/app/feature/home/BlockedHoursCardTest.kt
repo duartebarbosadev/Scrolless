@@ -19,14 +19,11 @@ package com.scrolless.app.feature.home
 import com.scrolless.app.core.model.BlockedHours
 import com.scrolless.app.core.model.BlockedWindow
 import com.scrolless.app.feature.home.components.BlockedHoursSummary
-import com.scrolless.app.feature.home.components.isADayOrMoreAway
 import com.scrolless.app.feature.home.components.summarize
 import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BlockedHoursCardTest {
@@ -35,20 +32,6 @@ class BlockedHoursCardTest {
     private val wednesdayMorning = LocalDateTime.of(2026, 10, 28, 10, 0)
     private val everyDay = DayOfWeek.entries.toSet()
     private val weekdays = everyDay - DayOfWeek.SATURDAY - DayOfWeek.SUNDAY
-
-    @Test
-    fun `an end within a day is shown as just its time`() {
-        assertFalse(isADayOrMoreAway(wednesdayMorning, LocalDateTime.of(2026, 10, 28, 18, 0)))
-        // Tomorrow 07:00 is the next 07:00, so the time alone is right
-        assertFalse(isADayOrMoreAway(wednesdayMorning, LocalDateTime.of(2026, 10, 29, 7, 0)))
-    }
-
-    @Test
-    fun `an end a day or more away also names its day`() {
-        assertTrue(isADayOrMoreAway(wednesdayMorning, LocalDateTime.of(2026, 10, 31, 0, 0)))
-        // 10:00 tomorrow is a day away, so "until 10:00" would read as now
-        assertTrue(isADayOrMoreAway(wednesdayMorning, LocalDateTime.of(2026, 10, 29, 10, 0)))
-    }
 
     @Test
     fun `no rows say there are none`() {
@@ -67,6 +50,22 @@ class BlockedHoursCardTest {
         assertEquals(
             BlockedHoursSummary.OnUntil(LocalDateTime.of(2026, 10, 31, 0, 0), showDay = true),
             summarize(wholeWeekdays, wednesdayMorning, isPaused = false),
+        )
+    }
+
+    @Test
+    fun `an end names its day from exactly a day away, not just because it's tomorrow`() {
+        val wednesday = setOf(DayOfWeek.WEDNESDAY)
+
+        // Tomorrow 07:00 is the next 07:00, so the time alone is right
+        assertEquals(
+            BlockedHoursSummary.OnUntil(LocalDateTime.of(2026, 10, 29, 7, 0), showDay = false),
+            summarize(hours(window(9, 7, wednesday)), wednesdayMorning, isPaused = false),
+        )
+        // It's 10:00 now, so "until 10:00" would read as now
+        assertEquals(
+            BlockedHoursSummary.OnUntil(LocalDateTime.of(2026, 10, 29, 10, 0), showDay = true),
+            summarize(hours(window(10, 10, wednesday)), wednesdayMorning, isPaused = false),
         )
     }
 

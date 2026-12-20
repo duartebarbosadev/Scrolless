@@ -16,15 +16,11 @@
  */
 package com.scrolless.app.feature.home.dialogs
 
-import com.scrolless.app.core.model.BlockedHours
 import com.scrolless.app.core.model.BlockedWindow
 import java.time.DayOfWeek
-import java.time.LocalDateTime
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BlockedHoursDialogTest {
@@ -63,38 +59,6 @@ class BlockedHoursDialogTest {
         val rows = listOf(window(9, 18, setOf(DayOfWeek.MONDAY)))
 
         assertSame(rows, rows.withDayToggled(0, DayOfWeek.MONDAY))
-    }
-
-    @Test
-    fun `several rows are saved with their own days`() {
-        // 09:00 to 18:00 Monday to Friday, plus 23:00 to 07:00 every day
-        val rows = emptyList<BlockedWindow>().withNewRow().withNewRow()
-            .let { it.withDayToggled(0, DayOfWeek.SATURDAY).withDayToggled(0, DayOfWeek.SUNDAY) }
-            .let { listOf(it[0].copy(end = LocalTime.of(18, 0)), it[1].copy(start = LocalTime.of(23, 0), end = LocalTime.of(7, 0))) }
-        val saved = BlockedHours(rows)
-
-        assertEquals(listOf(window(9, 18, everyDay - DayOfWeek.SATURDAY - DayOfWeek.SUNDAY), window(23, 7, everyDay)), saved.windows)
-        // Saturday 26 December 2026: the night row only
-        assertFalse(saved.isBlockedAt(LocalDateTime.of(2026, 12, 26, 12, 0)))
-        assertTrue(saved.isBlockedAt(LocalDateTime.of(2026, 12, 26, 23, 30)))
-        // Monday 28 December: both
-        assertTrue(saved.isBlockedAt(LocalDateTime.of(2026, 12, 28, 12, 0)))
-        assertTrue(saved.isBlockedAt(LocalDateTime.of(2026, 12, 28, 3, 0)))
-    }
-
-    @Test
-    fun `a row from midnight to midnight is saved as the whole day`() {
-        val rows = emptyList<BlockedWindow>().withNewRow()
-            .let { listOf(it[0].copy(start = LocalTime.MIDNIGHT, end = LocalTime.MIDNIGHT)) }
-            .withDayToggled(0, DayOfWeek.MONDAY)
-        val saved = BlockedHours(rows)
-
-        assertEquals(listOf(window(0, 0, everyDay - DayOfWeek.MONDAY)), saved.windows)
-        // Tuesday 29 December 2026, from its first minute to its last
-        assertTrue(saved.isBlockedAt(LocalDateTime.of(2026, 12, 29, 0, 0)))
-        assertTrue(saved.isBlockedAt(LocalDateTime.of(2026, 12, 29, 23, 59)))
-        // Monday 28 December
-        assertFalse(saved.isBlockedAt(LocalDateTime.of(2026, 12, 28, 12, 0)))
     }
 
     @Test

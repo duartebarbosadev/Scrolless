@@ -34,34 +34,30 @@ import timber.log.Timber
  */
 class BlockedHoursTypeConverters {
     @TypeConverter
-    fun fromBlockedHours(blockedHours: BlockedHours): String = blockedHours.toStoredText()
+    fun fromBlockedHours(blockedHours: BlockedHours): String = blockedHours.windows.joinToString(WINDOW_SEPARATOR) { window ->
+        "${window.start}-${window.end}/" + window.days.sorted().joinToString("") { it.value.toString() }
+    }
 
     @TypeConverter
-    fun toBlockedHours(text: String): BlockedHours = try {
-        blockedHoursOfStoredText(text)
-    } catch (e: RuntimeException) {
-        Timber.e(e, "Couldn't read the stored blocked hours \"%s\", using none", text)
-        BlockedHours.NONE
-    }
-}
-
-private fun BlockedHours.toStoredText(): String = windows.joinToString(WINDOW_SEPARATOR) { window ->
-    "${window.start}-${window.end}/" + window.days.sorted().joinToString("") { it.value.toString() }
-}
-
-private fun blockedHoursOfStoredText(text: String): BlockedHours {
-    if (text.isEmpty()) return BlockedHours.NONE
-    return BlockedHours(
-        text.split(WINDOW_SEPARATOR).map { window ->
-            val (times, days) = window.split("/")
-            val (start, end) = times.split("-")
-            BlockedWindow(
-                start = LocalTime.parse(start),
-                end = LocalTime.parse(end),
-                days = days.mapTo(mutableSetOf()) { DayOfWeek.of(it.digitToInt()) },
+    fun toBlockedHours(text: String): BlockedHours {
+        if (text.isEmpty()) return BlockedHours.NONE
+        return try {
+            BlockedHours(
+                text.split(WINDOW_SEPARATOR).map { window ->
+                    val (times, days) = window.split("/")
+                    val (start, end) = times.split("-")
+                    BlockedWindow(
+                        start = LocalTime.parse(start),
+                        end = LocalTime.parse(end),
+                        days = days.mapTo(mutableSetOf()) { DayOfWeek.of(it.digitToInt()) },
+                    )
+                },
             )
-        },
-    )
+        } catch (e: RuntimeException) {
+            Timber.e(e, "Couldn't read the stored blocked hours \"%s\", using none", text)
+            BlockedHours.NONE
+        }
+    }
 }
 
 private const val WINDOW_SEPARATOR = ";"

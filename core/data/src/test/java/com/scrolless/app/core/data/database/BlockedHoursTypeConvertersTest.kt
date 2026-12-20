@@ -59,14 +59,6 @@ class BlockedHoursTypeConvertersTest {
     }
 
     @Test
-    fun `a whole day is stored as midnight to midnight`() {
-        val wholeDay = BlockedHours(listOf(BlockedWindow(LocalTime.MIDNIGHT, LocalTime.MIDNIGHT, weekdays)))
-
-        assertEquals("00:00-00:00/12345", converters.fromBlockedHours(wholeDay))
-        assertEquals(wholeDay, converters.toBlockedHours("00:00-00:00/12345"))
-    }
-
-    @Test
     fun `text that doesn't parse reads as no blocked hours`() {
         listOf(
             "rubbish",

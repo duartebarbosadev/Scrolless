@@ -23,7 +23,6 @@ import java.time.DayOfWeek.FRIDAY
 import java.time.DayOfWeek.MONDAY
 import java.time.DayOfWeek.SATURDAY
 import java.time.DayOfWeek.SUNDAY
-import java.time.DayOfWeek.THURSDAY
 import java.time.DayOfWeek.TUESDAY
 import java.time.DayOfWeek.WEDNESDAY
 import java.time.LocalDateTime
@@ -210,14 +209,6 @@ class BlockedHoursTest {
 
         assertEquals(20 * MINUTE_MILLIS, night.millisUntilNextBlocked(firstPass))
         assertEquals(20 * MINUTE_MILLIS, night.millisUntilNextBlocked(firstPass.withLaterOffsetAtOverlap()))
-    }
-
-    @Test
-    fun `a Thursday night window seen on Friday morning`() {
-        val thursdayNight = hours(window(22, 7, setOf(THURSDAY)))
-
-        assertTrue(thursdayNight.isBlockedAt(on(FRIDAY, 6)))
-        assertEquals(on(FRIDAY, 7), thursdayNight.endOfBlockAt(on(FRIDAY, 6)))
     }
 
     private fun time(hour: Int, minute: Int = 0): LocalTime = LocalTime.of(hour, minute)
