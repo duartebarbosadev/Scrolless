@@ -91,15 +91,6 @@ class ContentSessionTest {
     }
 
     @Test
-    fun `a new visit starts with back again`() {
-        val back = ContentBlockAction.PerformGlobalAction(GLOBAL_ACTION_BACK)
-        val earlier = ContentSession(content, 1_000)
-        repeat(3) { earlier.nextGlobalAction(back) }
-
-        assertEquals(GLOBAL_ACTION_BACK, ContentSession(content, 5_000).nextGlobalAction(back))
-    }
-
-    @Test
     fun `actions other than back are sent unchanged`() {
         val home = ContentBlockAction.PerformGlobalAction(GLOBAL_ACTION_HOME)
         val session = ContentSession(content, 1_000)

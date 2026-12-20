@@ -237,7 +237,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     }
 
     /**
-     * Blocks again if the video is still on screen after a navigation action.
+     * Blocks again if the video is still on screen after a Back.
      * Events that arrive after a Back without a screen to read can't end the session, so read the screen first
      * rather than pressing again on a screen the user already left.
      */
@@ -248,8 +248,6 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         if (viewingSession === session) {
             Timber.d("Block retry: video still on screen, blocking again")
             videoCheckRunnable.run()
-        } else {
-            Timber.d("Block retry: video already left, not blocking again")
         }
     }
 
@@ -624,11 +622,15 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         if (viewingSession !== session || isBlockingSuppressed) return
         when (val action = session.content.blockAction) {
             is ContentBlockAction.PerformGlobalAction -> {
-                performGlobalAction(session.nextGlobalAction(action))
-                // Leaving the video ends the session, which cancels this check. If the user is still on it, try again.
+                val globalAction = session.nextGlobalAction(action)
+                performGlobalAction(globalAction)
                 mainHandler.removeCallbacks(videoCheckRunnable)
                 mainHandler.removeCallbacks(blockRetryCheck)
-                mainHandler.postDelayed(blockRetryCheck, BLOCK_RETRY_DELAY_MILLIS)
+                // Leaving the video ends the session, which cancels this check. If the user is still on it, try again.
+                // Home is the last try: a video still visible after it is in a window the user isn't in.
+                if (globalAction != GLOBAL_ACTION_HOME) {
+                    mainHandler.postDelayed(blockRetryCheck, BLOCK_RETRY_DELAY_MILLIS)
+                }
             }
 
             ContentBlockAction.CoverVideoRegion -> {
@@ -761,7 +763,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         const val DEFAULT_NOTIFICATION_TIMEOUT_MS = 250L
 
         /**
-         * How long to wait for the screen to change after a navigation action before trying again.
+         * How long to wait for the screen to change after a Back before trying again.
          * Longer than the 1.2 s in which Block All ignores repeated blocks, so the retry isn't skipped.
          */
         const val BLOCK_RETRY_DELAY_MILLIS = 1_500L
