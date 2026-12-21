@@ -18,7 +18,6 @@ package com.scrolless.app.core.blocking.time
 
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.ZoneId
 import java.time.ZonedDateTime
 
 interface TimeProvider {
@@ -27,7 +26,7 @@ interface TimeProvider {
     fun localDateTimeNow(): LocalDateTime
 
     /** The local time now, in the zone whose clock changes it follows. */
-    fun zonedDateTimeNow(): ZonedDateTime = localDateTimeNow().atZone(ZoneId.systemDefault())
+    fun zonedDateTimeNow(): ZonedDateTime
 }
 
 object SystemTimeProvider : TimeProvider {

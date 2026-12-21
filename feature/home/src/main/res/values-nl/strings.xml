@@ -49,10 +49,6 @@
         <item quantity="one">%1$d blokkeertijd · volgende: %2$s</item>
         <item quantity="other">%1$d blokkeertijden · volgende: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d blokkeertijd</item>
-        <item quantity="other">%1$d blokkeertijden</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Korte video\'s blijven op deze tijden geblokkeerd op de dagen die je per blokkeertijd kiest, welke modus je ook gebruikt.</string>
     <string name="blocked_hours_add">Blokkeertijd toevoegen</string>
     <string name="blocked_hours_to">tot</string>

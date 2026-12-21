@@ -51,12 +51,6 @@
         <item quantity="many">%1$d laikotarpio · kitas: %2$s</item>
         <item quantity="other">%1$d laikotarpių · kitas: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d laikotarpis</item>
-        <item quantity="few">%1$d laikotarpiai</item>
-        <item quantity="many">%1$d laikotarpio</item>
-        <item quantity="other">%1$d laikotarpių</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Šiais laikotarpiais trumpi vaizdo įrašai lieka užblokuoti kiekvienam laikotarpiui pasirinktomis dienomis, kad ir koks būtų režimas.</string>
     <string name="blocked_hours_add">Pridėti blokavimo laiką</string>
     <string name="blocked_hours_to">iki</string>

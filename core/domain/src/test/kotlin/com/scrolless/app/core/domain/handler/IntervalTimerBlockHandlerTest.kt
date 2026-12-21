@@ -28,6 +28,8 @@ import com.scrolless.app.core.model.IntervalUsage
 import com.scrolless.app.core.repository.BlockingConfigRepository
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -49,6 +51,7 @@ class IntervalTimerBlockHandlerTest : BaseTest() {
         override fun currentTimeInMillis(): Long = nowMillis
         override fun localDateNow(): LocalDate = LocalDate.EPOCH
         override fun localDateTimeNow(): LocalDateTime = LocalDateTime.MIN
+        override fun zonedDateTimeNow(): ZonedDateTime = localDateTimeNow().atZone(ZoneOffset.UTC)
     }
 
     private val handler = IntervalTimerBlockHandler(

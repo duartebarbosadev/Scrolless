@@ -49,10 +49,6 @@
         <item quantity="one">%1$d estoaika · seuraava: %2$s</item>
         <item quantity="other">%1$d estoaikaa · seuraava: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d estoaika</item>
-        <item quantity="other">%1$d estoaikaa</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Lyhytvideot pysyvät estettyinä näinä aikoina kullekin ajalle valitseminasi päivinä, tilasta riippumatta.</string>
     <string name="blocked_hours_add">Lisää estoaika</string>
     <string name="blocked_hours_to">–</string>

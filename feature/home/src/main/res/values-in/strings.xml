@@ -48,9 +48,6 @@
     <plurals name="blocked_hours_card_schedules_next">
         <item quantity="other">%1$d jadwal · berikutnya: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="other">%1$d jadwal</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Video pendek tetap diblokir pada jam ini di hari yang kamu pilih untuk masing-masing, apa pun modenya.</string>
     <string name="blocked_hours_add">Tambah jam blokir</string>
     <string name="blocked_hours_to">sampai</string>

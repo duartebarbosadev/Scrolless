@@ -49,10 +49,6 @@
         <item quantity="one">%1$d iskedyul · susunod: %2$s</item>
         <item quantity="other">%1$d iskedyul · susunod: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d iskedyul</item>
-        <item quantity="other">%1$d iskedyul</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Mananatiling naka-block ang shorts sa mga oras na ito sa mga araw na pipiliin mo para sa bawat isa, anuman ang mode mo.</string>
     <string name="blocked_hours_add">Magdagdag ng oras</string>
     <string name="blocked_hours_to">–</string>

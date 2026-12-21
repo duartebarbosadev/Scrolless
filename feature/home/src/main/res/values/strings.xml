@@ -90,12 +90,6 @@
         <item quantity="other">%1$d schedules · next %2$s</item>
     </plurals>
 
-    <!-- Same as blocked_hours_card_schedules_next, when no next start can be shown, such as while paused during a block that never ends. %1$d is how many rows. -->
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d schedule</item>
-        <item quantity="other">%1$d schedules</item>
-    </plurals>
-
     <string name="blocked_hours_dialog_description">Shorts stay blocked at these times on the days you pick for each, whatever mode you\'re in.</string>
 
     <string name="blocked_hours_add">Add blocked time</string>

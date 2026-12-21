@@ -49,10 +49,6 @@
         <item quantity="one">%1$d időszak · következő: %2$s</item>
         <item quantity="other">%1$d időszak · következő: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d időszak</item>
-        <item quantity="other">%1$d időszak</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">A rövid videók ezekben az időszakokban blokkolva maradnak az egyes időszakokhoz kiválasztott napokon, bármelyik módban is vagy.</string>
     <string name="blocked_hours_add">Időszak hozzáadása</string>
     <string name="blocked_hours_to">–</string>

@@ -50,11 +50,6 @@
         <item quantity="few">%1$d termina · sledeći: %2$s</item>
         <item quantity="other">%1$d termina · sledeći: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d termin</item>
-        <item quantity="few">%1$d termina</item>
-        <item quantity="other">%1$d termina</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Kratki video zapisi ostaju blokirani u ovo vreme, danima koje izaberete za svaki termin, bez obzira na režim.</string>
     <string name="blocked_hours_add">Dodaj termin</string>
     <string name="blocked_hours_to">do</string>

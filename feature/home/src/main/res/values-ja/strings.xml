@@ -48,9 +48,6 @@
     <plurals name="blocked_hours_card_schedules_next">
         <item quantity="other">時間帯%1$d件 · 次回 %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="other">時間帯%1$d件</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">どのモードでも、選んだ曜日のこれらの時間帯はショート動画がブロックされます。曜日は時間帯ごとに選べます。</string>
     <string name="blocked_hours_add">時間帯を追加</string>
     <string name="blocked_hours_to">～</string>

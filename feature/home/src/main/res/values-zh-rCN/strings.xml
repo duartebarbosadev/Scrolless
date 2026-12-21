@@ -48,9 +48,6 @@
     <plurals name="blocked_hours_card_schedules_next">
         <item quantity="other">%1$d 个时段 · 下次：%2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="other">%1$d 个时段</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">在你为各时段选择的日子里，短视频会在这些时间被屏蔽，无论处于哪种模式。</string>
     <string name="blocked_hours_add">添加屏蔽时段</string>
     <string name="blocked_hours_to">至</string>

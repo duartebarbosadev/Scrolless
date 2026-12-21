@@ -49,10 +49,6 @@
         <item quantity="one">%1$d aeg · järgmine: %2$s</item>
         <item quantity="other">%1$d aega · järgmine: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d aeg</item>
-        <item quantity="other">%1$d aega</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Lühivideod on neil aegadel blokeeritud igale ajale valitud päevadel, olenemata režiimist.</string>
     <string name="blocked_hours_add">Lisa blokeeritud aeg</string>
     <string name="blocked_hours_to">kuni</string>

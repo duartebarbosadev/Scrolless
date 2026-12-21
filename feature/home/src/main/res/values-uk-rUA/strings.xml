@@ -51,12 +51,6 @@
         <item quantity="many">%1$d періодів · наступний: %2$s</item>
         <item quantity="other">%1$d періоду · наступний: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d період</item>
-        <item quantity="few">%1$d періоди</item>
-        <item quantity="many">%1$d періодів</item>
-        <item quantity="other">%1$d періоду</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Короткі відео блокуються в цей час у дні, які ви виберете для кожного періоду, у будь-якому режимі.</string>
     <string name="blocked_hours_add">Додати період</string>
     <string name="blocked_hours_to">до</string>

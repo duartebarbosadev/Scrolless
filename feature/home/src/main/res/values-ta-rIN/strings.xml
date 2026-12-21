@@ -49,10 +49,6 @@
         <item quantity="one">%1$d அட்டவணை · அடுத்து: %2$s</item>
         <item quantity="other">%1$d அட்டவணைகள் · அடுத்து: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d அட்டவணை</item>
-        <item quantity="other">%1$d அட்டவணைகள்</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">எந்தப் பயன்முறையிலும், ஒவ்வொரு அட்டவணைக்கும் நீங்கள் தேர்ந்தெடுக்கும் நாட்களில் இந்த நேரங்களில் குறுகிய வீடியோக்கள் தடுக்கப்படும்.</string>
     <string name="blocked_hours_add">தடுப்பு நேரத்தைச் சேர்</string>
     <string name="blocked_hours_to">–</string>

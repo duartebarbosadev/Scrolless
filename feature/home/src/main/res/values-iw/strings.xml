@@ -50,11 +50,6 @@
         <item quantity="two">%1$d תזמונים · הבא: %2$s</item>
         <item quantity="other">%1$d תזמונים · הבא: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d תזמון</item>
-        <item quantity="two">%1$d תזמונים</item>
-        <item quantity="other">%1$d תזמונים</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">סרטונים קצרים נשארים חסומים בשעות האלה, בימים שתבחרו לכל תזמון, בכל מצב חסימה.</string>
     <string name="blocked_hours_add">הוספת שעות חסימה</string>
     <string name="blocked_hours_to">עד</string>

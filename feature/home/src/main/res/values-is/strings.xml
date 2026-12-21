@@ -49,10 +49,6 @@
         <item quantity="one">%1$d tímabil · næst: %2$s</item>
         <item quantity="other">%1$d tímabil · næst: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d tímabil</item>
-        <item quantity="other">%1$d tímabil</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Lokað er á stutt myndbönd á þessum tímum þá daga sem þú velur fyrir hvern þeirra, sama hvaða hamur er valinn.</string>
     <string name="blocked_hours_add">Bæta við lokunartíma</string>
     <string name="blocked_hours_to">til</string>

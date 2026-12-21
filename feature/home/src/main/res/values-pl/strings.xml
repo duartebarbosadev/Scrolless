@@ -51,12 +51,6 @@
         <item quantity="many">%1$d blokad · następna: %2$s</item>
         <item quantity="other">%1$d blokady · następna: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d blokada</item>
-        <item quantity="few">%1$d blokady</item>
-        <item quantity="many">%1$d blokad</item>
-        <item quantity="other">%1$d blokady</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Krótkie filmy są blokowane w tych godzinach w dni wybrane dla każdej z blokad, niezależnie od trybu.</string>
     <string name="blocked_hours_add">Dodaj godziny blokady</string>
     <string name="blocked_hours_to">do</string>

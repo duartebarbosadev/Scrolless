@@ -48,9 +48,6 @@
     <plurals name="blocked_hours_card_schedules_next">
         <item quantity="other">%1$d khung giờ · tiếp theo: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="other">%1$d khung giờ</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Video ngắn bị chặn vào những giờ này, trong các ngày bạn chọn cho từng khung giờ, dù ở chế độ nào.</string>
     <string name="blocked_hours_add">Thêm khung giờ</string>
     <string name="blocked_hours_to">đến</string>

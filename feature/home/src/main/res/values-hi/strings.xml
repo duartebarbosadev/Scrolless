@@ -49,10 +49,6 @@
         <item quantity="one">%1$d शेड्यूल · अगला: %2$s</item>
         <item quantity="other">%1$d शेड्यूल · अगला: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d शेड्यूल</item>
-        <item quantity="other">%1$d शेड्यूल</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">हर शेड्यूल के लिए आपके चुने हुए दिनों में छोटे वीडियो इन समयों पर ब्लॉक रहते हैं, मोड चाहे कोई भी हो।</string>
     <string name="blocked_hours_add">ब्लॉक का समय जोड़ें</string>
     <string name="blocked_hours_to">से</string>

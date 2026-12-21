@@ -49,10 +49,6 @@
         <item quantity="one">%1$d वेळापत्रक · पुढील: %2$s</item>
         <item quantity="other">%1$d वेळापत्रके · पुढील: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d वेळापत्रक</item>
-        <item quantity="other">%1$d वेळापत्रके</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">प्रत्येक वेळापत्रकासाठी तुम्ही निवडलेल्या दिवशी या वेळेत छोटे व्हिडिओ ब्लॉक राहतात, मोड कोणताही असो.</string>
     <string name="blocked_hours_add">ब्लॉकची वेळ जोडा</string>
     <string name="blocked_hours_to">ते</string>

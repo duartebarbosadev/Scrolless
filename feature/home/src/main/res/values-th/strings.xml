@@ -48,9 +48,6 @@
     <plurals name="blocked_hours_card_schedules_next">
         <item quantity="other">%1$d กำหนดการ · ถัดไป %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="other">%1$d กำหนดการ</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">วิดีโอสั้นจะถูกบล็อกตามเวลาเหล่านี้ในวันที่คุณเลือกให้แต่ละช่วง ไม่ว่าจะใช้โหมดใด</string>
     <string name="blocked_hours_add">เพิ่มเวลาที่บล็อก</string>
     <string name="blocked_hours_to">ถึง</string>

@@ -95,9 +95,7 @@ internal fun BlockedHoursCard(blockedHours: BlockedHours, isPaused: Boolean, onC
             }
         }
 
-        is BlockedHoursSummary.Schedules -> if (summary.next == null) {
-            pluralStringResource(R.plurals.blocked_hours_card_schedules, summary.count, summary.count)
-        } else {
+        is BlockedHoursSummary.Schedules -> {
             val next = summary.next.label(summary.showDay)
             pluralStringResource(R.plurals.blocked_hours_card_schedules_next, summary.count, summary.count, next)
         }
@@ -213,23 +211,28 @@ internal sealed interface BlockedHoursSummary {
     /** Up to two rows on the same [days], or every day when `null`, listed by their times. */
     data class Times(val windows: List<BlockedWindow>, val days: Set<DayOfWeek>?) : BlockedHoursSummary
 
-    /** Rows too many or too different to list: how many, and when the [next] block starts, if one ever does. */
-    data class Schedules(val count: Int, val next: LocalDateTime?, val showDay: Boolean) : BlockedHoursSummary
+    /** Rows too many or too different to list: how many, and when the [next] block starts, which names its day when [showDay]. */
+    data class Schedules(val count: Int, val next: LocalDateTime, val showDay: Boolean) : BlockedHoursSummary
 }
 
 /** What the card says about [blockedHours] at [now]. While [isPaused] nothing counts as blocking now. */
 internal fun summarize(blockedHours: BlockedHours, now: LocalDateTime, isPaused: Boolean): BlockedHoursSummary {
     val windows = blockedHours.windows
-    val blockedNow = !isPaused && blockedHours.isBlockedAt(now)
-    val end = if (blockedNow) blockedHours.endOfBlockAt(now) else null
+    val blockedAtNow = blockedHours.isBlockedAt(now)
+    val end = if (blockedAtNow) blockedHours.endOfBlockAt(now) else null
     val days = windows.map { it.days }.distinct().singleOrNull()
     return when {
         blockedHours.isEmpty -> BlockedHoursSummary.Empty
 
-        blockedNow && end == null -> BlockedHoursSummary.AlwaysOn
+        // The whole day every day, however the rows split it, never ends and has no next start
+        blockedAtNow && end == null -> if (isPaused) {
+            BlockedHoursSummary.Times(listOf(BlockedWindow(LocalTime.MIDNIGHT, LocalTime.MIDNIGHT, DayOfWeek.entries.toSet())), days = null)
+        } else {
+            BlockedHoursSummary.AlwaysOn
+        }
 
         // A bare time reads as its next one, so an end further off than that names its day
-        end != null -> BlockedHoursSummary.OnUntil(end, showDay = isADayOrMoreAway(now, end))
+        end != null && !isPaused -> BlockedHoursSummary.OnUntil(end, showDay = isADayOrMoreAway(now, end))
 
         days != null && windows.size <= MAX_LISTED_WINDOWS -> BlockedHoursSummary.Times(
             windows = windows.sortedBy { it.start },
@@ -237,8 +240,9 @@ internal fun summarize(blockedHours: BlockedHours, now: LocalDateTime, isPaused:
         )
 
         else -> {
-            val next = blockedHours.nextBlockAfter(now)
-            BlockedHoursSummary.Schedules(windows.size, next, showDay = next != null && isADayOrMoreAway(now, next))
+            // Some time isn't blocked, so a block always starts again
+            val next = checkNotNull(blockedHours.nextBlockAfter(now))
+            BlockedHoursSummary.Schedules(windows.size, next, showDay = isADayOrMoreAway(now, next))
         }
     }
 }

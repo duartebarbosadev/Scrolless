@@ -76,10 +76,12 @@ class BlockedHoursCardTest {
             BlockedHoursSummary.AlwaysOn,
             summarize(hours(window(0, 12, everyDay), window(12, 0, everyDay)), wednesdayMorning, isPaused = false),
         )
-        // Paused, it's listed instead
+        // Paused, it's listed as the whole day every day instead, even when rows on different days make it up
+        val allDayEveryDay = BlockedHoursSummary.Times(listOf(window(0, 0, everyDay)), days = null)
+        assertEquals(allDayEveryDay, summarize(hours(window(0, 0, everyDay)), wednesdayMorning, isPaused = true))
         assertEquals(
-            BlockedHoursSummary.Times(listOf(window(0, 0, everyDay)), days = null),
-            summarize(hours(window(0, 0, everyDay)), wednesdayMorning, isPaused = true),
+            allDayEveryDay,
+            summarize(hours(window(0, 0, weekdays), window(0, 0, everyDay - weekdays)), wednesdayMorning, isPaused = true),
         )
     }
 

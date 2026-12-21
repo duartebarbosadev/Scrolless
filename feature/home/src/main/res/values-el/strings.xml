@@ -49,10 +49,6 @@
         <item quantity="one">%1$d πρόγραμμα · επόμενο: %2$s</item>
         <item quantity="other">%1$d προγράμματα · επόμενο: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d πρόγραμμα</item>
-        <item quantity="other">%1$d προγράμματα</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Τα σύντομα βίντεο μένουν αποκλεισμένα αυτές τις ώρες, τις ημέρες που επιλέγετε για την καθεμία, σε όποια λειτουργία κι αν είστε.</string>
     <string name="blocked_hours_add">Προσθήκη ωρών</string>
     <string name="blocked_hours_to">έως</string>

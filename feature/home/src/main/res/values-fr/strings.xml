@@ -50,11 +50,6 @@
         <item quantity="many">%1$d de plages · prochaine : %2$s</item>
         <item quantity="other">%1$d plages · prochaine : %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d plage</item>
-        <item quantity="many">%1$d de plages</item>
-        <item quantity="other">%1$d plages</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Les vidéos courtes restent bloquées à ces heures, les jours que vous choisissez pour chaque plage, quel que soit le mode.</string>
     <string name="blocked_hours_add">Ajouter une plage horaire</string>
     <string name="blocked_hours_to">à</string>

@@ -49,10 +49,6 @@
         <item quantity="one">%1$d tidsrom · neste: %2$s</item>
         <item quantity="other">%1$d tidsrom · neste: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d tidsrom</item>
-        <item quantity="other">%1$d tidsrom</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Korte videoer er blokkert i disse tidsrommene på dagene du velger for hvert av dem, uansett modus.</string>
     <string name="blocked_hours_add">Legg til tidsrom</string>
     <string name="blocked_hours_to">til</string>

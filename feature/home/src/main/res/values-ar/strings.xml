@@ -53,14 +53,6 @@
         <item quantity="many">%1$d فترة · التالية: %2$s</item>
         <item quantity="other">%1$d فترة · التالية: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="zero">%1$d فترة</item>
-        <item quantity="one">%1$d فترة</item>
-        <item quantity="two">%1$d فترتان</item>
-        <item quantity="few">%1$d فترات</item>
-        <item quantity="many">%1$d فترة</item>
-        <item quantity="other">%1$d فترة</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">تبقى الفيديوهات القصيرة محظورة في هذه الأوقات وفي الأيام التي تختارها لكل منها، أيًا كان الوضع المستخدم.</string>
     <string name="blocked_hours_add">إضافة فترة حظر</string>
     <string name="blocked_hours_to">إلى</string>

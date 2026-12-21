@@ -48,9 +48,6 @@
     <plurals name="blocked_hours_card_schedules_next">
         <item quantity="other">일정 %1$d개 · 다음: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="other">일정 %1$d개</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">어떤 모드에서든 시간대별로 선택한 요일의 이 시간에는 짧은 동영상이 차단돼요.</string>
     <string name="blocked_hours_add">차단 시간 추가</string>
     <string name="blocked_hours_to">~</string>

@@ -49,10 +49,6 @@
         <item quantity="one">%1$d program · sıradaki: %2$s</item>
         <item quantity="other">%1$d program · sıradaki: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d program</item>
-        <item quantity="other">%1$d program</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Hangi modda olursan ol, kısa videolar bu saatlerde, her biri için seçtiğin günlerde engellenir.</string>
     <string name="blocked_hours_add">Engelleme saati ekle</string>
     <string name="blocked_hours_to">–</string>

@@ -51,12 +51,6 @@
         <item quantity="many">%1$d času · ďalší: %2$s</item>
         <item quantity="other">%1$d časov · ďalší: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d čas</item>
-        <item quantity="few">%1$d časy</item>
-        <item quantity="many">%1$d času</item>
-        <item quantity="other">%1$d časov</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Krátke videá zostanú v týchto časoch blokované v dňoch, ktoré pre každý z nich vyberiete, bez ohľadu na režim.</string>
     <string name="blocked_hours_add">Pridať čas blokovania</string>
     <string name="blocked_hours_to">do</string>

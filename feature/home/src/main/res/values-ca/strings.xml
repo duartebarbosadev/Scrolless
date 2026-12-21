@@ -50,11 +50,6 @@
         <item quantity="many">%1$d d\'horaris · proper: %2$s</item>
         <item quantity="other">%1$d horaris · proper: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d horari</item>
-        <item quantity="many">%1$d d\'horaris</item>
-        <item quantity="other">%1$d horaris</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Els vídeos curts queden bloquejats a aquestes hores els dies que triïs per a cada horari, sigui quin sigui el mode.</string>
     <string name="blocked_hours_add">Afegir horari</string>
     <string name="blocked_hours_to">a</string>

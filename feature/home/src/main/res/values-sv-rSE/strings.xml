@@ -49,10 +49,6 @@
         <item quantity="one">%1$d tid · nästa: %2$s</item>
         <item quantity="other">%1$d tider · nästa: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d tid</item>
-        <item quantity="other">%1$d tider</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Korta videor är blockerade på de här tiderna de dagar du väljer för varje tid, oavsett läge.</string>
     <string name="blocked_hours_add">Lägg till tid</string>
     <string name="blocked_hours_to">till</string>

@@ -49,10 +49,6 @@
         <item quantity="one">%1$d Sperrzeit · nächste: %2$s</item>
         <item quantity="other">%1$d Sperrzeiten · nächste: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d Sperrzeit</item>
-        <item quantity="other">%1$d Sperrzeiten</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Kurzvideos bleiben zu diesen Zeiten an den jeweils gewählten Tagen blockiert, egal in welchem Modus du bist.</string>
     <string name="blocked_hours_add">Sperrzeit hinzufügen</string>
     <string name="blocked_hours_to">bis</string>

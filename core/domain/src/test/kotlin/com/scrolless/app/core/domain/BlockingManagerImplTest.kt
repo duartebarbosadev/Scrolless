@@ -32,6 +32,8 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -48,6 +50,7 @@ class BlockingManagerImplTest {
         override fun currentTimeInMillis(): Long = 0L
         override fun localDateNow(): LocalDate = LocalDate.EPOCH
         override fun localDateTimeNow(): LocalDateTime = localNow
+        override fun zonedDateTimeNow(): ZonedDateTime = localDateTimeNow().atZone(ZoneOffset.UTC)
     }
     private val nights = BlockedHours(listOf(BlockedWindow(LocalTime.of(22, 0), LocalTime.of(7, 0), DayOfWeek.entries.toSet())))
     private val manager = BlockingManagerImpl(sessionTracker, NoopBlockingConfigRepository(), timeProvider)

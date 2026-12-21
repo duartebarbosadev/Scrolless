@@ -49,10 +49,6 @@
         <item quantity="one">%1$d ഷെഡ്യൂൾ · അടുത്തത്: %2$s</item>
         <item quantity="other">%1$d ഷെഡ്യൂളുകൾ · അടുത്തത്: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d ഷെഡ്യൂൾ</item>
-        <item quantity="other">%1$d ഷെഡ്യൂളുകൾ</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">ഓരോ ഷെഡ്യൂളിനും നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന ദിവസങ്ങളിൽ, ഏത് മോഡിലായാലും, ഈ സമയങ്ങളിൽ ചെറു വീഡിയോകൾ തടയപ്പെടും.</string>
     <string name="blocked_hours_add">തടയൽ സമയം ചേർക്കുക</string>
     <string name="blocked_hours_to">–</string>

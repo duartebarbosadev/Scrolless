@@ -50,11 +50,6 @@
         <item quantity="many">%1$d de horarios · próximo: %2$s</item>
         <item quantity="other">%1$d horarios · próximo: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d horario</item>
-        <item quantity="many">%1$d de horarios</item>
-        <item quantity="other">%1$d horarios</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Los vídeos cortos se bloquean a estas horas los días que elijas para cada horario, sea cual sea el modo.</string>
     <string name="blocked_hours_add">Añadir horario</string>
     <string name="blocked_hours_to">a</string>

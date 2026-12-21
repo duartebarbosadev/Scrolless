@@ -49,10 +49,6 @@
         <item quantity="one">%1$d tidsrum · næste: %2$s</item>
         <item quantity="other">%1$d tidsrum · næste: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d tidsrum</item>
-        <item quantity="other">%1$d tidsrum</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Korte videoer er blokeret i disse tidsrum på de dage, du vælger for hvert af dem, uanset tilstand.</string>
     <string name="blocked_hours_add">Tilføj tidsrum</string>
     <string name="blocked_hours_to">til</string>

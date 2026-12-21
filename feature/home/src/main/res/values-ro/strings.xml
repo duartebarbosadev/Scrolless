@@ -50,11 +50,6 @@
         <item quantity="few">%1$d programe · următorul: %2$s</item>
         <item quantity="other">%1$d de programe · următorul: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d program</item>
-        <item quantity="few">%1$d programe</item>
-        <item quantity="other">%1$d de programe</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Videoclipurile scurte rămân blocate la aceste ore, în zilele alese pentru fiecare program, indiferent de mod.</string>
     <string name="blocked_hours_add">Adaugă un program</string>
     <string name="blocked_hours_to">până la</string>

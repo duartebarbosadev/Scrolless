@@ -49,10 +49,6 @@
         <item quantity="one">%1$d orar · tjetri: %2$s</item>
         <item quantity="other">%1$d orare · tjetri: %2$s</item>
     </plurals>
-    <plurals name="blocked_hours_card_schedules">
-        <item quantity="one">%1$d orar</item>
-        <item quantity="other">%1$d orare</item>
-    </plurals>
     <string name="blocked_hours_dialog_description">Videot e shkurtra mbeten të bllokuara në këto orë, në ditët që zgjedh për secilin orar, pavarësisht nga mënyra.</string>
     <string name="blocked_hours_add">Shto orar</string>
     <string name="blocked_hours_to">deri në</string>
