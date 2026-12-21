@@ -42,7 +42,21 @@ internal fun AccessibilityService.showTestWindow(
     windowTitle: String? = null,
     visible: Boolean = true,
     windowId: Int = 1,
-) {
+) = showTestWindows(testWindow(packageId, viewId, contentDescription, windowTitle, visible, windowId))
+
+/**
+ * Builds one synthetic app window, as [showTestWindow] describes.
+ * With [focused] false the window stays on screen but isn't the one the user is in, like the other half of a split screen.
+ */
+internal fun AccessibilityService.testWindow(
+    packageId: String,
+    viewId: String? = null,
+    contentDescription: String? = null,
+    windowTitle: String? = null,
+    visible: Boolean = true,
+    windowId: Int = 1,
+    focused: Boolean = true,
+): AccessibilityWindowInfo {
     val root = if (Build.VERSION.SDK_INT >= 33) {
         AccessibilityNodeInfo()
     } else {
@@ -50,7 +64,7 @@ internal fun AccessibilityService.showTestWindow(
         AccessibilityNodeInfo.obtain()
     }
     root.apply {
-        setSource(android.view.View(this@showTestWindow))
+        setSource(android.view.View(this@testWindow))
         packageName = packageId
         viewIdResourceName = viewId?.let { "$packageId:id/$it" }
         this.contentDescription = contentDescription
@@ -62,14 +76,20 @@ internal fun AccessibilityService.showTestWindow(
         setId(windowId)
         setRoot(root)
         setType(AccessibilityWindowInfo.TYPE_APPLICATION)
-        setActive(true)
-        setFocused(true)
+        setActive(focused)
+        setFocused(focused)
         if (windowTitle != null) setTitle(windowTitle)
     }
     shadowOf(root).setAccessibilityWindowInfo(window)
+    return window
+}
+
+/** Replaces the service's windows with [windows], all on screen at once. The focused one is the active window. */
+internal fun AccessibilityService.showTestWindows(vararg windows: AccessibilityWindowInfo) {
+    val active = windows.firstOrNull { it.isFocused } ?: windows.first()
     shadowOf(this).apply {
-        setRootInActiveWindow(root)
-        setWindows(listOf(window))
+        setRootInActiveWindow(active.root)
+        setWindows(windows.toList())
     }
 }
 

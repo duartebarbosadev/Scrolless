@@ -37,6 +37,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 
 /** Runs the real service to check what it presses when a video does or doesn't go away after a Back. */
 @RunWith(RobolectricTestRunner::class)
@@ -72,6 +73,51 @@ class BlockRetryTest {
         assertEquals(listOf(GLOBAL_ACTION_BACK), pressed)
     }
 
+    @Test
+    fun `no back is pressed while another app in split screen has focus`() {
+        openShort()
+
+        // The user moves to Chrome in the other half of the screen, with the Short still playing in this half.
+        service.showTestWindows(
+            service.testWindow(YOUTUBE, viewId = "reel_player_page_container", focused = false),
+            service.testWindow(CHROME, windowId = 2),
+        )
+        mainLooper.idleFor(Duration.ofSeconds(70))
+        assertEquals(listOf(GLOBAL_ACTION_BACK), pressed)
+
+        // Back on the Short, the presses carry on where they stopped.
+        service.showTestWindows(
+            service.testWindow(YOUTUBE, viewId = "reel_player_page_container"),
+            service.testWindow(CHROME, windowId = 2, focused = false),
+        )
+        mainLooper.idleFor(Duration.ofSeconds(70))
+        assertEquals(listOf(GLOBAL_ACTION_BACK, GLOBAL_ACTION_BACK, GLOBAL_ACTION_HOME), pressed)
+    }
+
+    @Test
+    fun `a sheet of the same app in front still gets the presses`() {
+        openShort()
+
+        service.showTestWindows(
+            service.testWindow(YOUTUBE, viewId = "reel_player_page_container", focused = false),
+            service.testWindow(YOUTUBE, viewId = "comments_sheet", windowId = 2),
+        )
+        mainLooper.idleFor(Duration.ofSeconds(70))
+
+        assertEquals(listOf(GLOBAL_ACTION_BACK, GLOBAL_ACTION_BACK, GLOBAL_ACTION_HOME), pressed)
+    }
+
+    @Test
+    fun `blocks asked for at once wait for the retry instead of pressing together`() {
+        openShort()
+
+        // Settings loading when Scrolless starts each ask to block the video that's already open.
+        repeat(3) { ReflectionHelpers.callInstanceMethod<Unit>(service, "reconsiderVisibleContent") }
+        mainLooper.idle()
+
+        assertEquals(listOf(GLOBAL_ACTION_BACK), pressed)
+    }
+
     private fun openShort() {
         service.showTestWindow(YOUTUBE, viewId = "reel_player_page_container")
         @Suppress("DEPRECATION")
@@ -103,5 +149,6 @@ class BlockRetryTest {
 
     private companion object {
         const val YOUTUBE = "com.google.android.youtube"
+        const val CHROME = "com.android.chrome"
     }
 }

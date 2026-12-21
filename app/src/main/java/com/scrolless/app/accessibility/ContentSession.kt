@@ -16,7 +16,6 @@
  */
 package com.scrolless.app.accessibility
 
-import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME
 import com.scrolless.app.core.model.ContentBlockAction
 import com.scrolless.app.core.model.ResolvedBlockableApp
@@ -50,19 +49,17 @@ internal class ContentSession(var content: DetectedBlockedContent, val startedAt
     /** Prevents more than one usage record from being produced for this visit. */
     private var viewingFinished: Boolean = false
 
-    /** Back presses already sent to leave this visit's screen. */
+    /** Presses of the app's own action (Back) already sent to leave this visit's screen. */
     private var backPresses: Int = 0
 
     /**
-     * Returns the global action to send for this block attempt, in any app that leaves its video with Back.
+     * Returns the global action to send for this block attempt: the app's own [action], which is Back in every app.
      * Back doesn't always leave: in a YouTube Short opened from a link it returns to that first Short, and with a
      * comment box open it only closes the keyboard or the comments. After [MAX_BACK_PRESSES] tries on a video that
      * is still on screen we go Home, which leaves the app whatever is behind the video. Home is the last try.
      */
-    fun nextGlobalAction(action: ContentBlockAction.PerformGlobalAction): Int {
-        if (action.action != GLOBAL_ACTION_BACK) return action.action
-        return if (backPresses++ < MAX_BACK_PRESSES) GLOBAL_ACTION_BACK else GLOBAL_ACTION_HOME
-    }
+    fun nextGlobalAction(action: ContentBlockAction.PerformGlobalAction): Int =
+        if (backPresses++ < MAX_BACK_PRESSES) action.action else GLOBAL_ACTION_HOME
 
     /**
      * Marks the video as covered and returns the viewing period that just ended.

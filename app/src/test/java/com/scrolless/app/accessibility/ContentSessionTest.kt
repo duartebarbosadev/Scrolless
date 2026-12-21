@@ -89,12 +89,4 @@ class ContentSessionTest {
         assertEquals(GLOBAL_ACTION_HOME, session.nextGlobalAction(back))
         assertEquals(GLOBAL_ACTION_HOME, session.nextGlobalAction(back))
     }
-
-    @Test
-    fun `actions other than back are sent unchanged`() {
-        val home = ContentBlockAction.PerformGlobalAction(GLOBAL_ACTION_HOME)
-        val session = ContentSession(content, 1_000)
-
-        repeat(3) { assertEquals(GLOBAL_ACTION_HOME, session.nextGlobalAction(home)) }
-    }
 }
