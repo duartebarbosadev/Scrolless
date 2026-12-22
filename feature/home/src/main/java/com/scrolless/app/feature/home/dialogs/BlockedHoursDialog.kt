@@ -16,6 +16,7 @@
  */
 package com.scrolless.app.feature.home.dialogs
 
+import android.icu.text.DateFormatSymbols
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -44,6 +46,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -69,6 +72,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.scrolless.app.core.model.BlockedHours
@@ -317,6 +321,8 @@ private fun TimesRow(window: BlockedWindow, onWindowChange: (BlockedWindow) -> U
 private fun DayToggles(days: Set<DayOfWeek>, onDayToggle: (DayOfWeek) -> Unit, modifier: Modifier = Modifier) {
     val locale = LocalConfiguration.current.locales[0]
     val week = remember(locale) { weekDays(locale) }
+    // From ICU because the java.time copy the app ships takes the first letter of the full name, which in Chinese is 星 for every day
+    val initials = remember(locale) { DateFormatSymbols(locale).getWeekdays(DateFormatSymbols.STANDALONE, DateFormatSymbols.NARROW) }
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -338,15 +344,20 @@ private fun DayToggles(days: Set<DayOfWeek>, onDayToggle: (DayOfWeek) -> Unit, m
                 contentPadding = PaddingValues(0.dp),
             ) {
                 Text(
-                    // Some locales, like pt-PT, give lowercase initials
-                    text = day.getDisplayName(TextStyle.NARROW_STANDALONE, locale).uppercase(locale),
+                    // Some locales, like Catalan, give lowercase initials
+                    text = initials[day.toCalendarDay()].uppercase(locale),
                     maxLines = 1,
+                    // Some languages need up to three letters, like "LUN" in Filipino, too wide for a button at large font sizes
+                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = LocalTextStyle.current.fontSize),
                     modifier = Modifier.clearAndSetSemantics {},
                 )
             }
         }
     }
 }
+
+/** The [java.util.Calendar] number of this day, which starts at 1 on Sunday. */
+internal fun DayOfWeek.toCalendarDay(): Int = value % DayOfWeek.entries.size + 1
 
 /** Shows [time] as "22:00" and opens a list of the day's times, in half-hour steps, to pick another. */
 @Composable

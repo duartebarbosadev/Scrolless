@@ -19,6 +19,7 @@ package com.scrolless.app.feature.home.dialogs
 import com.scrolless.app.core.model.BlockedWindow
 import java.time.DayOfWeek
 import java.time.LocalTime
+import java.util.Calendar
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Test
@@ -64,6 +65,13 @@ class BlockedHoursDialogTest {
     @Test
     fun `with the whole day taken a new row still gets the first suggestion`() {
         assertEquals(window(9, 17, everyDay), listOf(window(0, 0, everyDay)).withNewRow().last())
+    }
+
+    @Test
+    fun `calendar days start at 1 on Sunday`() {
+        assertEquals(Calendar.SUNDAY, DayOfWeek.SUNDAY.toCalendarDay())
+        assertEquals(Calendar.MONDAY, DayOfWeek.MONDAY.toCalendarDay())
+        assertEquals(Calendar.SATURDAY, DayOfWeek.SATURDAY.toCalendarDay())
     }
 
     private fun window(start: Int, end: Int, days: Set<DayOfWeek>) = BlockedWindow(LocalTime.of(start, 0), LocalTime.of(end, 0), days)
