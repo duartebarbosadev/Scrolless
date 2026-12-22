@@ -33,6 +33,9 @@ internal object InstagramFeedDetector : ContentCoverDetector {
     private const val STORIES_TRAY = "reels_tray_container"
     private const val STORY_VIEWER = "reel_viewer_root"
 
+    // Since Instagram 460 the tab bar floats over the feed instead of sitting below it.
+    private const val TAB_BAR = "tab_bar"
+
     override val app = BlockableApp.REELS
 
     /** Set by the service from the user's "Block Instagram feed" setting. */
@@ -40,15 +43,17 @@ internal object InstagramFeedDetector : ContentCoverDetector {
     override var isEnabled = false
 
     // The home top bar goes first: other tabs, such as Messages, reuse the feed list ID.
-    override val viewIds = setOf(HOME_TOP_BAR, FEED_LIST, STORIES_TRAY, STORY_VIEWER)
+    override val viewIds = setOf(HOME_TOP_BAR, FEED_LIST, STORIES_TRAY, STORY_VIEWER, TAB_BAR)
     override val titleRes = R.string.instagram_feed_blocked_title
     override val descriptionRes = R.string.instagram_feed_blocked_description
 
     /**
-     * The cover never hides the top bar or the Stories tray, so both stay visible to Android while covered.
-     * That keeps this check reliable without trusting views hidden under our own cover.
+     * The cover never hides the top bar, so it stays visible to Android and is a reliable sign of the home feed.
+     * The Stories tray and the tab bar can load after the cover is shown. Android then reports them as hidden
+     * under it, so their position counts even when they are not visible, or they would stay covered.
      */
     override fun coverBounds(nodes: List<ContentCoverNode>, activeCoverBounds: ContentBounds?): ContentBounds? {
+        fun anywhere(id: String) = nodes.firstOrNull { it.viewId == id && it.bounds.isVisible }?.bounds
         fun visible(id: String) = nodes.firstOrNull { it.viewId == id && it.isVisible && it.bounds.isVisible }?.bounds
 
         // The Stories viewer opens above the feed in the same window. Never cover a Story.
@@ -56,8 +61,12 @@ internal object InstagramFeedDetector : ContentCoverDetector {
         val feed = visible(FEED_LIST) ?: return null
         val topBar = visible(HOME_TOP_BAR) ?: return null
 
-        // The tray sticks below the top bar after scrolling, so keep both above the cover.
-        val top = maxOf(feed.top, topBar.bottom, visible(STORIES_TRAY)?.bottom ?: 0)
-        return feed.copy(top = top).takeIf { it.isVisible }
+        val tray = visible(STORIES_TRAY) ?: activeCoverBounds?.let { anywhere(STORIES_TRAY) }
+        val tabBar = anywhere(TAB_BAR)
+
+        // The tray can stick below the top bar after scrolling, so keep both above the cover.
+        val top = maxOf(feed.top, topBar.bottom, tray?.bottom ?: 0)
+        val bottom = minOf(feed.bottom, tabBar?.top ?: feed.bottom)
+        return feed.copy(top = top, bottom = bottom).takeIf { it.isVisible }
     }
 }

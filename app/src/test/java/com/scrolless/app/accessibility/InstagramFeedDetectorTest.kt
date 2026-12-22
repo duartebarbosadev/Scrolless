@@ -25,7 +25,10 @@ import org.junit.Assert.assertSame
 import org.junit.Test
 import org.w3c.dom.Element
 
-/** Fixtures were captured from Instagram 453.0.0.44.79 on a Galaxy S22 (1080x2340). */
+/**
+ * Fixtures were captured on a Galaxy S22 (1080x2340).
+ * The `home_floating_tabs` ones are from Instagram 460.0.0.0.65, the others from 453.0.0.44.79.
+ */
 class InstagramFeedDetectorTest {
     private val detector = InstagramFeedDetector
 
@@ -42,6 +45,22 @@ class InstagramFeedDetectorTest {
     @Test
     fun `scrolled feed keeps the sticky Stories tray above the cover`() {
         assertEquals(ContentBounds(0, 318, 1080, 2151), detector.coverBounds(fixture("home_scrolled")))
+    }
+
+    @Test
+    fun `floating tab bar stays usable below the cover`() {
+        assertEquals(ContentBounds(0, 638, 1080, 2103), detector.coverBounds(fixture("home_floating_tabs")))
+        assertEquals(ContentBounds(0, 249, 1080, 2103), detector.coverBounds(fixture("home_floating_tabs_scrolled")))
+        assertEquals(ContentBounds(0, 638, 1080, 2103), detector.coverBounds(fixture("home_floating_tabs_pinned_tray")))
+    }
+
+    @Test
+    fun `Stories and tabs that load under an active cover are uncovered`() {
+        val nodes = fixture("home_floating_tabs").map {
+            if (it.viewId == "reels_tray_container" || it.viewId == "tab_bar") it.copy(isVisible = false) else it
+        }
+        val tooLargeCover = ContentBounds(0, 249, 1080, 2340)
+        assertEquals(ContentBounds(0, 638, 1080, 2103), detector.coverBounds(nodes, tooLargeCover))
     }
 
     @Test
