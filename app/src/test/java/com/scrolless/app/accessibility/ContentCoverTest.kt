@@ -52,7 +52,7 @@ class ContentCoverTest {
     fun `a detected region overrides the app default only on that screen`() {
         // Synthetic content, not a newly registered app detector.
         val app = ResolvedBlockableApp(BlockableApp.SNAPCHAT, "com.snapchat.android")
-        val fullScreen = DetectedBlockedContent(app, false)
+        val fullScreen = DetectedBlockedContent(app, DmExemption.DoesNotApply)
         val feed = fullScreen.copy(cover = cover)
         assertEquals(app.getBlockAction(), fullScreen.blockAction)
         assertEquals(ContentBlockAction.CoverVideoRegion, feed.blockAction)
@@ -63,7 +63,7 @@ class ContentCoverTest {
     @Test
     fun `same app moving from cover to Back ends covered state before starting a new session`() {
         val app = ResolvedBlockableApp(BlockableApp.SNAPCHAT, "com.snapchat.android")
-        val feed = DetectedBlockedContent(app, false, cover)
+        val feed = DetectedBlockedContent(app, DmExemption.DoesNotApply, cover)
         val fullScreen = feed.copy(cover = null)
         val covered = ContentSession(feed, 1_000)
         assertEquals(1_000L, covered.cover(2_000)!!.durationMillis)
@@ -79,8 +79,8 @@ class ContentCoverTest {
     @Test
     fun `layout and suppression updates keep the same session but app changes do not`() {
         val app = ResolvedBlockableApp(BlockableApp.TIKTOK, "com.zhiliaoapp.musically")
-        val content = DetectedBlockedContent(app, false, cover)
-        assertTrue(content.canContinueWith(content.copy(blockingSuppressed = true)))
+        val content = DetectedBlockedContent(app, DmExemption.DoesNotApply, cover)
+        assertTrue(content.canContinueWith(content.copy(dmExemption = DmExemption.Applies)))
         assertTrue(content.canContinueWith(content.copy(cover = cover.copy(target = ContentCoverTarget.Screen(bounds)))))
         assertFalse(content.canContinueWith(content.copy(app = app.copy(packageId = "com.ss.android.ugc.trill"))))
     }
