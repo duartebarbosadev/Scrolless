@@ -582,6 +582,7 @@ fun HomeScreen(
 
         SetupSheet.ServiceStopped, SetupSheet.RestartingService, SetupSheet.ForceStopped -> ServiceNotRunningBottomSheet(
             wasForceStopped = setupSheet == SetupSheet.ForceStopped,
+            isServiceEnabled = context.isAccessibilityServiceEnabled(accessibilityServiceClass),
             // Lets the service bring the app back to the front once it is restarted.
             onRestartClick = {
                 setupSheet = SetupSheet.RestartingService

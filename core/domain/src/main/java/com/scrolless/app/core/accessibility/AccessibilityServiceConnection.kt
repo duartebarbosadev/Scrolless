@@ -57,10 +57,13 @@ object AccessibilityServiceConnection {
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    /** Whether the service was running when the app was force-stopped, which also turns the service off. */
+    /**
+     * Whether the service was running when the app was force-stopped, which also turns the service off.
+     * Always false before Android 11, which can't tell a force-stop from any other kill.
+     */
     fun wasForceStopped(context: Context): Boolean {
         if (!prefs(context).getBoolean(KEY_RUNNING, false)) return false
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return true
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
         val lastExit = context.getSystemService(ActivityManager::class.java)
             ?.getHistoricalProcessExitReasons(context.packageName, 0, 1)
             ?.firstOrNull()

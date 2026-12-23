@@ -41,10 +41,11 @@ import timber.log.Timber
 /**
  * Shown when the accessibility service is enabled in settings but the system is no longer bound to
  * it, which typically means an OEM battery manager killed the app process. [wasForceStopped] is the
- * variant for a force-stop, which turns the service off instead.
+ * variant for a force-stop, which turns the service off instead. Once [isServiceEnabled] again, it
+ * needs the same off and on toggle as any stopped service.
  */
 @Composable
-fun ServiceNotRunningBottomSheet(wasForceStopped: Boolean, onRestartClick: () -> Unit, onDismiss: () -> Unit) {
+fun ServiceNotRunningBottomSheet(wasForceStopped: Boolean, isServiceEnabled: Boolean, onRestartClick: () -> Unit, onDismiss: () -> Unit) {
     ExpandedModalBottomSheet(
         onDismissRequest = {
             Timber.d("ServiceNotRunning: dismiss")
@@ -54,7 +55,7 @@ fun ServiceNotRunningBottomSheet(wasForceStopped: Boolean, onRestartClick: () ->
         ServiceNotRunningContent(
             oem = remember { BackgroundRestrictionOem.current() },
             // Kept while the user restarts the service, when the sheet type moves on.
-            wasForceStopped = rememberSaveable { wasForceStopped },
+            wasForceStopped = rememberSaveable { wasForceStopped } && !isServiceEnabled,
             onRestartClick = onRestartClick,
             onDismiss = onDismiss,
         )
