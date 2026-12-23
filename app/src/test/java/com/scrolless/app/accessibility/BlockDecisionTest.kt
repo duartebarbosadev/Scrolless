@@ -31,6 +31,7 @@ import com.scrolless.app.core.repository.UserSettingsStore
 import com.scrolless.app.ui.overlay.BlockedContentOverlayManager
 import com.scrolless.app.ui.overlay.TimerOverlayManager
 import java.lang.reflect.Proxy
+import java.time.Duration
 import kotlin.concurrent.thread
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
@@ -98,7 +99,7 @@ class BlockDecisionTest {
         actions.clear()
 
         sessionTracker.usage = CompletableDeferred()
-        mainLooper.idleFor(java.time.Duration.ofSeconds(1))
+        mainLooper.idleFor(Duration.ofSeconds(1))
         assertEquals("the periodic check reads the screen before asking", listOf("read"), actions)
         actions.clear()
         repeat(20) { queueEvent() }
@@ -162,9 +163,65 @@ class BlockDecisionTest {
         assertEquals(1, blockingManager.exits)
     }
 
+    @Test
+    fun `leaving a reel sent in a chat does not press Back when its chat views hide first`() {
+        openChatReel()
+        // The periodic check comes while the reel is closing, and must not block either.
+        mainLooper.idleFor(Duration.ofMillis(900))
+        showReel()
+        service.onAccessibilityEvent(event(INSTAGRAM))
+        mainLooper.idleFor(Duration.ofMillis(300))
+
+        // The chat shows without an event, so only a look at the screen can tell.
+        service.showTestWindow(INSTAGRAM, viewId = "message_list")
+        mainLooper.idleFor(Duration.ofSeconds(5))
+
+        assertFalse("back" in actions)
+        assertEquals(1, blockingManager.exits)
+    }
+
+    @Test
+    fun `swiping from a reel sent in a chat to another reel is blocked within a second`() {
+        openChatReel()
+        showReel()
+        service.onAccessibilityEvent(event(INSTAGRAM))
+
+        mainLooper.idleFor(Duration.ofSeconds(1))
+
+        assertEquals(1, actions.count { it == "back" })
+    }
+
+    @Test
+    fun `a reel that shows its chat views again keeps playing and is still checked`() {
+        openChatReel()
+        showReel()
+        service.onAccessibilityEvent(event(INSTAGRAM))
+        showReel(CHAT_VIEWS)
+        mainLooper.idleFor(Duration.ofSeconds(5))
+        assertFalse("back" in actions)
+
+        // The periodic check goes on, so a pause or setting that ends later still blocks the reel.
+        actions.clear()
+        mainLooper.idleFor(Duration.ofSeconds(1))
+        assertTrue("read" in actions)
+    }
+
+    /** Opens a reel sent in a chat, which the user allows. */
+    private fun openChatReel() {
+        ReflectionHelpers.setField(service, "currentAllowVideosSentByDm", true)
+        showReel(CHAT_VIEWS)
+        service.onAccessibilityEvent(event(INSTAGRAM))
+        answerDecision()
+        mainLooper.idle()
+        actions.clear()
+    }
+
+    private fun showReel(childViewIds: List<String> = emptyList()) =
+        service.showTestWindow(INSTAGRAM, viewId = "clips_viewer_view_pager", childViewIds = childViewIds)
+
     /** Detects a reel and leaves its block waiting for today's usage. */
     private fun openReel() {
-        service.showTestWindow(INSTAGRAM, viewId = "clips_viewer_view_pager")
+        showReel()
         service.onAccessibilityEvent(event(INSTAGRAM))
         assertTrue("the reel was detected", sessionTracker.usageRequested)
         actions.clear()
@@ -227,6 +284,7 @@ class BlockDecisionTest {
     private companion object {
         const val INSTAGRAM = "com.instagram.android"
         const val FACEBOOK = "com.facebook.katana"
+        val CHAT_VIEWS = listOf("sender_username_or_fullname", "sender_timestamp", "reply_bar_edittext")
     }
 }
 
