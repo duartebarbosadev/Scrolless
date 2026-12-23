@@ -35,6 +35,7 @@ import org.robolectric.shadows.ShadowAccessibilityNodeInfo
  * [viewId] is the resource name without the package prefix, such as `reel_viewer_root`.
  * [visible] controls the root node's visibility; the window remains present in the service's window list.
  * [childViewIds] adds a visible child under the root for each ID, for rules that need several views at once.
+ * [content] adds the views inside the root node.
  */
 internal fun AccessibilityService.showTestWindow(
     packageId: String,
@@ -44,8 +45,9 @@ internal fun AccessibilityService.showTestWindow(
     visible: Boolean = true,
     windowId: Int = 1,
     childViewIds: List<String> = emptyList(),
+    content: AccessibilityNodeInfo.() -> Unit = {},
 ) = showTestWindows(
-    testWindow(packageId, viewId, contentDescription, windowTitle, visible, windowId, childViewIds = childViewIds),
+    testWindow(packageId, viewId, contentDescription, windowTitle, visible, windowId, childViewIds = childViewIds, content = content),
 )
 
 /**
@@ -61,6 +63,7 @@ internal fun AccessibilityService.testWindow(
     windowId: Int = 1,
     focused: Boolean = true,
     childViewIds: List<String> = emptyList(),
+    content: AccessibilityNodeInfo.() -> Unit = {},
 ): AccessibilityWindowInfo {
     val root = testNode().apply {
         setSource(android.view.View(this@testWindow))
@@ -90,6 +93,7 @@ internal fun AccessibilityService.testWindow(
         if (windowTitle != null) setTitle(windowTitle)
     }
     shadowOf(root).setAccessibilityWindowInfo(window)
+    root.content()
     return window
 }
 

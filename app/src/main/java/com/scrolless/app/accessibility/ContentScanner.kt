@@ -18,6 +18,7 @@ package com.scrolless.app.accessibility
 
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
+import android.graphics.Rect
 import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -27,9 +28,11 @@ import com.scrolless.app.core.model.ContentBlockAction
 import com.scrolless.app.core.model.DetectionMethod
 import com.scrolless.app.core.model.DetectionNode
 import com.scrolless.app.core.model.DmExemptionRule
+import com.scrolless.app.core.model.OpenedWideVideoRule
 import com.scrolless.app.core.model.ResolvedBlockableApp
 import com.scrolless.app.ui.overlay.ContentCover
 import com.scrolless.app.ui.overlay.ContentCoverTarget
+import kotlin.math.abs
 
 /**
  * Inspects visible windows to detect blocked content and compute cover bounds.
@@ -487,11 +490,13 @@ internal class ContentScanner(
         }
 
         // Each anchor and the collected views above it are matched on their own, so the first match ends the scan.
+        val excludedParentViewIds = blockableApp.getExcludedParentViewIds(detectionMethod)
         return anchorViewIds.flatMap(::findAccessibilityNodeInfosByViewId).any { anchor ->
             if (!isNodeVisibleToTheUser(anchor)) return@any false
             // Android prefetches the parents above the first one read, so climbing costs one request.
             val chain = generateSequence(anchor.parent) { it.parent }
-                .filter { it.className?.toString() in structuralClassNames && isNodeVisibleToTheUser(it) }
+                .filter { it.className?.toString() in structuralClassNames || it.viewIdResourceName in excludedParentViewIds }
+                .filter(::isNodeVisibleToTheUser)
                 .toList()
                 .asReversed() + anchor
             val nodes = chain.mapIndexed { index, node ->
@@ -509,9 +514,51 @@ internal class ContentScanner(
                     isAtContainerTop = containerTop?.let { nodeBounds.top <= it } == true,
                 )
             }
-            blockableApp.matchesDetectionNodes(nodes, detectionMethod)
+            blockableApp.matchesDetectionNodes(nodes, detectionMethod) &&
+                // Checked last, so only a screen that already looks like a reel pays for these lookups.
+                blockableApp.openedWideVideoRule?.let { isOpenedWideVideo(blockableApp, it, anchor) } != true
         }
     }
+
+    /** Checks whether [player] plays a wide video the user opened themselves, which [rule] tells from a Reel. */
+    private fun AccessibilityNodeInfo.isOpenedWideVideo(
+        app: ResolvedBlockableApp,
+        rule: OpenedWideVideoRule,
+        player: AccessibilityNodeInfo,
+    ): Boolean {
+        val list = generateSequence(player.parent) { it.parent }.firstOrNull { it.className?.toString() == rule.listClassName }
+            ?: return false
+        if (AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD in list.actionList) return false
+        val container = findAccessibilityNodeInfosByViewId(app.getViewId(rule.atTopOf)).firstOrNull(::isNodeVisibleToTheUser)
+            ?: return false
+        if (list.screenBounds().top > container.screenBounds().top) return false
+        // Leaving the full-screen player turns the window back, and until that ends every view is slanted and sticks out of the
+        // screen. The button can't be placed then, so wait for the next scan instead of closing the video.
+        if (screenBounds().left < 0) return true
+
+        val playerBounds = player.screenBounds()
+        val nodesToVisit = ArrayDeque(listOf(list))
+        while (nodesToVisit.isNotEmpty()) {
+            val node = nodesToVisit.removeFirst()
+            if (node.className?.toString() == rule.fullscreenButtonClassName &&
+                node.isClickable &&
+                isNodeVisibleToTheUser(node) &&
+                node.screenBounds().isButtonBelowMiddleOf(playerBounds)
+            ) {
+                return true
+            }
+            for (index in 0 until node.childCount) node.getChild(index)?.let(nodesToVisit::addLast)
+        }
+        return false
+    }
+
+    /** Small and centered in the lower half of [player], unlike the round buttons at its side and the full-width rows under it. */
+    private fun Rect.isButtonBelowMiddleOf(player: Rect): Boolean = player.contains(this) &&
+        top > player.centerY() &&
+        width() < player.width() / 2 &&
+        abs(centerX() - player.centerX()) <= player.width() * CENTERED_TOLERANCE
+
+    private fun AccessibilityNodeInfo.screenBounds() = Rect().also(::getBoundsInScreen)
 
     private fun Int.fractionOf(total: Int): Float {
         return if (total > 0) (toFloat() / total).coerceIn(0f, 1f) else 0f
@@ -522,5 +569,10 @@ internal class ContentScanner(
         val rect = android.graphics.Rect()
         node.getBoundsInScreen(rect)
         return node.isVisibleToUser && rect.width() > 0 && rect.height() > 0
+    }
+
+    private companion object {
+        /** How far from the player's center a button may sit, as a part of the player's width, and still count as centered. */
+        const val CENTERED_TOLERANCE = 0.02f
     }
 }
