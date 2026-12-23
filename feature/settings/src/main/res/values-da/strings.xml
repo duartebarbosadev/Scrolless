@@ -19,7 +19,7 @@
     <string name="back">Tilbage</string>
     <string name="settings">Indstillinger</string>
     <string name="settings_allow_videos_sent_by_dms_description">Blokér ikke videoer, der sendes i direkte beskeder.</string>
-    <string name="settings_allow_videos_sent_by_dms_note">Understøttes ikke på TikTok Lite</string>
+    <string name="settings_allow_videos_sent_by_dms_note">Understøttes i øjeblikket på Instagram og TikTok.</string>
     <string name="settings_allow_videos_sent_by_dms_title">Videoer sendt i direkte beskeder</string>
     <string name="settings_pause_duration_description">Hvor længe blokeringen sættes på pause, når du trykker på \"Pause\".</string>
     <string name="settings_pause_duration_title">Pausevarighed</string>

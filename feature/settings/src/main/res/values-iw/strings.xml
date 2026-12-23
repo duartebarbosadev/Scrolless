@@ -19,7 +19,7 @@
     <string name="back">חזרה</string>
     <string name="settings">הגדרות</string>
     <string name="settings_allow_videos_sent_by_dms_description">לא לחסום סרטונים שנשלחו בהודעות פרטיות.</string>
-    <string name="settings_allow_videos_sent_by_dms_note">לא נתמך ב-TikTok Lite</string>
+    <string name="settings_allow_videos_sent_by_dms_note">נתמך כרגע ב-Instagram וב-TikTok.</string>
     <string name="settings_allow_videos_sent_by_dms_title">סרטונים בהודעות פרטיות</string>
     <string name="settings_pause_duration_description">למשך כמה זמן החסימה מושהית כשמקישים על \"השהיה\".</string>
     <string name="settings_pause_duration_title">משך ההשהיה</string>

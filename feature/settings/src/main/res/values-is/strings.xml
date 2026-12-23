@@ -19,7 +19,7 @@
     <string name="back">Til baka</string>
     <string name="settings">Stillingar</string>
     <string name="settings_allow_videos_sent_by_dms_description">Ekki loka á myndbönd sem send eru í einkaskilaboðum.</string>
-    <string name="settings_allow_videos_sent_by_dms_note">Ekki stutt í TikTok Lite</string>
+    <string name="settings_allow_videos_sent_by_dms_note">Stutt eins og er á Instagram og TikTok.</string>
     <string name="settings_allow_videos_sent_by_dms_title">Myndbönd í einkaskilaboðum</string>
     <string name="settings_pause_duration_description">Hversu lengi lokun er í hléi þegar þú ýtir á „Hlé“.</string>
     <string name="settings_pause_duration_title">Tímalengd hlés</string>

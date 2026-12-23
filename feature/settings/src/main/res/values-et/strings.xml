@@ -19,7 +19,7 @@
     <string name="back">Tagasi</string>
     <string name="settings">Seaded</string>
     <string name="settings_allow_videos_sent_by_dms_description">Ära blokeeri privaatsõnumites saadetud videoid.</string>
-    <string name="settings_allow_videos_sent_by_dms_note">TikTok Lite ei toeta</string>
+    <string name="settings_allow_videos_sent_by_dms_note">Praegu toetatud Instagramis ja TikTokis.</string>
     <string name="settings_allow_videos_sent_by_dms_title">Privaatsõnumites saadetud videod</string>
     <string name="settings_pause_duration_description">Kui kauaks blokeerimine peatatakse, kui puudutad nuppu \"Paus\".</string>
     <string name="settings_pause_duration_title">Pausi kestus</string>
