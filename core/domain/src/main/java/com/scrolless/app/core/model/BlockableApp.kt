@@ -60,7 +60,8 @@ sealed class DetectionMethod {
      * @property notInsideClassNames View types this view must not be inside, such as a scrolling list for a viewer
      * that shows one item at a time.
      * @property notInsideViewIds View IDs (without the package prefix) this view must not be inside, such as another
-     * player that uses the same video view.
+     * player that uses the same video view. Only checked when the rule's innermost part names view IDs, like
+     * [requireAtTopOf].
      */
     data class NodeStructure(
         val classNames: Set<String> = emptySet(),

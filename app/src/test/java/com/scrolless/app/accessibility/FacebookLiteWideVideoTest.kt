@@ -42,6 +42,16 @@ class FacebookLiteWideVideoTest {
     private val reelsTabTop = 270
     private val fullscreenButton = Rect(404, 1587, 677, 1662)
 
+    /** Where Android said the window, its views and two of its buttons were while it turned. */
+    private class Turn(val window: Rect, val views: Rect, val button: Rect, val sideButton: Rect)
+
+    private val turns = listOf(
+        Turn(Rect(-450, -114, 1531, 2539), Rect(-450, -114, 1531, 2539), Rect(236, 1487, 516, 1668), Rect(-245, 1641, -142, 1744)),
+        Turn(Rect(-134, -53, 1215, 2478), Rect(-134, -53, 1215, 2478), Rect(355, 1557, 635, 1663), Rect(-55, 1850, 30, 1937)),
+        // On a busy phone the window can already be straight while the views inside it aren't yet.
+        Turn(Rect(0, 0, 1080, 2424), Rect(-263, -91, 1344, 2516), Rect(307, 1534, 590, 1670), Rect(-135, 1777, -41, 1871)),
+    )
+
     @Test
     fun `a wide video opened from search plays`() {
         assertBlocked(false, listTop = searchViewerTop, button = fullscreenButton)
@@ -50,10 +60,19 @@ class FacebookLiteWideVideoTest {
     /** The window turns from landscape to portrait when the full-screen player closes, which moves the button off the center. */
     @Test
     fun `a wide video plays on while the window turns back from full screen`() {
-        val slantedButton = Rect(231, 1498, 511, 1679)
-        assertBlocked(false, listTop = searchViewerTop, button = slantedButton, turning = true)
-        assertBlocked(true, listTop = reelsTabTop, button = slantedButton, turning = true)
-        assertBlocked(true, listTop = searchViewerTop, canScrollBack = true, button = slantedButton, turning = true)
+        for (turn in turns) {
+            assertBlocked(false, listTop = searchViewerTop, button = turn.button, turn = turn)
+            assertBlocked(true, listTop = reelsTabTop, button = turn.button, turn = turn)
+            assertBlocked(true, listTop = searchViewerTop, canScrollBack = true, button = turn.button, turn = turn)
+        }
+    }
+
+    @Test
+    fun `a tall video is a Reel while the window turns too`() {
+        for (turn in turns) {
+            assertBlocked(true, listTop = searchViewerTop, button = null, turn = turn)
+            assertBlocked(true, listTop = searchViewerTop, button = turn.sideButton, turn = turn)
+        }
     }
 
     @Test
@@ -113,26 +132,27 @@ class FacebookLiteWideVideoTest {
         button: Rect?,
         canScrollBack: Boolean = false,
         buttonClass: String = "android.view.ViewGroup",
-        turning: Boolean = false,
+        turn: Turn? = null,
         message: String? = null,
     ) {
-        val window = if (turning) Rect(-450, -114, 1531, 2539) else Rect(0, 0, 1080, 2424)
+        val window = turn?.window ?: Rect(0, 0, 1080, 2424)
+        val views = turn?.views ?: window
         // A turning window stretches everything in it by the same amount.
-        fun inWindow(left: Int, top: Int, right: Int, bottom: Int) = Rect(
-            window.left + left * window.width() / 1080,
-            window.top + top * window.height() / 2424,
-            window.left + right * window.width() / 1080,
-            window.top + bottom * window.height() / 2424,
+        fun inViews(left: Int, top: Int, right: Int, bottom: Int) = Rect(
+            views.left + left * views.width() / 1080,
+            views.top + top * views.height() / 2424,
+            views.left + right * views.width() / 1080,
+            views.top + bottom * views.height() / 2424,
         )
         service.showTestWindow(facebookLite.packageId) {
             setBoundsInScreen(window)
-            add("android.widget.FrameLayout", inWindow(0, 152, 1080, 2365), id = "main_layout") {
-                add("androidx.recyclerview.widget.RecyclerView", inWindow(0, listTop, 1080, 2365)) {
+            add("android.widget.FrameLayout", inViews(0, 152, 1080, 2365), id = "main_layout") {
+                add("androidx.recyclerview.widget.RecyclerView", inViews(0, listTop, 1080, 2365)) {
                     isScrollable = true
                     if (canScrollBack) addAction(AccessibilityAction.ACTION_SCROLL_BACKWARD)
-                    add("android.view.ViewGroup", inWindow(0, listTop, 1080, 2365)) {
-                        add("android.view.ViewGroup", inWindow(0, 299, 1080, 2219)) {
-                            add("android.widget.FrameLayout", inWindow(0, 299, 1080, 2219), id = "video_view")
+                    add("android.view.ViewGroup", inViews(0, listTop, 1080, 2365)) {
+                        add("android.view.ViewGroup", inViews(0, 299, 1080, 2219)) {
+                            add("android.widget.FrameLayout", inViews(0, 299, 1080, 2219), id = "video_view")
                         }
                         if (button != null) add(buttonClass, button) { isClickable = true }
                     }

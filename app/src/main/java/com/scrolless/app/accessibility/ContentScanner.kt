@@ -516,34 +516,36 @@ internal class ContentScanner(
             }
             blockableApp.matchesDetectionNodes(nodes, detectionMethod) &&
                 // Checked last, so only a screen that already looks like a reel pays for these lookups.
-                blockableApp.openedWideVideoRule?.let { isOpenedWideVideo(blockableApp, it, anchor) } != true
+                blockableApp.openedWideVideoRule?.let { rule ->
+                    val list = chain.lastOrNull { it.className?.toString() == rule.listClassName }
+                    list != null && isOpenedWideVideo(blockableApp, rule, list, anchor)
+                } != true
         }
     }
 
-    /** Checks whether [player] plays a wide video the user opened themselves, which [rule] tells from a Reel. */
+    /** Checks whether [player], inside [list], plays a wide video the user opened themselves, which [rule] tells from a Reel. */
     private fun AccessibilityNodeInfo.isOpenedWideVideo(
         app: ResolvedBlockableApp,
         rule: OpenedWideVideoRule,
+        list: AccessibilityNodeInfo,
         player: AccessibilityNodeInfo,
     ): Boolean {
-        val list = generateSequence(player.parent) { it.parent }.firstOrNull { it.className?.toString() == rule.listClassName }
-            ?: return false
         if (AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD in list.actionList) return false
         val container = findAccessibilityNodeInfosByViewId(app.getViewId(rule.atTopOf)).firstOrNull(::isNodeVisibleToTheUser)
             ?: return false
         if (list.screenBounds().top > container.screenBounds().top) return false
-        // Leaving the full-screen player turns the window back, and until that ends every view is slanted and sticks out of the
-        // screen. The button can't be placed then, so wait for the next scan instead of closing the video.
-        if (screenBounds().left < 0) return true
 
         val playerBounds = player.screenBounds()
+        // Leaving the full-screen player turns the window back. Until that ends the player is slanted and sticks out of the
+        // screen, and the button under it is off center.
+        val tolerance = if (playerBounds.left < 0) TURNING_CENTERED_TOLERANCE else CENTERED_TOLERANCE
         val nodesToVisit = ArrayDeque(listOf(list))
         while (nodesToVisit.isNotEmpty()) {
             val node = nodesToVisit.removeFirst()
             if (node.className?.toString() == rule.fullscreenButtonClassName &&
                 node.isClickable &&
                 isNodeVisibleToTheUser(node) &&
-                node.screenBounds().isButtonBelowMiddleOf(playerBounds)
+                node.screenBounds().isButtonBelowMiddleOf(playerBounds, tolerance)
             ) {
                 return true
             }
@@ -553,10 +555,10 @@ internal class ContentScanner(
     }
 
     /** Small and centered in the lower half of [player], unlike the round buttons at its side and the full-width rows under it. */
-    private fun Rect.isButtonBelowMiddleOf(player: Rect): Boolean = player.contains(this) &&
+    private fun Rect.isButtonBelowMiddleOf(player: Rect, tolerance: Float): Boolean = player.contains(this) &&
         top > player.centerY() &&
         width() < player.width() / 2 &&
-        abs(centerX() - player.centerX()) <= player.width() * CENTERED_TOLERANCE
+        abs(centerX() - player.centerX()) <= player.width() * tolerance
 
     private fun AccessibilityNodeInfo.screenBounds() = Rect().also(::getBoundsInScreen)
 
@@ -574,5 +576,8 @@ internal class ContentScanner(
     private companion object {
         /** How far from the player's center a button may sit, as a part of the player's width, and still count as centered. */
         const val CENTERED_TOLERANCE = 0.02f
+
+        /** The same while the window turns. The most seen in Facebook Lite is 0.08. */
+        const val TURNING_CENTERED_TOLERANCE = 0.15f
     }
 }
