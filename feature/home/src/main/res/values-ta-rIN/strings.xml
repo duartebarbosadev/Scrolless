@@ -38,6 +38,23 @@
     <string name="background_step_description">சில ஃபோன்கள் Scrolless-ஐப் பின்னணியில் மூடுகின்றன, இதனால் தடுப்பது நின்றுவிடும்.</string>
     <string name="background_step_title">Scrolless-ஐ இயக்கத்தில் வைத்திருங்கள்</string>
     <string name="block_all">அனைத்தையும்\nதடு</string>
+    <string name="blocked_hours_title">தடுப்பு நேரங்கள்</string>
+    <string name="blocked_hours_card_empty">இரவு போன்ற குறிப்பிட்ட நேரங்களில் குறுகிய வீடியோக்களைத் தடுக்கவும்</string>
+    <string name="blocked_hours_card_ranges">தினமும் %1$s</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">இப்போது இயக்கத்தில், %1$s வரை</string>
+    <string name="blocked_hours_card_always">எப்போதும் இயக்கத்தில்</string>
+    <string name="blocked_hours_card_all_day">நாள் முழுவதும்</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d அட்டவணை · அடுத்து: %2$s</item>
+        <item quantity="other">%1$d அட்டவணைகள் · அடுத்து: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">எந்தப் பயன்முறையிலும், ஒவ்வொரு அட்டவணைக்கும் நீங்கள் தேர்ந்தெடுக்கும் நாட்களில் இந்த நேரங்களில் குறுகிய வீடியோக்கள் தடுக்கப்படும்.</string>
+    <string name="blocked_hours_add">தடுப்பு நேரத்தைச் சேர்</string>
+    <string name="blocked_hours_to">–</string>
+    <string name="blocked_hours_remove">அகற்று</string>
+    <string name="blocked_hours_dialog_cancel">ரத்துசெய்</string>
+    <string name="blocked_hours_dialog_save">சேமி</string>
     <string name="close">மூடு</string>
     <string name="daily_limit">தினசரி\nவரம்பு</string>
     <string name="daily_limit_configure_time_content_description">தினசரி வரம்பு நேரத்தை உள்ளமைக்கவும்</string>

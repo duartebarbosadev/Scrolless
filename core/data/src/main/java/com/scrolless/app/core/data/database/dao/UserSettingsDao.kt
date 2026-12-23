@@ -20,6 +20,7 @@ import androidx.room.Dao
 import androidx.room.Query
 import com.scrolless.app.core.data.database.model.UserSettingsEntity
 import com.scrolless.app.core.model.BlockOption
+import com.scrolless.app.core.model.BlockedHours
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -64,8 +65,8 @@ abstract class UserSettingsDao : BaseDao<UserSettingsEntity> {
     suspend fun configureIntervalTimer(allowanceMillis: Long, intervalLengthMillis: Long, windowStart: Long, usage: Long) =
         configureIntervalTimer(BlockOption.IntervalTimer, allowanceMillis, intervalLengthMillis, windowStart, usage)
 
-    @Query("UPDATE user_settings SET blocked_hours = :mask WHERE id = 1")
-    abstract suspend fun setBlockedHours(mask: Long)
+    @Query("UPDATE user_settings SET blocked_hours = :blockedHours WHERE id = 1")
+    abstract suspend fun setBlockedHours(blockedHours: BlockedHours)
 
     @Query("UPDATE user_settings SET interval_window_start_at = :windowStart, interval_usage = :usage WHERE id = 1")
     abstract suspend fun updateIntervalState(windowStart: Long, usage: Long)

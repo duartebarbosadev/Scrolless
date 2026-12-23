@@ -38,6 +38,23 @@
     <string name="background_step_description">Jotkin puhelimet sulkevat Scrollessin taustalla, jolloin esto lakkaa toimimasta.</string>
     <string name="background_step_title">Pidä Scrolless käynnissä</string>
     <string name="block_all">Estä\nkaikki</string>
+    <string name="blocked_hours_title">Estoajat</string>
+    <string name="blocked_hours_card_empty">Estä lyhytvideot tiettyinä aikoina, kuten öisin</string>
+    <string name="blocked_hours_card_ranges">%1$s · joka päivä</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Käytössä nyt, päättyy %1$s</string>
+    <string name="blocked_hours_card_always">Aina käytössä</string>
+    <string name="blocked_hours_card_all_day">Koko päivä</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d estoaika · seuraava: %2$s</item>
+        <item quantity="other">%1$d estoaikaa · seuraava: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Lyhytvideot pysyvät estettyinä näinä aikoina kullekin ajalle valitseminasi päivinä, tilasta riippumatta.</string>
+    <string name="blocked_hours_add">Lisää estoaika</string>
+    <string name="blocked_hours_to">–</string>
+    <string name="blocked_hours_remove">Poista</string>
+    <string name="blocked_hours_dialog_cancel">Peruuta</string>
+    <string name="blocked_hours_dialog_save">Tallenna</string>
     <string name="close">Sulje</string>
     <string name="daily_limit">Päivittäinen\nraja</string>
     <string name="daily_limit_configure_time_content_description">Määritä päivittäinen aikaraja</string>

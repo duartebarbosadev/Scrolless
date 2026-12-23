@@ -38,6 +38,25 @@
     <string name="background_step_description">Niektoré telefóny zatvárajú Scrolless na pozadí, čím sa blokovanie zastaví.</string>
     <string name="background_step_title">Nechajte Scrolless bežať</string>
     <string name="block_all">Blokovať\nvšetko</string>
+    <string name="blocked_hours_title">Časy blokovania</string>
+    <string name="blocked_hours_card_empty">Blokujte krátke videá v určitých časoch, napríklad v noci</string>
+    <string name="blocked_hours_card_ranges">%1$s · každý deň</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Práve aktívne, do %1$s</string>
+    <string name="blocked_hours_card_always">Vždy aktívne</string>
+    <string name="blocked_hours_card_all_day">Celý deň</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d čas · ďalší: %2$s</item>
+        <item quantity="few">%1$d časy · ďalší: %2$s</item>
+        <item quantity="many">%1$d času · ďalší: %2$s</item>
+        <item quantity="other">%1$d časov · ďalší: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Krátke videá zostanú v týchto časoch blokované v dňoch, ktoré pre každý z nich vyberiete, bez ohľadu na režim.</string>
+    <string name="blocked_hours_add">Pridať čas blokovania</string>
+    <string name="blocked_hours_to">do</string>
+    <string name="blocked_hours_remove">Odstrániť</string>
+    <string name="blocked_hours_dialog_cancel">Zrušiť</string>
+    <string name="blocked_hours_dialog_save">Uložiť</string>
     <string name="close">Zavrieť</string>
     <string name="daily_limit">Denný\nlimit</string>
     <string name="daily_limit_configure_time_content_description">Konfigurovať čas denného limitu</string>

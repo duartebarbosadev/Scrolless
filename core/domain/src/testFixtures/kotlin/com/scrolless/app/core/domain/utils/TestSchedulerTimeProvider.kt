@@ -21,6 +21,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestCoroutineScheduler
 
@@ -34,4 +35,6 @@ class TestSchedulerTimeProvider(private val scheduler: TestCoroutineScheduler) :
     override fun localDateTimeNow(): LocalDateTime {
         return LocalDateTime.ofInstant(Instant.ofEpochMilli(scheduler.currentTime), ZoneId.systemDefault())
     }
+
+    override fun zonedDateTimeNow(): ZonedDateTime = Instant.ofEpochMilli(scheduler.currentTime).atZone(ZoneId.systemDefault())
 }

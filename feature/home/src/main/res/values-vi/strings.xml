@@ -38,6 +38,22 @@
     <string name="background_step_description">Một số điện thoại đóng Scrolless trong nền, khiến việc chặn bị dừng.</string>
     <string name="background_step_title">Giữ Scrolless luôn chạy</string>
     <string name="block_all">Chặn\ntất cả</string>
+    <string name="blocked_hours_title">Giờ chặn</string>
+    <string name="blocked_hours_card_empty">Chặn video ngắn vào giờ cố định, như ban đêm</string>
+    <string name="blocked_hours_card_ranges">%1$s · mỗi ngày</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Đang chặn, đến %1$s</string>
+    <string name="blocked_hours_card_always">Luôn chặn</string>
+    <string name="blocked_hours_card_all_day">Cả ngày</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="other">%1$d khung giờ · tiếp theo: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Video ngắn bị chặn vào những giờ này, trong các ngày bạn chọn cho từng khung giờ, dù ở chế độ nào.</string>
+    <string name="blocked_hours_add">Thêm khung giờ</string>
+    <string name="blocked_hours_to">đến</string>
+    <string name="blocked_hours_remove">Xóa</string>
+    <string name="blocked_hours_dialog_cancel">Hủy</string>
+    <string name="blocked_hours_dialog_save">Lưu</string>
     <string name="close">Đóng</string>
     <string name="daily_limit">Giới hạn\nhàng ngày</string>
     <string name="daily_limit_configure_time_content_description">Cấu hình thời gian giới hạn hàng ngày</string>

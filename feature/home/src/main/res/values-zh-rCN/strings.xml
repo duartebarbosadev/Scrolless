@@ -38,6 +38,22 @@
     <string name="background_step_description">部分手机会在后台关闭 Scrolless，导致屏蔽停止。</string>
     <string name="background_step_title">保持 Scrolless 运行</string>
     <string name="block_all">全部\n屏蔽</string>
+    <string name="blocked_hours_title">屏蔽时段</string>
+    <string name="blocked_hours_card_empty">在固定时间屏蔽短视频，例如夜间</string>
+    <string name="blocked_hours_card_ranges">每天 %1$s</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">正在屏蔽，直到 %1$s</string>
+    <string name="blocked_hours_card_always">始终屏蔽</string>
+    <string name="blocked_hours_card_all_day">全天</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="other">%1$d 个时段 · 下次：%2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">在你为各时段选择的日子里，短视频会在这些时间被屏蔽，无论处于哪种模式。</string>
+    <string name="blocked_hours_add">添加屏蔽时段</string>
+    <string name="blocked_hours_to">至</string>
+    <string name="blocked_hours_remove">移除</string>
+    <string name="blocked_hours_dialog_cancel">取消</string>
+    <string name="blocked_hours_dialog_save">保存</string>
     <string name="close">关闭</string>
     <string name="daily_limit">每日\n限制</string>
     <string name="daily_limit_configure_time_content_description">配置每日限制时间</string>

@@ -38,6 +38,22 @@
     <string name="background_step_description">Beberapa ponsel menutup Scrolless di latar belakang sehingga pemblokiran berhenti.</string>
     <string name="background_step_title">Biarkan Scrolless Tetap Berjalan</string>
     <string name="block_all">Blokir\nsemua</string>
+    <string name="blocked_hours_title">Jam blokir</string>
+    <string name="blocked_hours_card_empty">Blokir video pendek pada jam tertentu, misalnya malam hari</string>
+    <string name="blocked_hours_card_ranges">%1$s · setiap hari</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Aktif sekarang, sampai %1$s</string>
+    <string name="blocked_hours_card_always">Selalu aktif</string>
+    <string name="blocked_hours_card_all_day">Sepanjang hari</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="other">%1$d jadwal · berikutnya: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Video pendek tetap diblokir pada jam ini di hari yang kamu pilih untuk masing-masing, apa pun modenya.</string>
+    <string name="blocked_hours_add">Tambah jam blokir</string>
+    <string name="blocked_hours_to">sampai</string>
+    <string name="blocked_hours_remove">Hapus</string>
+    <string name="blocked_hours_dialog_cancel">Batal</string>
+    <string name="blocked_hours_dialog_save">Simpan</string>
     <string name="close">Tutup</string>
     <string name="daily_limit">Batas\nharian</string>
     <string name="get_started">Mulai</string>

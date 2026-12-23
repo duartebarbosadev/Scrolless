@@ -38,6 +38,23 @@
     <string name="background_step_description">Sumir símar slökkva á Scrolless í bakgrunni og þá hættir lokunin að virka.</string>
     <string name="background_step_title">Haltu Scrolless gangandi</string>
     <string name="block_all">Loka á\nallt</string>
+    <string name="blocked_hours_title">Lokunartímar</string>
+    <string name="blocked_hours_card_empty">Lokaðu á stutt myndbönd á föstum tímum, t.d. á nóttunni</string>
+    <string name="blocked_hours_card_ranges">%1$s · alla daga</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Í gangi núna, til %1$s</string>
+    <string name="blocked_hours_card_always">Alltaf í gangi</string>
+    <string name="blocked_hours_card_all_day">Allan daginn</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d tímabil · næst: %2$s</item>
+        <item quantity="other">%1$d tímabil · næst: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Lokað er á stutt myndbönd á þessum tímum þá daga sem þú velur fyrir hvern þeirra, sama hvaða hamur er valinn.</string>
+    <string name="blocked_hours_add">Bæta við lokunartíma</string>
+    <string name="blocked_hours_to">til</string>
+    <string name="blocked_hours_remove">Fjarlægja</string>
+    <string name="blocked_hours_dialog_cancel">Hætta við</string>
+    <string name="blocked_hours_dialog_save">Vista</string>
     <string name="close">Loka</string>
     <string name="daily_limit">Dagleg\nmörk</string>
     <string name="get_started">Hefjast handa</string>
