@@ -445,7 +445,6 @@ internal class ContentScanner(
                     nodeId = -1,
                     viewId = node.viewIdResourceName,
                     contentDescription = node.contentDescription?.toString(),
-                    screenWidthFraction = nodeBounds.width().fractionOf(rootBounds.width()),
                     screenHeightFraction = nodeBounds.height().fractionOf(rootBounds.height()),
                     isSelected = node.isSelected,
                 )

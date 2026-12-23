@@ -16,11 +16,8 @@
  */
 package com.scrolless.app.accessibility
 
-import android.accessibilityservice.AccessibilityService
 import android.graphics.Rect
-import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo
-import android.view.accessibility.AccessibilityWindowInfo
 import com.scrolless.app.core.model.BlockableApp
 import com.scrolless.app.core.model.ResolvedBlockableApp
 import org.junit.Assert.assertEquals
@@ -33,10 +30,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/**
- * Simulates X 12.x's Compose tree: nodes carry view IDs but Android's indexed lookup finds nothing,
- * so detection must come from the scanner's tree walk.
- */
+/** Checks that X's player is found by walking the screen, because its tags aren't in Android's view ID lookup. */
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28, 35, 37])
 class XViewerScannerTest {
@@ -45,85 +39,38 @@ class XViewerScannerTest {
     private val scanner = ContentScanner(service, { false }, { false }, { false })
     private val x = ResolvedBlockableApp(BlockableApp.X, packageId)
 
-    private fun newNode(): AccessibilityNodeInfo = if (Build.VERSION.SDK_INT >= 33) {
-        AccessibilityNodeInfo()
-    } else {
-        @Suppress("DEPRECATION")
-        AccessibilityNodeInfo.obtain()
-    }
-
-    private fun view(
-        viewId: String,
-        bounds: Rect = Rect(0, 0, 1080, 2400),
-        selected: Boolean = false,
-        visible: Boolean = true,
-        qualified: Boolean = false,
-    ) = newNode().apply {
-        packageName = packageId
-        viewIdResourceName = if (qualified) "$packageId:id/$viewId" else viewId
-        className = "android.view.View"
-        isVisibleToUser = visible
-        isSelected = selected
-        setBoundsInScreen(bounds)
-    }
-
-    private fun showChildren(vararg nodes: AccessibilityNodeInfo) {
-        val root = newNode().apply {
-            setSource(android.view.View(service))
+    private fun AccessibilityNodeInfo.addTag(tag: String, bounds: Rect = Rect(0, 97, 1080, 2298), visible: Boolean = true) {
+        val child = testNode().apply {
             packageName = packageId
+            viewIdResourceName = tag
             className = "android.view.View"
-            isVisibleToUser = true
-            setBoundsInScreen(Rect(0, 0, 1080, 2400))
+            isVisibleToUser = visible
+            setBoundsInScreen(bounds)
         }
-        nodes.forEach { shadowOf(root).addChild(it) }
-        val window = AccessibilityWindowInfo.obtain()
-        shadowOf(window).apply {
-            setId(1)
-            setRoot(root)
-            setType(AccessibilityWindowInfo.TYPE_APPLICATION)
-            setActive(true)
-            setFocused(true)
-        }
-        shadowOf(root).setAccessibilityWindowInfo(window)
-        shadowOf(service).apply {
-            setRootInActiveWindow(root)
-            setWindows(listOf(window))
-        }
+        shadowOf(this).addChild(child)
     }
 
     @Test
-    fun `fullscreen viewer is detected by the tree walk`() {
-        showChildren(view("ImmersiveVideo", bounds = Rect(0, 0, 1080, 2158)))
-        assertNotNull(scanner.findVisibleBlockedContent(x))
-        showChildren(view("immersive_video_player", qualified = true))
-        assertNotNull(scanner.findVisibleBlockedContent(x))
-    }
-
-    @Test
-    fun `small inline video is not detected`() {
-        showChildren(view("ImmersiveVideo", bounds = Rect(0, 800, 1080, 1400)))
-        assertNull(scanner.findVisibleBlockedContent(x))
-    }
-
-    @Test
-    fun `selected Videos tab is detected but unselected is not`() {
-        showChildren(view("video_tab", bounds = Rect(0, 2200, 270, 2400), selected = true))
-        assertNotNull(scanner.findVisibleBlockedContent(x))
-        showChildren(view("video_tab", bounds = Rect(0, 2200, 270, 2400), selected = false, qualified = true))
-        assertNull(scanner.findVisibleBlockedContent(x))
-    }
-
-    @Test
-    fun `normal timeline content is not detected`() {
-        showChildren(view("tweet_auto_playable_content_parent"), view("timeline_list"))
-        assertNull(scanner.findVisibleBlockedContent(x))
-    }
-
-    @Test
-    fun `scan reports X as the foreground app and its viewer as blocked content`() {
-        showChildren(view("immersive_video_player"))
+    fun `the full-screen player is blocked content`() {
+        service.showTestWindow(packageId) { addTag("VideoTab") }
         val result = scanner.scan(eventPackage = packageId, windowsChanged = false, trackedApp = null, foregroundApp = null)
         assertEquals(x, result.foregroundApp)
         assertNotNull(result.content)
+    }
+
+    @Test
+    fun `a small or hidden view with the same tag is not blocked`() {
+        service.showTestWindow(packageId) { addTag("VideoTab", bounds = Rect(0, 2100, 270, 2298)) }
+        assertNull(scanner.findVisibleBlockedContent(x))
+        service.showTestWindow(packageId) { addTag("VideoTab", visible = false) }
+        assertNull(scanner.findVisibleBlockedContent(x))
+    }
+
+    @Test
+    fun `the feed and the photo viewer are not blocked`() {
+        for (tag in listOf("MainLanding", "MediaGallery")) {
+            service.showTestWindow(packageId) { addTag(tag) }
+            assertNull(tag, scanner.findVisibleBlockedContent(x))
+        }
     }
 }

@@ -87,19 +87,13 @@ sealed class DetectionMethod {
     }
 
     /**
-     * Matches a visible view by ID during a tree walk, for Jetpack Compose screens where Android's
-     * indexed view-ID lookup finds nothing. IDs can be package-qualified resource IDs or bare
-     * Compose test tags. Size limits skip small views that reuse the same ID.
+     * Matches a view by its Jetpack Compose test tag. Tags have no package prefix, so Android's direct lookup
+     * can't find them and the scanner has to walk the screen.
+     *
+     * @property minScreenHeightFraction Skips smaller views that use the same tag.
      */
-    data class ViewNode(
-        val viewIds: Set<String>,
-        val minScreenWidthFraction: Float = 0f,
-        val minScreenHeightFraction: Float = 0f,
-        val requireSelected: Boolean = false,
-    ) : DetectionMethod() {
+    data class ComposeTag(val tag: String, val minScreenHeightFraction: Float = 0f) : DetectionMethod() {
         init {
-            require(viewIds.isNotEmpty()) { "ViewNode needs a view ID" }
-            require(minScreenWidthFraction in 0f..1f)
             require(minScreenHeightFraction in 0f..1f)
         }
     }
@@ -365,30 +359,10 @@ enum class BlockableApp(
     ),
     X(
         packageIds = listOf("com.twitter.android"),
-        // X 12.x is built with Jetpack Compose, so its view IDs have to be read by a tree walk.
-        // The immersive viewer is the fullscreen swipe-up player opened from a timeline video or
-        // the Videos tab; the height check keeps any smaller inline player from matching.
-        // X 12.52 exposes Compose test tags without a package prefix (ImmersiveVideo / VideoTab);
-        // package-qualified IDs from other X builds are kept as fallbacks, plus a selected old
-        // video_tab for the Videos tab.
-        detectionMethod = DetectionMethod.AnyOf(
-            listOf(
-                DetectionMethod.ViewNode(
-                    viewIds = setOf(
-                        "ImmersiveVideo",
-                        "VideoTab",
-                        "immersive_video_player",
-                        "immersive_media_player_view",
-                        "immersive_viewer_pager",
-                    ),
-                    minScreenHeightFraction = 0.6f,
-                ),
-                DetectionMethod.ViewNode(
-                    viewIds = setOf("video_tab"),
-                    requireSelected = true,
-                ),
-            ),
-        ),
+        // Tapping a video in the feed opens a full-screen player where swiping up plays the next video. This tag is on
+        // the whole player, which stays full size during a swipe, while each video inside it slides off the screen.
+        // Videos playing inside the feed, photos, and posts that mix photos and videos don't use it.
+        detectionMethod = DetectionMethod.ComposeTag("VideoTab", minScreenHeightFraction = 0.6f),
         blockAction = ContentBlockAction.PerformGlobalAction(GLOBAL_ACTION_BACK),
     ),
     ;
@@ -492,13 +466,8 @@ data class ResolvedBlockableApp(val app: BlockableApp, val packageId: String) {
                 prefixMatches && (!requireSelected || node.isSelected)
             }
 
-            is DetectionMethod.ViewNode -> {
-                val viewId = node.viewId ?: return false
-                viewIds.any { viewId == getViewId(it) || viewId == it } &&
-                    node.screenWidthFraction >= minScreenWidthFraction &&
-                    node.screenHeightFraction >= minScreenHeightFraction &&
-                    (!requireSelected || node.isSelected)
-            }
+            is DetectionMethod.ComposeTag ->
+                node.viewId == tag && node.screenHeightFraction >= minScreenHeightFraction
 
             is DetectionMethod.NodeStructure -> false
 
@@ -520,7 +489,7 @@ data class ResolvedBlockableApp(val app: BlockableApp, val packageId: String) {
             is DetectionMethod.AnyOf -> detectionMethods.forEach { method -> method.collectStructuralClassNames(destination) }
 
             is DetectionMethod.ViewId,
-            is DetectionMethod.ViewNode,
+            is DetectionMethod.ComposeTag,
             is DetectionMethod.ContentDescriptions,
             is DetectionMethod.ContentDescriptionPrefix,
             is DetectionMethod.ActivityName,
@@ -533,15 +502,8 @@ data class ResolvedBlockableApp(val app: BlockableApp, val packageId: String) {
             is DetectionMethod.ViewId,
             is DetectionMethod.ContentDescriptions,
             is DetectionMethod.ContentDescriptionPrefix,
+            is DetectionMethod.ComposeTag,
             -> nodes.any { node -> matchesSimpleNode(node) }
-
-            is DetectionMethod.ViewNode -> nodes.any { node ->
-                node.isVisible &&
-                    viewIds.any { node.viewId == getViewId(it) || node.viewId == it } &&
-                    node.screenWidthFraction >= minScreenWidthFraction &&
-                    node.screenHeightFraction >= minScreenHeightFraction &&
-                    (!requireSelected || node.isSelected)
-            }
 
             is DetectionMethod.NodeStructure -> nodes.any { node ->
                 matchesStructure(node, matchedParent = null, tree)

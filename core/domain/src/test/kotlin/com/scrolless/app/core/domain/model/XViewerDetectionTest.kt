@@ -24,29 +24,18 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * X 12.x is built with Jetpack Compose, so its view IDs are only read during a tree walk.
- * The viewer IDs and the selected Videos tab come from real X accessibility dumps.
- */
+/** The tags and sizes come from X 12.53 on a real phone. */
 class XViewerDetectionTest {
     private val packageId = "com.twitter.android"
     private val app = ResolvedBlockableApp(BlockableApp.X, packageId)
 
-    private fun node(
-        viewId: String?,
-        heightFraction: Float = 0.9f,
-        widthFraction: Float = 1f,
-        selected: Boolean = false,
-        visible: Boolean = true,
-        packageId: String = this.packageId,
-    ) = DetectionNode(
+    private fun node(tag: String, heightFraction: Float = 1f, visible: Boolean = true) = DetectionNode(
         nodeId = 0,
-        viewId = viewId?.let { "$packageId:id/$it" },
+        viewId = tag,
         className = "android.view.View",
-        screenWidthFraction = widthFraction,
+        screenWidthFraction = 1f,
         screenHeightFraction = heightFraction,
         isVisible = visible,
-        isSelected = selected,
     )
 
     @Test
@@ -55,49 +44,22 @@ class XViewerDetectionTest {
     }
 
     @Test
-    fun `immersive viewer is detected by any known id`() {
-        val ids = listOf(
-            "ImmersiveVideo",
-            "VideoTab",
-            "immersive_video_player",
-            "immersive_media_player_view",
-            "immersive_viewer_pager",
-        )
-        for (id in ids) {
-            assertTrue(id, app.matchesDetectionNodes(listOf(node(id))))
+    fun `the player is still detected halfway through a swipe`() {
+        val halfwayThroughSwipe = listOf(node("VideoTab"), node("ImmersiveVideo", 0.45f), node("ImmersiveVideo", 0.45f))
+        assertTrue(app.matchesDetectionNodes(halfwayThroughSwipe))
+    }
+
+    @Test
+    fun `small hidden or other app views are not detected`() {
+        assertFalse(app.matchesDetectionNodes(listOf(node("VideoTab", heightFraction = 0.08f))))
+        assertFalse(app.matchesDetectionNodes(listOf(node("VideoTab", visible = false))))
+        assertFalse(app.matchesDetectionNodes(listOf(node("com.example.other:id/VideoTab"))))
+    }
+
+    @Test
+    fun `the feed and the photo viewer are not detected`() {
+        for (tag in listOf("MainLanding", "scaffold_home_tabbed", "timeline_post", "MediaGallery")) {
+            assertFalse(tag, app.matchesDetectionNodes(listOf(node(tag))))
         }
-    }
-
-    @Test
-    fun `Compose test tags are matched without a package prefix`() {
-        // X 12.52 reports these IDs bare, as Compose test tags rather than package-qualified resource IDs.
-        for (id in listOf("ImmersiveVideo", "VideoTab")) {
-            assertTrue(id, app.matchesDetectionNodes(listOf(node(id).copy(viewId = id))))
-        }
-        assertFalse(
-            app.matchesDetectionNodes(listOf(node("ImmersiveVideo").copy(viewId = "com.example.other:id/ImmersiveVideo"))),
-        )
-    }
-
-    @Test
-    fun `a letterboxed viewer is still detected`() {
-        assertTrue(app.matchesDetectionNodes(listOf(node("immersive_video_player", widthFraction = 0.5f))))
-    }
-
-    @Test
-    fun `small hidden or other-app viewers are not detected`() {
-        assertFalse(app.matchesDetectionNodes(listOf(node("immersive_video_player", heightFraction = 0.3f))))
-        assertFalse(app.matchesDetectionNodes(listOf(node("immersive_video_player", visible = false))))
-        assertFalse(app.matchesDetectionNodes(listOf(node("immersive_video_player", packageId = "com.example.other"))))
-        assertFalse(app.matchesDetectionNodes(listOf(node("tweet_auto_playable_content_parent"))))
-        assertFalse(app.matchesDetectionNodes(listOf(node(null, heightFraction = 1f))))
-    }
-
-    @Test
-    fun `only the selected Videos tab is detected`() {
-        val selectedTab = node("video_tab", heightFraction = 0.05f, selected = true)
-        val unselectedTab = node("video_tab", heightFraction = 0.05f, selected = false)
-        assertTrue(app.matchesDetectionNodes(listOf(selectedTab)))
-        assertFalse(app.matchesDetectionNodes(listOf(unselectedTab)))
     }
 }
