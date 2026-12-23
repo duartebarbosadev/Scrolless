@@ -22,6 +22,9 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import com.scrolless.app.core.model.BlockableApp
 import com.scrolless.app.core.model.ResolvedBlockableApp
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,37 +45,54 @@ class FacebookLiteWideVideoTest {
     private val reelsTabTop = 270
     private val fullscreenButton = Rect(404, 1587, 677, 1662)
 
-    /** Where Android said the window, its views and two of its buttons were while it turned. */
-    private class Turn(val window: Rect, val views: Rect, val button: Rect, val sideButton: Rect)
+    /** The button on the side of a reel that is nearest to the player's center. */
+    private val sideButton = Rect(948, 1715, 1080, 1871)
 
-    private val turns = listOf(
-        Turn(Rect(-450, -114, 1531, 2539), Rect(-450, -114, 1531, 2539), Rect(236, 1487, 516, 1668), Rect(-245, 1641, -142, 1744)),
-        Turn(Rect(-134, -53, 1215, 2478), Rect(-134, -53, 1215, 2478), Rect(355, 1557, 635, 1663), Rect(-55, 1850, 30, 1937)),
-        // On a busy phone the window can already be straight while the views inside it aren't yet.
-        Turn(Rect(0, 0, 1080, 2424), Rect(-263, -91, 1344, 2516), Rect(307, 1534, 590, 1670), Rect(-135, 1777, -41, 1871)),
-    )
+    /** Leaving the full-screen player turns the window from landscape (90 degrees) to portrait. */
+    private val turningAngles = 5..90 step 5
 
     @Test
     fun `a wide video opened from search plays`() {
         assertBlocked(false, listTop = searchViewerTop, button = fullscreenButton)
     }
 
-    /** The window turns from landscape to portrait when the full-screen player closes, which moves the button off the center. */
     @Test
     fun `a wide video plays on while the window turns back from full screen`() {
-        for (turn in turns) {
-            assertBlocked(false, listTop = searchViewerTop, button = turn.button, turn = turn)
-            assertBlocked(true, listTop = reelsTabTop, button = turn.button, turn = turn)
-            assertBlocked(true, listTop = searchViewerTop, canScrollBack = true, button = turn.button, turn = turn)
+        for (angle in turningAngles) {
+            assertBlocked(false, listTop = searchViewerTop, button = fullscreenButton, angle = angle)
+        }
+    }
+
+    @Test
+    fun `a wide Reel stays a Reel while the window turns back from full screen`() {
+        for (angle in turningAngles) {
+            assertBlocked(true, listTop = searchViewerTop, canScrollBack = true, button = fullscreenButton, angle = angle)
+        }
+        // Turned further than this, the Reels tab's list is too narrow for the window to look like a Reel at all.
+        for (angle in 5..50 step 5) {
+            assertBlocked(true, listTop = reelsTabTop, button = fullscreenButton, angle = angle)
         }
     }
 
     @Test
     fun `a tall video is a Reel while the window turns too`() {
-        for (turn in turns) {
-            assertBlocked(true, listTop = searchViewerTop, button = null, turn = turn)
-            assertBlocked(true, listTop = searchViewerTop, button = turn.sideButton, turn = turn)
+        for (angle in turningAngles) {
+            assertBlocked(true, listTop = searchViewerTop, button = null, angle = angle)
+            assertBlocked(true, listTop = searchViewerTop, button = sideButton, angle = angle)
         }
+    }
+
+    /** On a busy phone the window can already be straight while the views inside it aren't yet. */
+    @Test
+    fun `a wide video plays on when only its views are still turning`() {
+        assertBlocked(false, listTop = searchViewerTop, button = fullscreenButton, angle = 14, windowAngle = 0)
+    }
+
+    /** Also on a busy phone, the turn can end after the list was read and before main_layout is. */
+    @Test
+    fun `a wide video plays on when the turn ends while the screen is read`() {
+        assertBlocked(false, listTop = searchViewerTop, button = fullscreenButton, angle = 6, containerAngle = 0)
+        assertBlocked(false, listTop = searchViewerTop, button = fullscreenButton, angle = 24, containerAngle = 0)
     }
 
     @Test
@@ -97,7 +117,7 @@ class FacebookLiteWideVideoTest {
             "comment bar under the player" to Rect(0, 2219, 1080, 2365),
             "full-width button on the player" to Rect(30, 1800, 1050, 1900),
             "above the middle" to Rect(404, 700, 677, 775),
-            "at the side" to Rect(948, 1715, 1080, 1871),
+            "at the side" to sideButton,
         )) {
             assertBlocked(true, listTop = searchViewerTop, button = bounds, message = name)
         }
@@ -132,34 +152,46 @@ class FacebookLiteWideVideoTest {
         button: Rect?,
         canScrollBack: Boolean = false,
         buttonClass: String = "android.view.ViewGroup",
-        turn: Turn? = null,
+        angle: Int = 0,
+        windowAngle: Int = angle,
+        containerAngle: Int = angle,
         message: String? = null,
     ) {
-        val window = turn?.window ?: Rect(0, 0, 1080, 2424)
-        val views = turn?.views ?: window
-        // A turning window stretches everything in it by the same amount.
-        fun inViews(left: Int, top: Int, right: Int, bottom: Int) = Rect(
-            views.left + left * views.width() / 1080,
-            views.top + top * views.height() / 2424,
-            views.left + right * views.width() / 1080,
-            views.top + bottom * views.height() / 2424,
-        )
+        fun inViews(left: Int, top: Int, right: Int, bottom: Int) = Rect(left, top, right, bottom).turned(angle)
         service.showTestWindow(facebookLite.packageId) {
-            setBoundsInScreen(window)
-            add("android.widget.FrameLayout", inViews(0, 152, 1080, 2365), id = "main_layout") {
-                add("androidx.recyclerview.widget.RecyclerView", inViews(0, listTop, 1080, 2365)) {
-                    isScrollable = true
-                    if (canScrollBack) addAction(AccessibilityAction.ACTION_SCROLL_BACKWARD)
-                    add("android.view.ViewGroup", inViews(0, listTop, 1080, 2365)) {
-                        add("android.view.ViewGroup", inViews(0, 299, 1080, 2219)) {
-                            add("android.widget.FrameLayout", inViews(0, 299, 1080, 2219), id = "video_view")
-                        }
-                        if (button != null) add(buttonClass, button) { isClickable = true }
+            setBoundsInScreen(Rect(0, 0, 1080, 2424).turned(windowAngle))
+            // Android leaves this one out of the list's parents, so it can only be found by its ID.
+            add("android.widget.FrameLayout", Rect(0, 152, 1080, 2365).turned(containerAngle), id = "main_layout")
+            add("androidx.recyclerview.widget.RecyclerView", inViews(0, listTop, 1080, 2365)) {
+                isScrollable = true
+                if (canScrollBack) addAction(AccessibilityAction.ACTION_SCROLL_BACKWARD)
+                add("android.view.ViewGroup", inViews(0, listTop, 1080, 2365)) {
+                    add("android.view.ViewGroup", inViews(0, 299, 1080, 2219)) {
+                        add("android.widget.FrameLayout", inViews(0, 299, 1080, 2219), id = "video_view")
                     }
+                    if (button != null) add(buttonClass, button.turned(angle)) { isClickable = true }
                 }
             }
         }
         assertEquals(message, expected, scanner.findVisibleBlockedContent(facebookLite) != null)
+    }
+
+    /** The upright box around this one after turning the screen by [degrees], which is what Android reports. */
+    private fun Rect.turned(degrees: Int): Rect {
+        val cos = cos(Math.toRadians(degrees.toDouble()))
+        val sin = sin(Math.toRadians(degrees.toDouble()))
+        val fromCenterX = exactCenterX() - 540
+        val fromCenterY = exactCenterY() - 1212
+        val centerX = 540 + fromCenterX * cos - fromCenterY * sin
+        val centerY = 1212 + fromCenterX * sin + fromCenterY * cos
+        val halfWidth = (width() * cos + height() * sin) / 2
+        val halfHeight = (width() * sin + height() * cos) / 2
+        return Rect(
+            (centerX - halfWidth).roundToInt(),
+            (centerY - halfHeight).roundToInt(),
+            (centerX + halfWidth).roundToInt(),
+            (centerY + halfHeight).roundToInt(),
+        )
     }
 
     private fun AccessibilityNodeInfo.add(type: String, bounds: Rect, id: String? = null, content: AccessibilityNodeInfo.() -> Unit = {}) {

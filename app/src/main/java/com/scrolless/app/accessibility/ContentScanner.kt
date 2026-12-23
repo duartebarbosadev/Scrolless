@@ -33,6 +33,8 @@ import com.scrolless.app.core.model.ResolvedBlockableApp
 import com.scrolless.app.ui.overlay.ContentCover
 import com.scrolless.app.ui.overlay.ContentCoverTarget
 import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.max
 
 /**
  * Inspects visible windows to detect blocked content and compute cover bounds.
@@ -536,16 +538,13 @@ internal class ContentScanner(
         if (list.screenBounds().top > container.screenBounds().top) return false
 
         val playerBounds = player.screenBounds()
-        // Leaving the full-screen player turns the window back. Until that ends the player is slanted and sticks out of the
-        // screen, and the button under it is off center.
-        val tolerance = if (playerBounds.left < 0) TURNING_CENTERED_TOLERANCE else CENTERED_TOLERANCE
         val nodesToVisit = ArrayDeque(listOf(list))
         while (nodesToVisit.isNotEmpty()) {
             val node = nodesToVisit.removeFirst()
             if (node.className?.toString() == rule.fullscreenButtonClassName &&
                 node.isClickable &&
                 isNodeVisibleToTheUser(node) &&
-                node.screenBounds().isButtonBelowMiddleOf(playerBounds, tolerance)
+                node.screenBounds().isFullscreenButtonOf(playerBounds)
             ) {
                 return true
             }
@@ -555,10 +554,17 @@ internal class ContentScanner(
     }
 
     /** Small and centered in the lower half of [player], unlike the round buttons at its side and the full-width rows under it. */
-    private fun Rect.isButtonBelowMiddleOf(player: Rect, tolerance: Float): Boolean = player.contains(this) &&
-        top > player.centerY() &&
-        width() < player.width() / 2 &&
-        abs(centerX() - player.centerX()) <= player.width() * tolerance
+    private fun Rect.isFullscreenButtonOf(player: Rect): Boolean {
+        if (!player.contains(this) || width() >= player.width() / 2) return false
+        val fromCenterX = abs(centerX() - player.centerX())
+        // Leaving the full-screen player turns the window back. Until that ends the player is slanted and sticks out of the
+        // screen, and the button can be on any side of its center. Only the distance between them stays the same.
+        if (player.left < 0) {
+            val distance = hypot(fromCenterX.toFloat(), (centerY() - player.centerY()).toFloat())
+            return distance <= max(player.width(), player.height()) * TURNING_BUTTON_DISTANCE
+        }
+        return top > player.centerY() && fromCenterX <= player.width() * CENTERED_TOLERANCE
+    }
 
     private fun AccessibilityNodeInfo.screenBounds() = Rect().also(::getBoundsInScreen)
 
@@ -577,7 +583,10 @@ internal class ContentScanner(
         /** How far from the player's center a button may sit, as a part of the player's width, and still count as centered. */
         const val CENTERED_TOLERANCE = 0.02f
 
-        /** The same while the window turns. The most seen in Facebook Lite is 0.08. */
-        const val TURNING_CENTERED_TOLERANCE = 0.15f
+        /**
+         * How far the full-screen button may be from the player's center while the window turns, as a part of the player's longer
+         * side. In Facebook Lite it's at 0.17 to 0.19, and the nearest button at the side is never closer than 0.32.
+         */
+        const val TURNING_BUTTON_DISTANCE = 0.25f
     }
 }
