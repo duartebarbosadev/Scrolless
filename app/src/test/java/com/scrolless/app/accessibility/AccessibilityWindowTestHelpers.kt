@@ -34,6 +34,7 @@ import org.robolectric.shadows.ShadowAccessibilityNodeInfo
  *
  * [viewId] is the resource name without the package prefix, such as `reel_viewer_root`.
  * [visible] controls the root node's visibility; the window remains present in the service's window list.
+ * [childViewIds] adds a visible child under the root for each ID, for rules that need several views at once.
  */
 internal fun AccessibilityService.showTestWindow(
     packageId: String,
@@ -42,7 +43,10 @@ internal fun AccessibilityService.showTestWindow(
     windowTitle: String? = null,
     visible: Boolean = true,
     windowId: Int = 1,
-) = showTestWindows(testWindow(packageId, viewId, contentDescription, windowTitle, visible, windowId))
+    childViewIds: List<String> = emptyList(),
+) = showTestWindows(
+    testWindow(packageId, viewId, contentDescription, windowTitle, visible, windowId, childViewIds = childViewIds),
+)
 
 /**
  * Builds one synthetic app window, as [showTestWindow] describes.
@@ -56,20 +60,25 @@ internal fun AccessibilityService.testWindow(
     visible: Boolean = true,
     windowId: Int = 1,
     focused: Boolean = true,
+    childViewIds: List<String> = emptyList(),
 ): AccessibilityWindowInfo {
-    val root = if (Build.VERSION.SDK_INT >= 33) {
-        AccessibilityNodeInfo()
-    } else {
-        @Suppress("DEPRECATION")
-        AccessibilityNodeInfo.obtain()
-    }
-    root.apply {
+    val root = testNode().apply {
         setSource(android.view.View(this@testWindow))
         packageName = packageId
         viewIdResourceName = viewId?.let { "$packageId:id/$it" }
         this.contentDescription = contentDescription
         isVisibleToUser = visible
         setBoundsInScreen(Rect(0, 97, 1080, 2298))
+    }
+    childViewIds.forEach { childId ->
+        val child = testNode().apply {
+            setSource(android.view.View(this@testWindow))
+            packageName = packageId
+            viewIdResourceName = "$packageId:id/$childId"
+            isVisibleToUser = true
+            setBoundsInScreen(Rect(0, 97, 1080, 300))
+        }
+        shadowOf(root).addChild(child)
     }
     val window = AccessibilityWindowInfo.obtain()
     shadowOf(window).apply {
@@ -93,6 +102,13 @@ internal fun AccessibilityService.showTestWindows(vararg windows: AccessibilityW
     }
 }
 
+private fun testNode(): AccessibilityNodeInfo = if (Build.VERSION.SDK_INT >= 33) {
+    AccessibilityNodeInfo()
+} else {
+    @Suppress("DEPRECATION")
+    AccessibilityNodeInfo.obtain()
+}
+
 class TestAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) = Unit
     override fun onInterrupt() = Unit
@@ -108,6 +124,10 @@ class IndexedTestNode : ShadowAccessibilityNodeInfo() {
 
     @Suppress("unused")
     @Implementation
-    fun findAccessibilityNodeInfosByViewId(viewId: String): List<AccessibilityNodeInfo> =
-        if (node.viewIdResourceName == viewId) listOf(node) else emptyList()
+    fun findAccessibilityNodeInfosByViewId(viewId: String): List<AccessibilityNodeInfo> = buildList {
+        if (node.viewIdResourceName == viewId) add(node)
+        for (index in 0 until node.childCount) {
+            node.getChild(index)?.let { addAll(it.findAccessibilityNodeInfosByViewId(viewId)) }
+        }
+    }
 }

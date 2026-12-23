@@ -200,6 +200,7 @@ enum class BlockableApp(
             "com.google.android.youtube",
             "com.google.android.apps.youtube.kids",
             "app.revanced.android.youtube",
+            "app.morphe.android.youtube",
         ),
         detectionMethod = DetectionMethod.ViewId("reel_player_page_container"),
         blockAction = ContentBlockAction.PerformGlobalAction(GLOBAL_ACTION_BACK),

@@ -21,12 +21,36 @@ import com.scrolless.app.core.model.ContentBlockAction
 import com.scrolless.app.core.model.ResolvedBlockableApp
 import com.scrolless.app.ui.overlay.ContentCover
 
+/** Whether the user's allowance for videos sent in DMs lets a detected video play. */
+internal enum class DmExemption {
+    /** The screen shows every sign of a video sent in a DM. */
+    Applies,
+
+    /** The allowance is off, the app has no DM rule, or the screen shows a sign of a video not sent in a DM. */
+    DoesNotApply,
+
+    /**
+     * Some signs of a DM are missing but nothing rules one out, such as while the app hides its controls.
+     * A new session treats this as [DoesNotApply]; an ongoing one keeps its earlier answer.
+     */
+    Unclear,
+}
+
 /** Information about blocked content detected on screen. */
-internal data class DetectedBlockedContent(
-    val app: ResolvedBlockableApp,
-    val blockingSuppressed: Boolean,
-    val cover: ContentCover? = null,
-) {
+internal data class DetectedBlockedContent(val app: ResolvedBlockableApp, val dmExemption: DmExemption, val cover: ContentCover? = null) {
+    /** Whether the user's DM allowance lets this video play while its viewing time is still counted. */
+    val blockingSuppressed: Boolean get() = dmExemption == DmExemption.Applies
+
+    /**
+     * Keeps [previous]'s DM answer when this screen can't give one. Holding a shared Instagram reel to play it
+     * at 2x hides the sender and timestamp, and without this the reel would be blocked as if it came from the feed.
+     * Only for content that continues [previous]'s session, so a new visit must show it came from a DM again.
+     * A session isn't tied to one reel: it covers every reel the user swipes to in the same viewer, so the answer
+     * carries over to any of them that still shows some DM views.
+     */
+    fun keepingDmExemptionOf(previous: DetectedBlockedContent): DetectedBlockedContent =
+        if (dmExemption == DmExemption.Unclear) copy(dmExemption = previous.dmExemption) else this
+
     /** The action required for this screen: cover its video when possible, otherwise use the app's normal action. */
     val blockAction: ContentBlockAction
         get() = if (cover != null) ContentBlockAction.CoverVideoRegion else app.getBlockAction()
