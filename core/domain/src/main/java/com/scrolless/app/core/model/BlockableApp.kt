@@ -90,7 +90,7 @@ sealed class DetectionMethod {
      * Matches a view by its Jetpack Compose test tag. Tags have no package prefix, so Android's direct lookup
      * can't find them and the scanner has to walk the screen.
      *
-     * @property minScreenHeightFraction Skips smaller views that use the same tag.
+     * @property minScreenHeightFraction Skips smaller views that use the same tag, and everything inside smaller views.
      */
     data class ComposeTag(val tag: String, val minScreenHeightFraction: Float = 0f) : DetectionMethod() {
         init {

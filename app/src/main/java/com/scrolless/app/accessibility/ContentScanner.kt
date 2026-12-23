@@ -427,6 +427,7 @@ internal class ContentScanner(
 
         val structuralNodes = mutableListOf<DetectionNode>()
         val structuralClassNames = blockableApp.getStructuralClassNames(detectionMethod)
+        val minTagHeight = (detectionMethod as? DetectionMethod.ComposeTag)?.minScreenHeightFraction ?: 0f
         val nodesToVisit = ArrayDeque<Pair<AccessibilityNodeInfo, Int?>>()
         val rootBounds = android.graphics.Rect().also(::getBoundsInScreen)
         var nextStructuralNodeId = 0
@@ -452,6 +453,9 @@ internal class ContentScanner(
                 if (blockableApp.matchesFastDetectionNode(fastNode, detectionMethod)) {
                     return true
                 }
+
+                // A tall view can't be inside a shorter one, so skip everything in it (most of X's feed).
+                if (fastNode.screenHeightFraction < minTagHeight) continue
 
                 val className = node.className?.toString()
                 if (className in structuralClassNames) {

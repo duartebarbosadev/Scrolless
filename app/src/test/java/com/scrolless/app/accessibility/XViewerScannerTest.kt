@@ -39,13 +39,19 @@ class XViewerScannerTest {
     private val scanner = ContentScanner(service, { false }, { false }, { false })
     private val x = ResolvedBlockableApp(BlockableApp.X, packageId)
 
-    private fun AccessibilityNodeInfo.addTag(tag: String, bounds: Rect = Rect(0, 97, 1080, 2298), visible: Boolean = true) {
+    private fun AccessibilityNodeInfo.addTag(
+        tag: String?,
+        bounds: Rect = Rect(0, 97, 1080, 2298),
+        visible: Boolean = true,
+        addChildren: AccessibilityNodeInfo.() -> Unit = {},
+    ) {
         val child = testNode().apply {
             packageName = packageId
             viewIdResourceName = tag
             className = "android.view.View"
             isVisibleToUser = visible
             setBoundsInScreen(bounds)
+            addChildren()
         }
         shadowOf(this).addChild(child)
     }
@@ -63,6 +69,21 @@ class XViewerScannerTest {
         service.showTestWindow(packageId) { addTag("VideoTab", bounds = Rect(0, 2100, 270, 2298)) }
         assertNull(scanner.findVisibleBlockedContent(x))
         service.showTestWindow(packageId) { addTag("VideoTab", visible = false) }
+        assertNull(scanner.findVisibleBlockedContent(x))
+    }
+
+    @Test
+    fun `the player is found inside other full-screen views and small hidden ones`() {
+        service.showTestWindow(packageId) { addTag(null) { addTag(null) { addTag("VideoTab") } } }
+        assertNotNull(scanner.findVisibleBlockedContent(x))
+        service.showTestWindow(packageId) { addTag(null, bounds = Rect(), visible = false) { addTag("VideoTab") } }
+        assertNotNull(scanner.findVisibleBlockedContent(x))
+    }
+
+    @Test
+    fun `nothing inside a small view is read`() {
+        // The player never sits in a small view. Putting it there shows whether the scanner looked inside.
+        service.showTestWindow(packageId) { addTag("timeline_post", bounds = Rect(0, 500, 1080, 1100)) { addTag("VideoTab") } }
         assertNull(scanner.findVisibleBlockedContent(x))
     }
 
