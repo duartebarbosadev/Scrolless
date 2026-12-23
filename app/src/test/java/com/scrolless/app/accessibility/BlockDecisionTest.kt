@@ -17,9 +17,13 @@
 package com.scrolless.app.accessibility
 
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
+import android.graphics.Rect
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import com.scrolless.app.core.blocking.BlockingManager
 import com.scrolless.app.core.model.BlockOption
@@ -206,9 +210,73 @@ class BlockDecisionTest {
         assertTrue("read" in actions)
     }
 
+    @Test
+    fun `leaving a reel sent in a chat before the first check is done does not press Back`() {
+        allowVideosSentInChats()
+        showReel(CHAT_VIEWS)
+        service.onAccessibilityEvent(event(INSTAGRAM))
+
+        showReel()
+        queueEvent()
+        answerDecision()
+        mainLooper.idleFor(Duration.ofMillis(300))
+        service.showTestWindow(INSTAGRAM, viewId = "message_list")
+        mainLooper.idleFor(Duration.ofSeconds(5))
+
+        assertFalse("back" in actions)
+    }
+
+    @Test
+    fun `swiping from a TikTok sent in a chat to another one is checked right away`() {
+        allowVideosSentInChats()
+        showTikTok(sentInChat = true)
+        service.onAccessibilityEvent(event(TIKTOK))
+        answerDecision()
+        mainLooper.idle()
+
+        sessionTracker.usage = CompletableDeferred()
+        sessionTracker.usageRequested = false
+        showTikTok(sentInChat = false)
+        service.onAccessibilityEvent(event(TIKTOK))
+        mainLooper.idle()
+
+        // TikTok gets a cover instead of a Back press, which can't close the chat, so there's nothing to wait for.
+        assertTrue(sessionTracker.usageRequested)
+    }
+
+    private fun allowVideosSentInChats() = ReflectionHelpers.setField(service, "currentAllowVideosSentByDm", true)
+
+    /** Shows a TikTok, with the reply button under it when it was sent in a chat. */
+    private fun showTikTok(sentInChat: Boolean) {
+        val window = service.testWindow(TIKTOK)
+        val root = window.root // A copy, so it's put back once it has its views.
+        fun add(bounds: Rect, change: AccessibilityNodeInfo.() -> Unit) {
+            val node = testNode().apply {
+                setSource(View(service))
+                packageName = TIKTOK
+                isVisibleToUser = true
+                setBoundsInScreen(bounds)
+                if (Build.VERSION.SDK_INT >= 34) setBoundsInWindow(bounds)
+                change()
+            }
+            shadowOf(root).addChild(node)
+        }
+        add(Rect(0, 97, 1080, 2100)) { viewIdResourceName = "$TIKTOK:id/player_view" }
+        if (sentInChat) {
+            add(Rect(100, 2110, 700, 2210)) {
+                className = "android.widget.Button"
+                text = "Message Someone..."
+                isEnabled = true
+                isClickable = true
+            }
+        }
+        shadowOf(window).setRoot(root)
+        service.showTestWindows(window)
+    }
+
     /** Opens a reel sent in a chat, which the user allows. */
     private fun openChatReel() {
-        ReflectionHelpers.setField(service, "currentAllowVideosSentByDm", true)
+        allowVideosSentInChats()
         showReel(CHAT_VIEWS)
         service.onAccessibilityEvent(event(INSTAGRAM))
         answerDecision()
@@ -284,6 +352,7 @@ class BlockDecisionTest {
     private companion object {
         const val INSTAGRAM = "com.instagram.android"
         const val FACEBOOK = "com.facebook.katana"
+        const val TIKTOK = "com.zhiliaoapp.musically"
         val CHAT_VIEWS = listOf("sender_username_or_fullname", "sender_timestamp", "reply_bar_edittext")
     }
 }

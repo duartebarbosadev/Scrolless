@@ -246,7 +246,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     private var blockRetrySession: ContentSession? = null
 
     /**
-     * Blocks again if the video is still on screen after a Back.
+     * Blocks if the video is still on screen a moment after a Back, or after it stopped looking like one sent in a DM.
      * Events that arrive after a Back without a screen to read can't end the session, so read the screen first
      * rather than pressing again on a screen the user already left.
      * Presses go to the app the user is in. In split screen that can be another app, so wait until they're back.
@@ -263,17 +263,6 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         Timber.d("Block retry: video still on screen, blocking again")
         blockRetrySession = null
         videoCheckRunnable.run()
-    }
-
-    /**
-     * Blocks a video that no longer looks like one sent in a DM, if it's still on screen after a moment.
-     * A DM video hides its sender and reply bar while it closes, just like when the user swipes on to another video.
-     * Pressing Back right away would land on the chat behind it and leave that too.
-     */
-    private val dmEndedCheck: Runnable = Runnable {
-        val session = viewingSession ?: return@Runnable
-        refreshDetectedContent()
-        if (viewingSession === session) videoCheckRunnable.run()
     }
 
     /**
@@ -549,17 +538,21 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         onBlockedContentEntered()
     }
 
-    /** Applies a DM answer that changed while [session]'s video is on screen. */
+    /**
+     * Applies a DM answer that changed while [session]'s video is on screen.
+     * A DM video hides its sender and reply bar while it closes, just like when the user swipes on to another video.
+     * Pressing Back right away would land on the chat behind it and leave that too, so look again after a moment.
+     */
     private fun onDmExemptionChanged(session: ContentSession) {
-        if (session.isCovered || session.blockingSuppressed) {
+        if (session.blockingSuppressed || session.content.blockAction == ContentBlockAction.CoverVideoRegion) {
             reconsiderVisibleContent()
             return
         }
         Timber.d("Video no longer looks like one sent in a DM, checking again in %d ms", DM_ENDED_DELAY_MILLIS)
-        // The periodic check would block without waiting, so it only goes on after this one.
         mainHandler.removeCallbacks(videoCheckRunnable)
-        mainHandler.removeCallbacks(dmEndedCheck)
-        mainHandler.postDelayed(dmEndedCheck, DM_ENDED_DELAY_MILLIS)
+        mainHandler.removeCallbacks(blockRetryCheck)
+        blockRetrySession = session
+        mainHandler.postDelayed(blockRetryCheck, DM_ENDED_DELAY_MILLIS)
     }
 
     /**
@@ -696,7 +689,6 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     private fun stopPeriodicCheck() {
         mainHandler.removeCallbacks(videoCheckRunnable)
         mainHandler.removeCallbacks(blockRetryCheck)
-        mainHandler.removeCallbacks(dmEndedCheck)
         blockRetrySession = null
         Timber.d("Stopped periodic usage checks")
     }
@@ -856,7 +848,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
          */
         const val BLOCK_RETRY_DELAY_MILLIS = 1_500L
 
-        /** How long a DM video gets to close. On a busy phone it takes up to about 0.4 s. */
+        /** How long a DM video gets to close. The slowest one seen on a busy emulator took about 0.4 s. */
         const val DM_ENDED_DELAY_MILLIS = 700L
 
         /** Minimum viewing duration required to record usage. Sub-second visits (like immediate blocks) are ignored. */
