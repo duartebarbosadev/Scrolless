@@ -223,6 +223,9 @@ internal class ContentScanner(
     /** Checks for an app window; cover-based apps must also have foreground focus. */
     fun isAppVisible(app: ResolvedBlockableApp): Boolean = AppWindows(service.windows).isVisible(app)
 
+    /** Checks if the user is in [app], so Back and Home go to it. Its own dialogs and sheets count; the keyboard isn't an app. */
+    fun isAppInFront(app: ResolvedBlockableApp): Boolean = AppWindows(service.windows).foregroundPackage == app.packageId
+
     /**
      * Captures a synchronous snapshot of application windows.
      * Never retain this across suspension or between events.
