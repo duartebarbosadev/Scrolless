@@ -45,10 +45,12 @@ import org.robolectric.util.ReflectionHelpers
 class BlockRetryTest {
     private val mainLooper = shadowOf(Looper.getMainLooper())
 
+    private val blockingManager = AlwaysBlockingManager()
+
     // The service is never created, since that needs Hilt; the test sets the injected fields itself.
     private val service = Robolectric.buildService(ScrollessBlockAccessibilityService::class.java).get().also {
         it.sessionTracker = FakeSessionTracker
-        it.blockingManager = AlwaysBlockingManager
+        it.blockingManager = blockingManager
         it.timerOverlayManager = TimerOverlayManager(unusedSettings())
     }
     private val pressed get() = shadowOf(service).globalActionsPerformed
@@ -92,6 +94,29 @@ class BlockRetryTest {
         )
         mainLooper.idleFor(Duration.ofSeconds(70))
         assertEquals(listOf(GLOBAL_ACTION_BACK, GLOBAL_ACTION_BACK, GLOBAL_ACTION_HOME), pressed)
+    }
+
+    @Test
+    fun `no back is pressed when the video's app is in front only while the other app changes pages`() {
+        blockingManager.blocksOnEnter = false
+        openShort()
+        val settingsInFront = arrayOf(
+            service.testWindow(YOUTUBE, viewId = "reel_player_page_container", focused = false),
+            service.testWindow(SETTINGS, windowId = 2),
+        )
+        service.showTestWindows(*settingsInFront)
+
+        // The time runs out while the user is in Settings, so the first Back closes a page there.
+        mainLooper.idleFor(Duration.ofSeconds(1))
+        assertEquals(listOf(GLOBAL_ACTION_BACK), pressed)
+
+        // The next page is slow to show, and until it does Android says YouTube is in front.
+        service.showTestWindow(YOUTUBE, viewId = "reel_player_page_container")
+        mainLooper.idleFor(Duration.ofMillis(1_600))
+        service.showTestWindows(*settingsInFront)
+        mainLooper.idleFor(Duration.ofSeconds(70))
+
+        assertEquals(listOf(GLOBAL_ACTION_BACK), pressed)
     }
 
     @Test
@@ -139,9 +164,12 @@ class BlockRetryTest {
         override fun onAppClose() = Unit
     }
 
-    private object AlwaysBlockingManager : BlockingManager {
+    private class AlwaysBlockingManager : BlockingManager {
+        /** False when the time runs out only after the video opened. */
+        var blocksOnEnter = true
+
         override suspend fun init(option: BlockOption, settings: BlockingSettings) = Unit
-        override suspend fun onEnterBlockedContent(dailyUsageMillis: Long): Boolean = true
+        override suspend fun onEnterBlockedContent(dailyUsageMillis: Long): Boolean = blocksOnEnter
         override suspend fun shouldBlockContent(): Boolean = true
         override suspend fun onPeriodicCheck(elapsedTime: Long): BlockingResult = BlockingResult.BlockNow
         override suspend fun onExitBlockedContent(sessionStartMillis: Long, sessionEndMillis: Long) = Unit
@@ -150,5 +178,6 @@ class BlockRetryTest {
     private companion object {
         const val YOUTUBE = "com.google.android.youtube"
         const val CHROME = "com.android.chrome"
+        const val SETTINGS = "com.android.settings"
     }
 }

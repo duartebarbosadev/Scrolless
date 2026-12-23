@@ -245,18 +245,25 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     /** The session whose next press waits for [blockRetryCheck]. Other blocks of it wait too, so presses stay apart. */
     private var blockRetrySession: ContentSession? = null
 
+    /** Whether the user was in another app when last checked, such as in the other half of a split screen. */
+    private var wasInOtherApp = false
+
     /**
      * Blocks again if the video is still on screen after a Back.
      * Events that arrive after a Back without a screen to read can't end the session, so read the screen first
      * rather than pressing again on a screen the user already left.
      * Presses go to the app the user is in. In split screen that can be another app, so wait until they're back.
+     * While that app changes pages, Android can briefly say the video's app is in front, so they're only back once two
+     * checks in a row say so.
      */
     private val blockRetryCheck: Runnable = Runnable {
         val session = viewingSession ?: return@Runnable
         refreshDetectedContent()
         // Reading the screen may have ended this session, or replaced it with one that handles its own blocking.
         if (viewingSession !== session) return@Runnable
-        if (!contentScanner.isAppInFront(session.app)) {
+        val isInOtherApp = !contentScanner.isAppInFront(session.app)
+        if (isInOtherApp || wasInOtherApp) {
+            wasInOtherApp = isInOtherApp
             mainHandler.postDelayed(blockRetryCheck, BLOCK_RETRY_DELAY_MILLIS)
             return@Runnable
         }
@@ -673,6 +680,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         mainHandler.removeCallbacks(videoCheckRunnable)
         mainHandler.removeCallbacks(blockRetryCheck)
         blockRetrySession = null
+        wasInOtherApp = false
         Timber.d("Stopped periodic usage checks")
     }
 
@@ -683,6 +691,8 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             is ContentBlockAction.PerformGlobalAction -> {
                 if (blockRetrySession === session) return
                 val globalAction = session.nextGlobalAction(action)
+                // Reading the windows again would hold up the press on a busy phone.
+                wasInOtherApp = contentScanner.lastForegroundPackage != session.app.packageId
                 performGlobalAction(globalAction)
                 mainHandler.removeCallbacks(videoCheckRunnable)
                 mainHandler.removeCallbacks(blockRetryCheck)
