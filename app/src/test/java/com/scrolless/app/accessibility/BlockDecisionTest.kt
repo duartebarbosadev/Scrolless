@@ -281,6 +281,82 @@ class BlockDecisionTest {
         assertTrue(sessionTracker.usageRequested)
     }
 
+    @Test
+    fun `many content changes at once are read twice, not once each`() {
+        watchReel()
+
+        repeat(20) { queueEvent(type = CONTENT_CHANGED) }
+        mainLooper.idleFor(Duration.ofMillis(500))
+
+        assertEquals(listOf("read", "read"), actions)
+    }
+
+    @Test
+    fun `leaving the reel just after a screen read ends the session without another event`() {
+        watchReel()
+        service.onAccessibilityEvent(event(INSTAGRAM, type = CONTENT_CHANGED))
+
+        service.showTestWindow(INSTAGRAM, viewId = "feed_tab")
+        service.onAccessibilityEvent(event(INSTAGRAM, type = CONTENT_CHANGED))
+        assertEquals("too soon to read again", 0, blockingManager.exits)
+        mainLooper.idleFor(Duration.ofMillis(250))
+
+        assertEquals(1, blockingManager.exits)
+    }
+
+    @Test
+    fun `a new window is read right away, even just after another read`() {
+        watchReel()
+        service.onAccessibilityEvent(event(INSTAGRAM, type = CONTENT_CHANGED))
+
+        service.showTestWindow(INSTAGRAM, viewId = "feed_tab")
+        service.onAccessibilityEvent(event(INSTAGRAM))
+        mainLooper.idle()
+
+        assertEquals(1, blockingManager.exits)
+    }
+
+    @Test
+    fun `a delayed screen read waits for a block decision`() {
+        service.showTestWindow(INSTAGRAM, viewId = "feed_tab")
+        service.onAccessibilityEvent(event(INSTAGRAM))
+        service.onAccessibilityEvent(event(INSTAGRAM, type = CONTENT_CHANGED))
+        // A setting that loads finds the reel first, so the read above is still due while the block is decided.
+        showReel()
+        ReflectionHelpers.callInstanceMethod<Unit>(service, "refreshDetectedContent")
+        assertTrue("the reel was detected", sessionTracker.usageRequested)
+        actions.clear()
+
+        mainLooper.idleFor(Duration.ofMillis(500))
+        assertEquals(emptyList<String>(), actions)
+
+        answerDecision()
+        mainLooper.idle()
+        assertEquals(listOf("read", "back"), actions)
+    }
+
+    @Test
+    fun `a reel is found when a system change follows its own`() {
+        service.showTestWindow(INSTAGRAM, viewId = "feed_tab")
+        service.onAccessibilityEvent(event(INSTAGRAM))
+
+        showReel()
+        service.onAccessibilityEvent(event(INSTAGRAM, type = CONTENT_CHANGED))
+        service.onAccessibilityEvent(event("com.android.systemui", type = CONTENT_CHANGED))
+        mainLooper.idleFor(Duration.ofMillis(250))
+
+        assertTrue(sessionTracker.usageRequested)
+    }
+
+    /** Opens a reel the user may watch, long enough ago that the next content change is read right away. */
+    private fun watchReel() {
+        blockingManager.blocksOnEnter = false
+        openReel()
+        answerDecision()
+        mainLooper.idleFor(Duration.ofMillis(300))
+        actions.clear()
+    }
+
     private fun allowVideosSentInChats() = ReflectionHelpers.setField(service, "currentAllowVideosSentByDm", true)
 
     /** Shows a TikTok, with the reply button under it when it was sent in a chat. */
@@ -332,17 +408,24 @@ class BlockDecisionTest {
         actions.clear()
     }
 
-    private fun queueEvent(packageName: String = INSTAGRAM, className: String? = null) {
-        val event = event(packageName, className)
+    private fun queueEvent(
+        packageName: String = INSTAGRAM,
+        className: String? = null,
+        type: Int = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
+    ) {
+        val event = event(packageName, className, type)
         mainHandler.post { service.onAccessibilityEvent(event) }
     }
 
     @Suppress("DEPRECATION")
-    private fun event(packageName: String, className: String? = null): AccessibilityEvent =
-        AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED).apply {
-            this.packageName = packageName
-            this.className = className
-        }
+    private fun event(
+        packageName: String,
+        className: String? = null,
+        type: Int = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
+    ): AccessibilityEvent = AccessibilityEvent.obtain(type).apply {
+        this.packageName = packageName
+        this.className = className
+    }
 
     /** Answers from another thread, like the database, so the service resumes behind the events already queued. */
     private fun answerDecision() = thread { sessionTracker.usage.complete(0L) }.join()
@@ -387,6 +470,7 @@ class BlockDecisionTest {
     }
 
     private companion object {
+        const val CONTENT_CHANGED = AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
         const val INSTAGRAM = "com.instagram.android"
         const val FACEBOOK = "com.facebook.katana"
         const val TIKTOK = "com.zhiliaoapp.musically"
