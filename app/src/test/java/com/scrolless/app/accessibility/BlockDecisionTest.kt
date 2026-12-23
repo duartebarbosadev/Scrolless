@@ -17,9 +17,13 @@
 package com.scrolless.app.accessibility
 
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
+import android.graphics.Rect
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import com.scrolless.app.core.blocking.BlockingManager
 import com.scrolless.app.core.model.BlockOption
@@ -31,6 +35,7 @@ import com.scrolless.app.core.repository.UserSettingsStore
 import com.scrolless.app.ui.overlay.BlockedContentOverlayManager
 import com.scrolless.app.ui.overlay.TimerOverlayManager
 import java.lang.reflect.Proxy
+import java.time.Duration
 import kotlin.concurrent.thread
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
@@ -98,7 +103,7 @@ class BlockDecisionTest {
         actions.clear()
 
         sessionTracker.usage = CompletableDeferred()
-        mainLooper.idleFor(java.time.Duration.ofSeconds(1))
+        mainLooper.idleFor(Duration.ofSeconds(1))
         assertEquals("the periodic check reads the screen before asking", listOf("read"), actions)
         actions.clear()
         repeat(20) { queueEvent() }
@@ -162,9 +167,166 @@ class BlockDecisionTest {
         assertEquals(1, blockingManager.exits)
     }
 
+    @Test
+    fun `leaving a reel sent in a chat does not press Back when its chat views hide first`() {
+        openChatReel()
+        // The periodic check comes while the reel is closing, and must not block either.
+        mainLooper.idleFor(Duration.ofMillis(900))
+        showReel()
+        service.onAccessibilityEvent(event(INSTAGRAM))
+        mainLooper.idleFor(Duration.ofMillis(300))
+
+        // The chat shows without an event, so only a look at the screen can tell.
+        service.showTestWindow(INSTAGRAM, viewId = "message_list")
+        mainLooper.idleFor(Duration.ofSeconds(5))
+
+        assertFalse("back" in actions)
+        assertEquals(1, blockingManager.exits)
+    }
+
+    @Test
+    fun `swiping from a reel sent in a chat to another reel is blocked within a second`() {
+        openChatReel()
+        showReel()
+        service.onAccessibilityEvent(event(INSTAGRAM))
+
+        mainLooper.idleFor(Duration.ofSeconds(1))
+
+        assertEquals(1, actions.count { it == "back" })
+    }
+
+    @Test
+    fun `a reel that shows its chat views again keeps playing and is still checked`() {
+        openChatReel()
+        showReel()
+        service.onAccessibilityEvent(event(INSTAGRAM))
+        showReel(CHAT_VIEWS)
+        mainLooper.idleFor(Duration.ofSeconds(5))
+        assertFalse("back" in actions)
+
+        // The periodic check goes on, so a pause or setting that ends later still blocks the reel.
+        actions.clear()
+        mainLooper.idleFor(Duration.ofSeconds(1))
+        assertTrue("read" in actions)
+    }
+
+    @Test
+    fun `chat views that hide again just before the check start a new wait`() {
+        openChatReel()
+        showReel()
+        service.onAccessibilityEvent(event(INSTAGRAM))
+        showReel(CHAT_VIEWS)
+        service.onAccessibilityEvent(event(INSTAGRAM))
+
+        // The check itself is the first to see them hidden again, while the reel closes.
+        showReel()
+        mainLooper.idleFor(Duration.ofMillis(900))
+        service.showTestWindow(INSTAGRAM, viewId = "message_list")
+        mainLooper.idleFor(Duration.ofSeconds(5))
+
+        assertFalse("back" in actions)
+    }
+
+    @Test
+    fun `a chat reel that ends while the user is in the other split screen app does not press Back there`() {
+        openChatReel()
+        val reel = "clips_viewer_view_pager"
+        val browserInFront = arrayOf(
+            service.testWindow(INSTAGRAM, viewId = reel, focused = false),
+            service.testWindow("com.android.chrome", windowId = 2),
+        )
+        service.showTestWindows(*browserInFront)
+        service.onAccessibilityEvent(event(INSTAGRAM))
+
+        // While the browser changes pages, Android says Instagram is in front.
+        service.showTestWindow(INSTAGRAM, viewId = reel)
+        mainLooper.idleFor(Duration.ofMillis(800))
+        service.showTestWindows(*browserInFront)
+        mainLooper.idleFor(Duration.ofSeconds(5))
+
+        assertFalse("back" in actions)
+    }
+
+    @Test
+    fun `leaving a reel sent in a chat before the first check is done does not press Back`() {
+        allowVideosSentInChats()
+        showReel(CHAT_VIEWS)
+        service.onAccessibilityEvent(event(INSTAGRAM))
+
+        showReel()
+        queueEvent()
+        answerDecision()
+        mainLooper.idleFor(Duration.ofMillis(300))
+        service.showTestWindow(INSTAGRAM, viewId = "message_list")
+        mainLooper.idleFor(Duration.ofSeconds(5))
+
+        assertFalse("back" in actions)
+    }
+
+    @Test
+    fun `swiping from a TikTok sent in a chat to another one is checked right away`() {
+        allowVideosSentInChats()
+        showTikTok(sentInChat = true)
+        service.onAccessibilityEvent(event(TIKTOK))
+        answerDecision()
+        mainLooper.idle()
+
+        sessionTracker.usage = CompletableDeferred()
+        sessionTracker.usageRequested = false
+        showTikTok(sentInChat = false)
+        service.onAccessibilityEvent(event(TIKTOK))
+        mainLooper.idle()
+
+        // TikTok gets a cover instead of a Back press, which can't close the chat, so there's nothing to wait for.
+        assertTrue(sessionTracker.usageRequested)
+    }
+
+    private fun allowVideosSentInChats() = ReflectionHelpers.setField(service, "currentAllowVideosSentByDm", true)
+
+    /** Shows a TikTok, with the reply button under it when it was sent in a chat. */
+    private fun showTikTok(sentInChat: Boolean) {
+        val window = service.testWindow(TIKTOK)
+        val root = window.root // A copy, so it's put back once it has its views.
+        fun add(bounds: Rect, change: AccessibilityNodeInfo.() -> Unit) {
+            val node = testNode().apply {
+                setSource(View(service))
+                packageName = TIKTOK
+                isVisibleToUser = true
+                setBoundsInScreen(bounds)
+                if (Build.VERSION.SDK_INT >= 34) setBoundsInWindow(bounds)
+                change()
+            }
+            shadowOf(root).addChild(node)
+        }
+        add(Rect(0, 97, 1080, 2100)) { viewIdResourceName = "$TIKTOK:id/player_view" }
+        if (sentInChat) {
+            add(Rect(100, 2110, 700, 2210)) {
+                className = "android.widget.Button"
+                text = "Message Someone..."
+                isEnabled = true
+                isClickable = true
+            }
+        }
+        shadowOf(window).setRoot(root)
+        service.showTestWindows(window)
+    }
+
+    /** Opens a reel sent in a chat, which the user allows. */
+    private fun openChatReel() {
+        allowVideosSentInChats()
+        showReel(CHAT_VIEWS)
+        service.onAccessibilityEvent(event(INSTAGRAM))
+        answerDecision()
+        mainLooper.idle()
+        actions.clear()
+    }
+
+    private fun showReel(childViewIds: List<String> = emptyList()) =
+        service.showTestWindow(INSTAGRAM, viewId = "clips_viewer_view_pager", childViewIds = childViewIds)
+
     /** Detects a reel and leaves its block waiting for today's usage. */
     private fun openReel() {
-        service.showTestWindow(INSTAGRAM, viewId = "clips_viewer_view_pager")
+        showReel()
         service.onAccessibilityEvent(event(INSTAGRAM))
         assertTrue("the reel was detected", sessionTracker.usageRequested)
         actions.clear()
@@ -227,6 +389,8 @@ class BlockDecisionTest {
     private companion object {
         const val INSTAGRAM = "com.instagram.android"
         const val FACEBOOK = "com.facebook.katana"
+        const val TIKTOK = "com.zhiliaoapp.musically"
+        val CHAT_VIEWS = listOf("sender_username_or_fullname", "sender_timestamp", "reply_bar_edittext")
     }
 }
 

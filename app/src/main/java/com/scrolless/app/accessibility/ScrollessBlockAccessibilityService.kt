@@ -249,7 +249,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     private var wasInOtherApp = false
 
     /**
-     * Blocks again if the video is still on screen after a Back.
+     * Blocks if the video is still on screen a moment after a Back, or after it stopped looking like one sent in a DM.
      * Events that arrive after a Back without a screen to read can't end the session, so read the screen first
      * rather than pressing again on a screen the user already left.
      * Presses go to the app the user is in. In split screen that can be another app, so wait until they're back.
@@ -258,16 +258,19 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
      */
     private val blockRetryCheck: Runnable = Runnable {
         val session = viewingSession ?: return@Runnable
+        val wasSuppressed = session.blockingSuppressed
         refreshDetectedContent()
         // Reading the screen may have ended this session, or replaced it with one that handles its own blocking.
         if (viewingSession !== session) return@Runnable
+        // It may also have just stopped looking like a DM video, which starts this wait again.
+        if (wasSuppressed && !session.blockingSuppressed) return@Runnable
         val isInOtherApp = !contentScanner.isAppInFront(session.app)
         if (isInOtherApp || wasInOtherApp) {
             wasInOtherApp = isInOtherApp
             mainHandler.postDelayed(blockRetryCheck, BLOCK_RETRY_DELAY_MILLIS)
             return@Runnable
         }
-        Timber.d("Block retry: video still on screen, blocking again")
+        Timber.d("Block retry: video still on screen, blocking")
         blockRetrySession = null
         videoCheckRunnable.run()
     }
@@ -535,7 +538,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                     // The failed update removed the cover. Start a new viewing period below.
                     onBlockedContentExited()
                 } else {
-                    if (suppressionChanged) reconsiderVisibleContent()
+                    if (suppressionChanged) onDmExemptionChanged(activeSession)
                     return
                 }
             }
@@ -543,6 +546,24 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
 
         contentSession = ContentSession(detectedContent, System.currentTimeMillis())
         onBlockedContentEntered()
+    }
+
+    /**
+     * Applies a DM answer that changed while [session]'s video is on screen.
+     * A DM video hides its sender and reply bar while it closes, just like when the user swipes on to another video.
+     * Pressing Back right away would land on the chat behind it and leave that too, so look again after a moment.
+     */
+    private fun onDmExemptionChanged(session: ContentSession) {
+        if (session.blockingSuppressed || session.content.blockAction == ContentBlockAction.CoverVideoRegion) {
+            reconsiderVisibleContent()
+            return
+        }
+        Timber.d("Video no longer looks like one sent in a DM, checking again in %d ms", DM_ENDED_DELAY_MILLIS)
+        mainHandler.removeCallbacks(videoCheckRunnable)
+        mainHandler.removeCallbacks(blockRetryCheck)
+        blockRetrySession = session
+        wasInOtherApp = contentScanner.lastForegroundPackage != session.app.packageId
+        mainHandler.postDelayed(blockRetryCheck, DM_ENDED_DELAY_MILLIS)
     }
 
     /**
@@ -840,6 +861,9 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
          * Longer than the 1.2 s in which Block All ignores repeated blocks, so the retry isn't skipped.
          */
         const val BLOCK_RETRY_DELAY_MILLIS = 1_500L
+
+        /** How long a DM video gets to close. The slowest one seen on a busy emulator took about 0.4 s. */
+        const val DM_ENDED_DELAY_MILLIS = 700L
 
         /** Minimum viewing duration required to record usage. Sub-second visits (like immediate blocks) are ignored. */
         const val MIN_TRACKED_DURATION_MILLIS = 1_000L
