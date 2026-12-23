@@ -101,6 +101,12 @@ class FacebookLiteWideVideoTest {
         }
     }
 
+    /** Going full screen takes the list and its buttons away, which can happen after the list was found. */
+    @Test
+    fun `a wide video plays on when its list disappears while the screen is read`() {
+        assertBlocked(false, listTop = searchViewerTop, button = null, isListGone = true)
+    }
+
     @Test
     fun `a wide video reached by swiping is a Reel`() {
         assertBlocked(true, listTop = searchViewerTop, canScrollBack = true, button = fullscreenButton)
@@ -161,6 +167,7 @@ class FacebookLiteWideVideoTest {
         angle: Int = 0,
         windowAngle: Int = angle,
         containerAngle: Int = angle,
+        isListGone: Boolean = false,
         message: String? = null,
     ) {
         fun inViews(left: Int, top: Int, right: Int, bottom: Int) = Rect(left, top, right, bottom).turned(angle)
@@ -170,6 +177,7 @@ class FacebookLiteWideVideoTest {
             add("android.widget.FrameLayout", Rect(0, 152, 1080, 2365).turned(containerAngle), id = "main_layout")
             add("androidx.recyclerview.widget.RecyclerView", inViews(0, listTop, 1080, 2365)) {
                 isScrollable = true
+                shadowOf(this).setRefreshReturnValue(!isListGone)
                 if (canScrollBack) addAction(AccessibilityAction.ACTION_SCROLL_BACKWARD)
                 add("android.view.ViewGroup", inViews(0, listTop, 1080, 2365)) {
                     add("android.view.ViewGroup", inViews(0, 299, 1080, 2219)) {

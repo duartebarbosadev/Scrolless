@@ -520,7 +520,8 @@ internal class ContentScanner(
                 // Checked last, so only a screen that already looks like a reel pays for these lookups.
                 blockableApp.openedWideVideoRule?.let { rule ->
                     val list = chain.lastOrNull { it.className?.toString() == rule.listClassName }
-                    list != null && isOpenedWideVideo(blockableApp, rule, list, anchor)
+                    // Going full screen takes the list away. If that happened while it was read, this Reel isn't on screen anymore.
+                    list != null && (isOpenedWideVideo(blockableApp, rule, list, anchor) || !list.refresh())
                 } != true
         }
     }
