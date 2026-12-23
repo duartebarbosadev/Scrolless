@@ -187,6 +187,12 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     /** Last activity reported by a screen-change event; ordinary view events leave it unchanged. */
     private var currentActivity: ComponentName? = null
 
+    /** Block decisions still waiting for their answer. While there are any, events don't read the screen. */
+    private var pendingBlockDecisions = 0
+
+    /** Whether events arrived during a block decision, so the screen must be read again after it. */
+    private var isScreenReadHeld = false
+
     /** Periodically checks if the user exceeded their usage limit while watching blocked content. */
     private val videoCheckRunnable: Runnable = Runnable {
 
@@ -214,7 +220,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         } else {
             Timber.v("Periodic check running: elapsed=%d ms", elapsed)
             serviceScope.launch {
-                val action = blockingManager.onPeriodicCheck(elapsed)
+                val action = awaitBlockDecision { blockingManager.onPeriodicCheck(elapsed) }
                 if (viewingSession !== session) return@launch
                 when (action) {
                     is BlockingResult.BlockNow -> {
@@ -393,9 +399,24 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             currentActivity = event.packageName?.let { ComponentName(it.toString(), className) }
         }
 
+        if (pendingBlockDecisions > 0) {
+            isScreenReadHeld = true
+            return
+        }
+
+        updateFromScreen(event.packageName?.toString(), event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+    }
+
+    /**
+     * Reads the current screen, then starts, updates or ends the content session to match it.
+     *
+     * @param eventPackage Package name reported by the accessibility event, if any.
+     * @param windowsChanged True to find the foreground app from the current windows instead of [eventPackage].
+     */
+    private fun updateFromScreen(eventPackage: String?, windowsChanged: Boolean) {
         val scan = contentScanner.scan(
-            event.packageName?.toString(),
-            event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED,
+            eventPackage,
+            windowsChanged,
             contentSession?.app,
             currentForegroundBrainRotApp,
             contentSession?.takeIf { it.isCovered }?.content?.cover,
@@ -423,6 +444,32 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 blockedContentOverlayManager.hide()
             }
         }
+    }
+
+    /**
+     * Waits for a block [decision] without reading the screen for every event that arrives in the meantime.
+     *
+     * The answer comes back through the main thread's queue. On a busy device many events are already waiting there,
+     * and reading the screen for each of them would hold up the block for a second or more. They would all read the
+     * same current screen, so a single read after the decision replaces them. That read can end or replace the
+     * session, so check it again before blocking.
+     */
+    private suspend fun <T> awaitBlockDecision(decision: suspend () -> T): T {
+        pendingBlockDecisions++
+        val answer = try {
+            decision()
+        } finally {
+            pendingBlockDecisions--
+        }
+        if (isScreenReadHeld) {
+            isScreenReadHeld = false
+            if (powerManager.isInteractive) {
+                updateFromScreen(eventPackage = null, windowsChanged = true)
+            } else {
+                handleTrackedAppExit("screen turned off during a block decision")
+            }
+        }
+        return answer
     }
 
     /** Records when the user opens or leaves a monitored app and adjusts tracking accordingly. */
@@ -507,9 +554,11 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         serviceScope.launch {
             // Load timer settings alongside usage so displaying the timer does not add another wait.
             val timerConfig = if (currentTimerOverlayEnabled) async { loadTimerConfig() } else null
-            val dailyUsageMillis = sessionTracker.getDailyUsage()
-            // Share this usage reading with the timer, including during a pause or DM exemption.
-            val shouldBlock = blockingManager.onEnterBlockedContent(dailyUsageMillis)
+            val (dailyUsageMillis, shouldBlock) = awaitBlockDecision {
+                // Share this usage reading with the timer, including during a pause or DM exemption.
+                val usage = sessionTracker.getDailyUsage()
+                usage to blockingManager.onEnterBlockedContent(usage)
+            }
             // Reading the limit may take time. Ignore the answer if the user has already left.
             if (viewingSession !== session) return@launch
             if (!isBlockingSuppressed && shouldBlock) {
@@ -713,7 +762,9 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         serviceScope.launch {
             if (!current.isCovered) {
                 if (!isBlockingSuppressed &&
-                    blockingManager.onPeriodicCheck(System.currentTimeMillis() - current.startedAtMillis) == BlockingResult.BlockNow
+                    awaitBlockDecision {
+                        blockingManager.onPeriodicCheck(System.currentTimeMillis() - current.startedAtMillis)
+                    } == BlockingResult.BlockNow
                 ) {
                     enforceBlocking(current)
                 }

@@ -1,0 +1,249 @@
+/*
+ * Copyright (C) 2026 Scrolless
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.scrolless.app.accessibility
+
+import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
+import android.os.Handler
+import android.os.Looper
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityWindowInfo
+import com.scrolless.app.core.blocking.BlockingManager
+import com.scrolless.app.core.model.BlockOption
+import com.scrolless.app.core.model.BlockableApp
+import com.scrolless.app.core.model.BlockingResult
+import com.scrolless.app.core.model.BlockingSettings
+import com.scrolless.app.core.repository.SessionTracker
+import com.scrolless.app.core.repository.UserSettingsStore
+import com.scrolless.app.ui.overlay.BlockedContentOverlayManager
+import com.scrolless.app.ui.overlay.TimerOverlayManager
+import java.lang.reflect.Proxy
+import kotlin.concurrent.thread
+import kotlinx.coroutines.CompletableDeferred
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowAccessibilityService
+import org.robolectric.util.ReflectionHelpers
+
+/** Runs the real service with events queued on the main thread, as they are while a busy device opens a reel. */
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [28, 35, 37], shadows = [IndexedTestNode::class, RecordingAccessibilityService::class])
+class BlockDecisionTest {
+    private val mainLooper = shadowOf(Looper.getMainLooper())
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val sessionTracker = FakeSessionTracker()
+    private val blockingManager = FakeBlockingManager()
+
+    // The service is never created, since that needs Hilt; the test sets the injected fields itself.
+    private val service = Robolectric.buildService(ScrollessBlockAccessibilityService::class.java).get().also {
+        it.sessionTracker = sessionTracker
+        it.blockingManager = blockingManager
+        it.blockedContentOverlayManager = BlockedContentOverlayManager()
+        it.timerOverlayManager = TimerOverlayManager(unusedSettings())
+    }
+
+    /** What the service did, in order: "read" for each look at the screen and "back" for each Back press. */
+    private val actions = Shadow.extract<RecordingAccessibilityService>(service).actions
+
+    @Test
+    fun `a block runs after a single screen read however many events are queued`() {
+        openReel()
+        repeat(20) { queueEvent() }
+        answerDecision()
+
+        mainLooper.idle()
+
+        assertEquals(listOf("read", "back"), actions)
+    }
+
+    @Test
+    fun `a block with no events queued runs without reading the screen again`() {
+        openReel()
+        answerDecision()
+
+        mainLooper.idle()
+
+        assertEquals(listOf("back"), actions)
+    }
+
+    @Test
+    fun `a limit reached while watching is enforced after a single screen read`() {
+        blockingManager.blocksOnEnter = false
+        openReel()
+        answerDecision()
+        mainLooper.idle()
+        actions.clear()
+
+        sessionTracker.usage = CompletableDeferred()
+        mainLooper.idleFor(java.time.Duration.ofSeconds(1))
+        assertEquals("the periodic check reads the screen before asking", listOf("read"), actions)
+        actions.clear()
+        repeat(20) { queueEvent() }
+        answerDecision()
+        mainLooper.idle()
+
+        assertEquals(listOf("read", "back"), actions)
+    }
+
+    @Test
+    fun `leaving the app while the block is decided does not press Back there`() {
+        openReel()
+        service.showTestWindow("com.example.launcher")
+        queueEvent(packageName = "com.example.launcher")
+        answerDecision()
+
+        mainLooper.idle()
+
+        assertFalse("back" in actions)
+        assertTrue(sessionTracker.appClosed)
+    }
+
+    @Test
+    fun `leaving the reel inside the app while the block is decided does not press Back there`() {
+        openReel()
+        service.showTestWindow(INSTAGRAM, viewId = "feed_tab")
+        queueEvent()
+        answerDecision()
+
+        mainLooper.idle()
+
+        assertFalse("back" in actions)
+        assertFalse(sessionTracker.appClosed)
+    }
+
+    @Test
+    fun `leaving a story known only by its activity does not press Back on the next one`() {
+        ReflectionHelpers.setField(service, "currentIncludeStories", true)
+        service.showTestWindow(FACEBOOK, windowTitle = "Facebook")
+        service.onAccessibilityEvent(event(FACEBOOK, "com.facebook.stories.viewer.activity.StoryViewerActivity"))
+        assertTrue("the story was detected", sessionTracker.usageRequested)
+
+        // Both activities have the same window title, so only this event tells them apart.
+        queueEvent(FACEBOOK, "com.facebook.katana.activity.FbMainTabActivity")
+        answerDecision()
+        mainLooper.idle()
+
+        assertFalse("back" in actions)
+    }
+
+    @Test
+    fun `events held during a decision that allows viewing still end the session`() {
+        blockingManager.blocksOnEnter = false
+        openReel()
+        service.showTestWindow(INSTAGRAM, viewId = "feed_tab")
+        queueEvent()
+        answerDecision()
+
+        mainLooper.idle()
+
+        assertEquals(1, blockingManager.exits)
+    }
+
+    /** Detects a reel and leaves its block waiting for today's usage. */
+    private fun openReel() {
+        service.showTestWindow(INSTAGRAM, viewId = "clips_viewer_view_pager")
+        service.onAccessibilityEvent(event(INSTAGRAM))
+        assertTrue("the reel was detected", sessionTracker.usageRequested)
+        actions.clear()
+    }
+
+    private fun queueEvent(packageName: String = INSTAGRAM, className: String? = null) {
+        val event = event(packageName, className)
+        mainHandler.post { service.onAccessibilityEvent(event) }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun event(packageName: String, className: String? = null): AccessibilityEvent =
+        AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED).apply {
+            this.packageName = packageName
+            this.className = className
+        }
+
+    /** Answers from another thread, like the database, so the service resumes behind the events already queued. */
+    private fun answerDecision() = thread { sessionTracker.usage.complete(0L) }.join()
+
+    /** Settings the timer needs only once it is on screen, which these tests never do. */
+    private fun unusedSettings() = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(UserSettingsStore::class.java)) { _, method, _ ->
+        error("Unexpected call to ${method.name}")
+    } as UserSettingsStore
+
+    private inner class FakeSessionTracker : SessionTracker {
+        var usage = CompletableDeferred<Long>()
+        var usageRequested = false
+        var appClosed = false
+
+        override suspend fun getDailyUsage(): Long {
+            usageRequested = true
+            return usage.await()
+        }
+
+        override suspend fun addToDailyUsage(sessionTime: Long, app: BlockableApp) = Unit
+        override fun onAppOpen(app: BlockableApp) = Unit
+        override fun onAppClose() {
+            appClosed = true
+        }
+    }
+
+    private inner class FakeBlockingManager : BlockingManager {
+        var blocksOnEnter = true
+        var exits = 0
+
+        override suspend fun init(option: BlockOption, settings: BlockingSettings) = Unit
+        override suspend fun onEnterBlockedContent(dailyUsageMillis: Long): Boolean = blocksOnEnter
+        override suspend fun shouldBlockContent(): Boolean = true
+        override suspend fun onPeriodicCheck(elapsedTime: Long): BlockingResult {
+            sessionTracker.getDailyUsage()
+            return BlockingResult.BlockNow
+        }
+
+        override suspend fun onExitBlockedContent(sessionStartMillis: Long, sessionEndMillis: Long) {
+            exits++
+        }
+    }
+
+    private companion object {
+        const val INSTAGRAM = "com.instagram.android"
+        const val FACEBOOK = "com.facebook.katana"
+    }
+}
+
+/** Records the service's looks at the screen and Back presses in the order they happened. */
+@Implements(android.accessibilityservice.AccessibilityService::class)
+class RecordingAccessibilityService : ShadowAccessibilityService() {
+    val actions = mutableListOf<String>()
+
+    @Implementation
+    override fun getWindows(): List<AccessibilityWindowInfo> {
+        actions += "read"
+        return super.getWindows()
+    }
+
+    @Implementation
+    override fun performGlobalAction(action: Int): Boolean {
+        if (action == GLOBAL_ACTION_BACK) actions += "back"
+        return super.performGlobalAction(action)
+    }
+}
