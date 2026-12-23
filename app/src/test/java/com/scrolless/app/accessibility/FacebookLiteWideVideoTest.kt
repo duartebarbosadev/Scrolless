@@ -64,13 +64,9 @@ class FacebookLiteWideVideoTest {
     }
 
     @Test
-    fun `a wide Reel stays a Reel while the window turns back from full screen`() {
+    fun `a wide video reached by swiping stays a Reel while the window turns back from full screen`() {
         for (angle in turningAngles) {
             assertBlocked(true, listTop = searchViewerTop, canScrollBack = true, button = fullscreenButton, angle = angle)
-        }
-        // Turned further than this, the Reels tab's list is too narrow for the window to look like a Reel at all.
-        for (angle in 5..50 step 5) {
-            assertBlocked(true, listTop = reelsTabTop, button = fullscreenButton, angle = angle)
         }
     }
 
@@ -88,11 +84,21 @@ class FacebookLiteWideVideoTest {
         assertBlocked(false, listTop = searchViewerTop, button = fullscreenButton, angle = 14, windowAngle = 0)
     }
 
-    /** Also on a busy phone, the turn can end after the list was read and before main_layout is. */
+    /** The list and the player are read first, so the window can turn further, or end its turn, before main_layout is read. */
     @Test
-    fun `a wide video plays on when the turn ends while the screen is read`() {
-        assertBlocked(false, listTop = searchViewerTop, button = fullscreenButton, angle = 6, containerAngle = 0)
-        assertBlocked(false, listTop = searchViewerTop, button = fullscreenButton, angle = 24, containerAngle = 0)
+    fun `a wide video plays on when the window turns while the screen is read`() {
+        for (angle in 0..90) {
+            for (containerAngle in setOf(0, (angle - 8).coerceAtLeast(0), (angle - 1).coerceAtLeast(0), angle + 1, angle + 8)) {
+                assertBlocked(
+                    false,
+                    listTop = searchViewerTop,
+                    button = fullscreenButton,
+                    angle = angle,
+                    containerAngle = containerAngle.coerceAtMost(90),
+                    message = "list at $angle, main_layout at $containerAngle",
+                )
+            }
+        }
     }
 
     @Test

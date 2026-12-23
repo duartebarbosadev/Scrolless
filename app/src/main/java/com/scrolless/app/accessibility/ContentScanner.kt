@@ -535,7 +535,12 @@ internal class ContentScanner(
         if (AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD in list.actionList) return false
         val container = findAccessibilityNodeInfosByViewId(app.getViewId(rule.atTopOf)).firstOrNull(::isNodeVisibleToTheUser)
             ?: return false
-        if (list.screenBounds().top > container.screenBounds().top) return false
+        val listBounds = list.screenBounds()
+        val containerBounds = container.screenBounds()
+        // Going in or out of the full-screen player turns the window. Until that ends its views are slanted and stick out of the
+        // screen. They are read one after the other, each at its own angle, so their tops can't be compared.
+        val isTurning = listBounds.left < 0 || containerBounds.left < 0
+        if (!isTurning && listBounds.top > containerBounds.top) return false
 
         val playerBounds = player.screenBounds()
         val nodesToVisit = ArrayDeque(listOf(list))
@@ -544,7 +549,7 @@ internal class ContentScanner(
             if (node.className?.toString() == rule.fullscreenButtonClassName &&
                 node.isClickable &&
                 isNodeVisibleToTheUser(node) &&
-                node.screenBounds().isFullscreenButtonOf(playerBounds)
+                node.screenBounds().isFullscreenButtonOf(playerBounds, isTurning)
             ) {
                 return true
             }
@@ -554,12 +559,11 @@ internal class ContentScanner(
     }
 
     /** Small and centered in the lower half of [player], unlike the round buttons at its side and the full-width rows under it. */
-    private fun Rect.isFullscreenButtonOf(player: Rect): Boolean {
+    private fun Rect.isFullscreenButtonOf(player: Rect, isTurning: Boolean): Boolean {
         if (!player.contains(this) || width() >= player.width() / 2) return false
         val fromCenterX = abs(centerX() - player.centerX())
-        // Leaving the full-screen player turns the window back. Until that ends the player is slanted and sticks out of the
-        // screen, and the button can be on any side of its center. Only the distance between them stays the same.
-        if (player.left < 0) {
+        // The button can then be on any side of the player's center. Only the distance between them stays the same.
+        if (isTurning) {
             val distance = hypot(fromCenterX.toFloat(), (centerY() - player.centerY()).toFloat())
             return distance <= max(player.width(), player.height()) * TURNING_BUTTON_DISTANCE
         }
