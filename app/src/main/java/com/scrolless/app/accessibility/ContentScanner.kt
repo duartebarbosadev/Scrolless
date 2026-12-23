@@ -79,7 +79,7 @@ internal class ContentScanner(
         foregroundApp: ResolvedBlockableApp?,
         activeCover: ContentCover? = null,
     ): Result {
-        val appWindows = AppWindows(service.windows)
+        val appWindows = readWindows()
         val trackedAppExited = trackedApp?.coverDetector != null && !appWindows.isVisible(trackedApp)
 
         // Window-change events often omit package info, and synthetic rescans have no event.
@@ -216,15 +216,21 @@ internal class ContentScanner(
 
     /** Looks for blocked content across all visible windows of [blockableApp]. */
     fun findVisibleBlockedContent(blockableApp: ResolvedBlockableApp, activeCover: ContentCover? = null): DetectedBlockedContent? {
-        val appWindows = AppWindows(service.windows)
+        val appWindows = readWindows()
         return appWindows.roots.values.firstNotNullOfOrNull { it?.detectContent(blockableApp, appWindows, activeCover) }
     }
 
     /** Checks for an app window; cover-based apps must also have foreground focus. */
-    fun isAppVisible(app: ResolvedBlockableApp): Boolean = AppWindows(service.windows).isVisible(app)
+    fun isAppVisible(app: ResolvedBlockableApp): Boolean = readWindows().isVisible(app)
+
+    /** The app that was in front when the windows were last read. Asking for it doesn't read them again. */
+    var lastForegroundPackage: String? = null
+        private set
+
+    private fun readWindows() = AppWindows(service.windows).also { lastForegroundPackage = it.foregroundPackage }
 
     /** Checks if the user is in [app], so Back and Home go to it. Its own dialogs and sheets count; the keyboard isn't an app. */
-    fun isAppInFront(app: ResolvedBlockableApp): Boolean = AppWindows(service.windows).foregroundPackage == app.packageId
+    fun isAppInFront(app: ResolvedBlockableApp): Boolean = readWindows().foregroundPackage == app.packageId
 
     /**
      * Captures a synchronous snapshot of application windows.
