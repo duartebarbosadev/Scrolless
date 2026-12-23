@@ -46,42 +46,62 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.scrolless.app.core.model.BlockedHours
+import com.scrolless.app.core.model.BlockedWindow
 import com.scrolless.app.designsystem.theme.ScrollessTheme
 import com.scrolless.app.designsystem.tooling.DevicePreviews
-import com.scrolless.app.designsystem.util.formatMinutes
 import com.scrolless.app.feature.home.R
+import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlinx.coroutines.delay
 
 /**
- * The hours that block shorts whatever the mode: what they are, or while one is on, when it ends.
+ * The hours that block shorts whatever the mode, summed up in a line: when the block that's on now
+ * ends, if it ever does, the rows' times and days, or with rows on different days, how many and when the next starts.
  * While [isPaused] nothing is blocked, so it shows the hours as if none were on. Tapping it edits them.
  */
 @Composable
 internal fun BlockedHoursCard(blockedHours: BlockedHours, isPaused: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val now by rememberLocalTime()
-    val blockEnd = if (isPaused) null else blockedHours.endOfBlockAt(now)
-    val ranges = blockedHours.ranges()
-    val status = when {
-        blockedHours.isEmpty -> stringResource(R.string.blocked_hours_card_empty)
+    val locale = LocalConfiguration.current.locales[0]
+    val week = remember(locale) { weekDays(locale) }
+    val dayNames = DayOfWeek.entries.associateWith { it.shortLabel() }
+    fun LocalDateTime.label(showDay: Boolean) =
+        if (showDay) "${dayNames.getValue(dayOfWeek)} ${toLocalTime().toLabel()}" else toLocalTime().toLabel()
 
-        blockEnd != null -> stringResource(R.string.blocked_hours_card_now, blockEnd.toLabel())
+    val summary = summarize(blockedHours, now, isPaused)
+    val status = when (summary) {
+        BlockedHoursSummary.Empty -> stringResource(R.string.blocked_hours_card_empty)
 
-        // Too many ranges to read at a glance become the total a day
-        ranges.size <= 2 -> stringResource(
-            R.string.blocked_hours_card_ranges,
-            ranges.joinToString(", ") { (start, end) -> "${start.toLabel()}–${end.toLabel()}" },
-        )
+        BlockedHoursSummary.AlwaysOn -> stringResource(R.string.blocked_hours_card_always)
 
-        else -> stringResource(R.string.blocked_hours_card_total, blockedHours.blockedPerDay.toMinutes().toInt().formatMinutes())
+        is BlockedHoursSummary.OnUntil -> stringResource(R.string.blocked_hours_card_now, summary.end.label(summary.showDay))
+
+        is BlockedHoursSummary.Times -> {
+            val allDay = stringResource(R.string.blocked_hours_card_all_day)
+            val times = summary.windows.joinToString(", ") {
+                if (it.isAllDay()) allDay else "${it.start.toLabel()}–${it.end.toLabel()}"
+            }
+            if (summary.days == null) {
+                stringResource(R.string.blocked_hours_card_ranges, times)
+            } else {
+                stringResource(R.string.blocked_hours_card_ranges_on_days, times, formatDays(summary.days, week, dayNames))
+            }
+        }
+
+        is BlockedHoursSummary.Schedules -> {
+            val next = summary.next.label(summary.showDay)
+            pluralStringResource(R.plurals.blocked_hours_card_schedules_next, summary.count, summary.count, next)
+        }
     }
     // Stands out while it's blocking, since that's what explains why shorts are blocked right now
-    val blockingNow = blockEnd != null
+    val blockingNow = summary is BlockedHoursSummary.OnUntil || summary is BlockedHoursSummary.AlwaysOn
     val accent = MaterialTheme.colorScheme.primary
     val containerColor by animateColorAsState(
         targetValue = if (blockingNow) {
@@ -174,6 +194,65 @@ private const val LOCK_SNAP_START_SCALE = 0.6f
 
 private fun LocalTime.toLabel(): String = "%02d:%02d".format(hour, minute)
 
+/** 00:00 to 00:00, all of each of its days. Other windows that end where they start run into the next day, so show their times. */
+private fun BlockedWindow.isAllDay() = start == LocalTime.MIDNIGHT && end == LocalTime.MIDNIGHT
+
+/** What the card says about some blocked hours. */
+internal sealed interface BlockedHoursSummary {
+
+    data object Empty : BlockedHoursSummary
+
+    /** Blocking now and never stops: the whole day, every day. */
+    data object AlwaysOn : BlockedHoursSummary
+
+    /** Blocking now, until [end], which names its day when [showDay]. */
+    data class OnUntil(val end: LocalDateTime, val showDay: Boolean) : BlockedHoursSummary
+
+    /** Up to two rows on the same [days], or every day when `null`, listed by their times. */
+    data class Times(val windows: List<BlockedWindow>, val days: Set<DayOfWeek>?) : BlockedHoursSummary
+
+    /** Rows too many or too different to list: how many, and when the [next] block starts, which names its day when [showDay]. */
+    data class Schedules(val count: Int, val next: LocalDateTime, val showDay: Boolean) : BlockedHoursSummary
+}
+
+/** What the card says about [blockedHours] at [now]. While [isPaused] nothing counts as blocking now. */
+internal fun summarize(blockedHours: BlockedHours, now: LocalDateTime, isPaused: Boolean): BlockedHoursSummary {
+    val windows = blockedHours.windows
+    val blockedAtNow = blockedHours.isBlockedAt(now)
+    val end = if (blockedAtNow) blockedHours.endOfBlockAt(now) else null
+    val days = windows.map { it.days }.distinct().singleOrNull()
+    return when {
+        blockedHours.isEmpty -> BlockedHoursSummary.Empty
+
+        // The whole day every day, however the rows split it, never ends and has no next start
+        blockedAtNow && end == null -> if (isPaused) {
+            BlockedHoursSummary.Times(listOf(BlockedWindow(LocalTime.MIDNIGHT, LocalTime.MIDNIGHT, DayOfWeek.entries.toSet())), days = null)
+        } else {
+            BlockedHoursSummary.AlwaysOn
+        }
+
+        // A bare time reads as its next one, so an end further off than that names its day
+        end != null && !isPaused -> BlockedHoursSummary.OnUntil(end, showDay = isADayOrMoreAway(now, end))
+
+        days != null && windows.size <= MAX_LISTED_WINDOWS -> BlockedHoursSummary.Times(
+            windows = windows.sortedBy { it.start },
+            days = days.takeIf { it.size < DayOfWeek.entries.size },
+        )
+
+        else -> {
+            // Some time isn't blocked, so a block always starts again
+            val next = checkNotNull(blockedHours.nextBlockAfter(now))
+            BlockedHoursSummary.Schedules(windows.size, next, showDay = isADayOrMoreAway(now, next))
+        }
+    }
+}
+
+/** More rows than this don't fit a line, so the card counts them instead. */
+private const val MAX_LISTED_WINDOWS = 2
+
+/** Whether [end] is a day or more after [now], so its time alone would read as an earlier one. */
+private fun isADayOrMoreAway(now: LocalDateTime, end: LocalDateTime): Boolean = !end.isBefore(now.plusDays(1))
+
 /** The local time, updated every minute, so anything showing the current hour changes on time. */
 @Composable
 internal fun rememberLocalTime(): State<LocalDateTime> {
@@ -194,7 +273,24 @@ private fun BlockedHoursCardPreview() {
     ScrollessTheme(darkTheme = true) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BlockedHoursCard(blockedHours = BlockedHours.NONE, isPaused = false, onClick = {})
-            BlockedHoursCard(blockedHours = BlockedHours.range(LocalTime.of(9, 0), LocalTime.of(17, 0)), isPaused = false, onClick = {})
+            BlockedHoursCard(
+                blockedHours = BlockedHours(listOf(BlockedWindow(LocalTime.of(9, 0), LocalTime.of(17, 0), DayOfWeek.entries.toSet()))),
+                isPaused = false,
+                onClick = {},
+            )
+            BlockedHoursCard(
+                blockedHours = BlockedHours(
+                    listOf(
+                        BlockedWindow(
+                            LocalTime.of(9, 0), LocalTime.of(18, 0),
+                            DayOfWeek.entries.toSet() - DayOfWeek.SATURDAY - DayOfWeek.SUNDAY,
+                        ),
+                        BlockedWindow(LocalTime.of(23, 0), LocalTime.of(7, 0), DayOfWeek.entries.toSet()),
+                    ),
+                ),
+                isPaused = false,
+                onClick = {},
+            )
         }
     }
 }

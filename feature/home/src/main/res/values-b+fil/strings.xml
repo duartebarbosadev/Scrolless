@@ -38,6 +38,23 @@
     <string name="background_step_description">Isinasara ng ilang phone ang Scrolless sa background, kaya humihinto ang pag-block.</string>
     <string name="background_step_title">Panatilihing Tumatakbo ang Scrolless</string>
     <string name="block_all">I-block\nlahat</string>
+    <string name="blocked_hours_title">Mga oras ng pag-block</string>
+    <string name="blocked_hours_card_empty">I-block ang shorts sa mga takdang oras, tulad ng gabi</string>
+    <string name="blocked_hours_card_ranges">%1$s · araw-araw</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Naka-on ngayon, hanggang %1$s</string>
+    <string name="blocked_hours_card_always">Palaging naka-on</string>
+    <string name="blocked_hours_card_all_day">Buong araw</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d iskedyul · susunod: %2$s</item>
+        <item quantity="other">%1$d iskedyul · susunod: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Mananatiling naka-block ang shorts sa mga oras na ito sa mga araw na pipiliin mo para sa bawat isa, anuman ang mode mo.</string>
+    <string name="blocked_hours_add">Magdagdag ng oras</string>
+    <string name="blocked_hours_to">–</string>
+    <string name="blocked_hours_remove">Alisin</string>
+    <string name="blocked_hours_dialog_cancel">Kanselahin</string>
+    <string name="blocked_hours_dialog_save">I-save</string>
     <string name="close">Isara</string>
     <string name="daily_limit">Arawang\nlimit</string>
     <string name="get_started">Magsimula</string>

@@ -38,6 +38,24 @@
     <string name="background_step_description">Unele telefoane închid Scrolless în fundal, ceea ce oprește blocarea.</string>
     <string name="background_step_title">Menține Scrolless activ</string>
     <string name="block_all">Blochează\ntot</string>
+    <string name="blocked_hours_title">Ore de blocare</string>
+    <string name="blocked_hours_card_empty">Blochează videoclipurile scurte la anumite ore, de exemplu noaptea</string>
+    <string name="blocked_hours_card_ranges">%1$s · în fiecare zi</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Activ acum, până la %1$s</string>
+    <string name="blocked_hours_card_always">Mereu activ</string>
+    <string name="blocked_hours_card_all_day">Toată ziua</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d program · următorul: %2$s</item>
+        <item quantity="few">%1$d programe · următorul: %2$s</item>
+        <item quantity="other">%1$d de programe · următorul: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Videoclipurile scurte rămân blocate la aceste ore, în zilele alese pentru fiecare program, indiferent de mod.</string>
+    <string name="blocked_hours_add">Adaugă un program</string>
+    <string name="blocked_hours_to">până la</string>
+    <string name="blocked_hours_remove">Elimină</string>
+    <string name="blocked_hours_dialog_cancel">Anulează</string>
+    <string name="blocked_hours_dialog_save">Salvează</string>
     <string name="close">Închide</string>
     <string name="daily_limit">Limită\nzilnică</string>
     <string name="daily_limit_configure_time_content_description">Configurează timpul limitei zilnice</string>

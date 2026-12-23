@@ -38,6 +38,23 @@
     <string name="background_step_description">Egyes telefonok bezárják a Scrolless alkalmazást a háttérben, ami leállítja a blokkolást.</string>
     <string name="background_step_title">Tartsd futásban a Scrolless alkalmazást</string>
     <string name="block_all">Összes\nblokkolása</string>
+    <string name="blocked_hours_title">Blokkolt időszakok</string>
+    <string name="blocked_hours_card_empty">Rövid videók blokkolása megadott időben, például éjszaka</string>
+    <string name="blocked_hours_card_ranges">%1$s · minden nap</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Most aktív, vége: %1$s</string>
+    <string name="blocked_hours_card_always">Mindig aktív</string>
+    <string name="blocked_hours_card_all_day">Egész nap</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d időszak · következő: %2$s</item>
+        <item quantity="other">%1$d időszak · következő: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">A rövid videók ezekben az időszakokban blokkolva maradnak az egyes időszakokhoz kiválasztott napokon, bármelyik módban is vagy.</string>
+    <string name="blocked_hours_add">Időszak hozzáadása</string>
+    <string name="blocked_hours_to">–</string>
+    <string name="blocked_hours_remove">Eltávolítás</string>
+    <string name="blocked_hours_dialog_cancel">Mégse</string>
+    <string name="blocked_hours_dialog_save">Mentés</string>
     <string name="close">Bezárás</string>
     <string name="daily_limit">Napi\nlimit</string>
     <string name="daily_limit_configure_time_content_description">Napi limit idő konfigurálása</string>

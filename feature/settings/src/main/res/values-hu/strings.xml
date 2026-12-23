@@ -26,7 +26,7 @@
         <item quantity="one">%1$d perc</item>
     </plurals>
     <string name="settings_allow_videos_sent_by_dms_description">Ne legyenek blokkolva a DM-ben küldött videók.</string>
-    <string name="settings_allow_videos_sent_by_dms_note">A TikTok Lite nem támogatott</string>
+    <string name="settings_allow_videos_sent_by_dms_note">Jelenleg az Instagramon és a TikTokon támogatott.</string>
     <string name="settings_allow_videos_sent_by_dms_title">DM-ben küldött videók</string>
     <string name="settings_show_onscreen_timer_description">Tartsd láthatóan a lebegő időzítőt rövid videók nézése közben.</string>
     <string name="settings_show_onscreen_timer_title">Képernyőn megjelenő időzítő</string>

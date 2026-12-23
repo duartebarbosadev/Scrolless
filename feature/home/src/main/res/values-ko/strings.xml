@@ -38,6 +38,22 @@
     <string name="background_step_description">일부 휴대전화는 백그라운드에서 Scrolless를 종료해 차단이 중지돼요.</string>
     <string name="background_step_title">Scrolless 계속 실행하기</string>
     <string name="block_all">모두\n차단</string>
+    <string name="blocked_hours_title">차단 시간</string>
+    <string name="blocked_hours_card_empty">밤 시간대 등 정해진 시간에 짧은 동영상을 차단해요</string>
+    <string name="blocked_hours_card_ranges">매일 %1$s</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">지금 차단 중, %1$s까지</string>
+    <string name="blocked_hours_card_always">항상 차단 중</string>
+    <string name="blocked_hours_card_all_day">하루 종일</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="other">일정 %1$d개 · 다음: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">어떤 모드에서든 시간대별로 선택한 요일의 이 시간에는 짧은 동영상이 차단돼요.</string>
+    <string name="blocked_hours_add">차단 시간 추가</string>
+    <string name="blocked_hours_to">~</string>
+    <string name="blocked_hours_remove">삭제</string>
+    <string name="blocked_hours_dialog_cancel">취소</string>
+    <string name="blocked_hours_dialog_save">저장</string>
     <string name="close">닫기</string>
     <string name="daily_limit">일일\n한도</string>
     <string name="daily_limit_configure_time_content_description">일일 한도 시간 설정</string>

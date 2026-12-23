@@ -34,6 +34,8 @@ import org.robolectric.shadows.ShadowAccessibilityNodeInfo
  *
  * [viewId] is the resource name without the package prefix, such as `reel_viewer_root`.
  * [visible] controls the root node's visibility; the window remains present in the service's window list.
+ * [childViewIds] adds a visible child under the root for each ID, for rules that need several views at once.
+ * [content] adds the views inside the root node.
  */
 internal fun AccessibilityService.showTestWindow(
     packageId: String,
@@ -42,40 +44,82 @@ internal fun AccessibilityService.showTestWindow(
     windowTitle: String? = null,
     visible: Boolean = true,
     windowId: Int = 1,
-) {
-    val root = if (Build.VERSION.SDK_INT >= 33) {
-        AccessibilityNodeInfo()
-    } else {
-        @Suppress("DEPRECATION")
-        AccessibilityNodeInfo.obtain()
-    }
-    root.apply {
-        setSource(android.view.View(this@showTestWindow))
+    childViewIds: List<String> = emptyList(),
+    content: AccessibilityNodeInfo.() -> Unit = {},
+) = showTestWindows(
+    testWindow(packageId, viewId, contentDescription, windowTitle, visible, windowId, childViewIds = childViewIds, content = content),
+)
+
+/**
+ * Builds one synthetic app window, as [showTestWindow] describes.
+ * With [focused] false the window stays on screen but isn't the one the user is in, like the other half of a split screen.
+ */
+internal fun AccessibilityService.testWindow(
+    packageId: String,
+    viewId: String? = null,
+    contentDescription: String? = null,
+    windowTitle: String? = null,
+    visible: Boolean = true,
+    windowId: Int = 1,
+    focused: Boolean = true,
+    childViewIds: List<String> = emptyList(),
+    content: AccessibilityNodeInfo.() -> Unit = {},
+): AccessibilityWindowInfo {
+    val root = testNode().apply {
+        setSource(android.view.View(this@testWindow))
         packageName = packageId
         viewIdResourceName = viewId?.let { "$packageId:id/$it" }
         this.contentDescription = contentDescription
         isVisibleToUser = visible
         setBoundsInScreen(Rect(0, 97, 1080, 2298))
     }
+    childViewIds.forEach { childId ->
+        val child = testNode().apply {
+            setSource(android.view.View(this@testWindow))
+            packageName = packageId
+            viewIdResourceName = "$packageId:id/$childId"
+            isVisibleToUser = true
+            setBoundsInScreen(Rect(0, 97, 1080, 300))
+        }
+        shadowOf(root).addChild(child)
+    }
     val window = AccessibilityWindowInfo.obtain()
     shadowOf(window).apply {
         setId(windowId)
         setRoot(root)
         setType(AccessibilityWindowInfo.TYPE_APPLICATION)
-        setActive(true)
-        setFocused(true)
+        setActive(focused)
+        setFocused(focused)
         if (windowTitle != null) setTitle(windowTitle)
     }
     shadowOf(root).setAccessibilityWindowInfo(window)
+    root.content()
+    return window
+}
+
+/** Replaces the service's windows with [windows], all on screen at once. The focused one is the active window. */
+internal fun AccessibilityService.showTestWindows(vararg windows: AccessibilityWindowInfo) {
+    val active = windows.firstOrNull { it.isFocused } ?: windows.first()
     shadowOf(this).apply {
-        setRootInActiveWindow(root)
-        setWindows(listOf(window))
+        setRootInActiveWindow(active.root)
+        setWindows(windows.toList())
     }
 }
 
+internal fun testNode(): AccessibilityNodeInfo = if (Build.VERSION.SDK_INT >= 33) {
+    AccessibilityNodeInfo()
+} else {
+    @Suppress("DEPRECATION")
+    AccessibilityNodeInfo.obtain()
+}
+
 class TestAccessibilityService : AccessibilityService() {
+    /** The node returned as the input focus, which Robolectric can't look up on its own. */
+    var inputFocus: AccessibilityNodeInfo? = null
+
     override fun onAccessibilityEvent(event: AccessibilityEvent) = Unit
     override fun onInterrupt() = Unit
+    override fun findFocus(focus: Int): AccessibilityNodeInfo? = inputFocus.takeIf { focus == AccessibilityNodeInfo.FOCUS_INPUT }
 }
 
 /**
@@ -88,6 +132,10 @@ class IndexedTestNode : ShadowAccessibilityNodeInfo() {
 
     @Suppress("unused")
     @Implementation
-    fun findAccessibilityNodeInfosByViewId(viewId: String): List<AccessibilityNodeInfo> =
-        if (node.viewIdResourceName == viewId) listOf(node) else emptyList()
+    fun findAccessibilityNodeInfosByViewId(viewId: String): List<AccessibilityNodeInfo> = buildList {
+        if (node.viewIdResourceName == viewId) add(node)
+        for (index in 0 until node.childCount) {
+            node.getChild(index)?.let { addAll(it.findAccessibilityNodeInfosByViewId(viewId)) }
+        }
+    }
 }

@@ -38,6 +38,23 @@
     <string name="background_step_description">Sommige telefoons sluiten Scrolless op de achtergrond, waardoor het blokkeren stopt.</string>
     <string name="background_step_title">Houd Scrolless actief</string>
     <string name="block_all">Alles\nblokkeren</string>
+    <string name="blocked_hours_title">Blokkeertijden</string>
+    <string name="blocked_hours_card_empty">Blokkeer korte video\'s op vaste tijden, zoals \'s nachts</string>
+    <string name="blocked_hours_card_ranges">%1$s · elke dag</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Nu actief, tot %1$s</string>
+    <string name="blocked_hours_card_always">Altijd actief</string>
+    <string name="blocked_hours_card_all_day">Hele dag</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d blokkeertijd · volgende: %2$s</item>
+        <item quantity="other">%1$d blokkeertijden · volgende: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Korte video\'s blijven op deze tijden geblokkeerd op de dagen die je per blokkeertijd kiest, welke modus je ook gebruikt.</string>
+    <string name="blocked_hours_add">Blokkeertijd toevoegen</string>
+    <string name="blocked_hours_to">tot</string>
+    <string name="blocked_hours_remove">Verwijderen</string>
+    <string name="blocked_hours_dialog_cancel">Annuleren</string>
+    <string name="blocked_hours_dialog_save">Opslaan</string>
     <string name="close">Sluiten</string>
     <string name="daily_limit">Dagelijkse\nlimiet</string>
     <string name="daily_limit_configure_time_content_description">Configureer dagelijkse limiettijd</string>

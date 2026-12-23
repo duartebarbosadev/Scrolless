@@ -25,7 +25,7 @@
         <item quantity="other">%1$d นาที</item>
     </plurals>
     <string name="settings_allow_videos_sent_by_dms_description">ไม่บล็อกวิดีโอที่ส่งมาในข้อความส่วนตัว</string>
-    <string name="settings_allow_videos_sent_by_dms_note">ไม่รองรับใน TikTok Lite</string>
+    <string name="settings_allow_videos_sent_by_dms_note">ปัจจุบันรองรับบน Instagram และ TikTok</string>
     <string name="settings_allow_videos_sent_by_dms_title">วิดีโอในข้อความส่วนตัว</string>
     <string name="settings_show_onscreen_timer_description">แสดงตัวจับเวลาลอยไว้บนหน้าจอขณะดูวิดีโอสั้น</string>
     <string name="settings_show_onscreen_timer_title">แสดงตัวจับเวลาบนหน้าจอ</string>

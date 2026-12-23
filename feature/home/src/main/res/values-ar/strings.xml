@@ -38,6 +38,27 @@
     <string name="background_step_description">تُغلق بعض الهواتف Scrolless في الخلفية، مما يوقف الحظر.</string>
     <string name="background_step_title">إبقاء Scrolless قيد التشغيل</string>
     <string name="block_all">حظر\nالكل</string>
+    <string name="blocked_hours_title">ساعات الحظر</string>
+    <string name="blocked_hours_card_empty">حظر الفيديوهات القصيرة في أوقات محددة، مثل الليل</string>
+    <string name="blocked_hours_card_ranges">%1$s · كل يوم</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">مفعّل الآن حتى %1$s</string>
+    <string name="blocked_hours_card_always">مفعّل طوال الوقت</string>
+    <string name="blocked_hours_card_all_day">طوال اليوم</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="zero">%1$d فترة · التالية: %2$s</item>
+        <item quantity="one">%1$d فترة · التالية: %2$s</item>
+        <item quantity="two">%1$d فترتان · التالية: %2$s</item>
+        <item quantity="few">%1$d فترات · التالية: %2$s</item>
+        <item quantity="many">%1$d فترة · التالية: %2$s</item>
+        <item quantity="other">%1$d فترة · التالية: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">تبقى الفيديوهات القصيرة محظورة في هذه الأوقات وفي الأيام التي تختارها لكل منها، أيًا كان الوضع المستخدم.</string>
+    <string name="blocked_hours_add">إضافة فترة حظر</string>
+    <string name="blocked_hours_to">إلى</string>
+    <string name="blocked_hours_remove">إزالة</string>
+    <string name="blocked_hours_dialog_cancel">إلغاء</string>
+    <string name="blocked_hours_dialog_save">حفظ</string>
     <string name="close">إغلاق</string>
     <string name="daily_limit">الحد\nاليومي</string>
     <string name="get_started">لنبدأ</string>

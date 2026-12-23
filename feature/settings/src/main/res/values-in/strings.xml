@@ -19,7 +19,7 @@
     <string name="back">Kembali</string>
     <string name="settings">Setelan</string>
     <string name="settings_allow_videos_sent_by_dms_description">Jangan blokir video yang dikirim lewat pesan pribadi.</string>
-    <string name="settings_allow_videos_sent_by_dms_note">Tidak didukung di TikTok Lite</string>
+    <string name="settings_allow_videos_sent_by_dms_note">Saat ini didukung di Instagram dan TikTok.</string>
     <string name="settings_allow_videos_sent_by_dms_title">Video di pesan pribadi</string>
     <string name="settings_pause_duration_description">Berapa lama pemblokiran dijeda saat kamu mengetuk Jeda.</string>
     <string name="settings_pause_duration_title">Durasi jeda</string>

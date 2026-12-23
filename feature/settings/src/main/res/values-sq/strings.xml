@@ -19,7 +19,7 @@
     <string name="back">Prapa</string>
     <string name="settings">Cilësimet</string>
     <string name="settings_allow_videos_sent_by_dms_description">Mos blloko videot e dërguara në mesazhe private.</string>
-    <string name="settings_allow_videos_sent_by_dms_note">Nuk mbështetet në TikTok Lite</string>
+    <string name="settings_allow_videos_sent_by_dms_note">Aktualisht mbështetet në Instagram dhe TikTok.</string>
     <string name="settings_allow_videos_sent_by_dms_title">Videot në mesazhe private</string>
     <string name="settings_pause_duration_description">Sa gjatë pezullohet bllokimi kur troket \"Pauzë\".</string>
     <string name="settings_pause_duration_title">Kohëzgjatja e pauzës</string>

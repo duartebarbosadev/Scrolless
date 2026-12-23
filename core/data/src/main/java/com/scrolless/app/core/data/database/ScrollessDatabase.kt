@@ -37,7 +37,12 @@ import com.scrolless.app.core.data.database.model.UserSettingsEntity
     version = 13,
     exportSchema = false,
 )
-@TypeConverters(LocalDateTypeConverters::class, BlockableAppTypeConverters::class, LocalDateTimeTypeConverters::class)
+@TypeConverters(
+    LocalDateTypeConverters::class,
+    BlockableAppTypeConverters::class,
+    LocalDateTimeTypeConverters::class,
+    BlockedHoursTypeConverters::class,
+)
 abstract class ScrollessDatabase : RoomDatabase() {
     abstract fun userSettingsDao(): UserSettingsDao
 
@@ -317,7 +322,7 @@ abstract class ScrollessDatabase : RoomDatabase() {
         }
         val MIGRATION_12_13 = object : Migration(12, 13) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE user_settings ADD COLUMN blocked_hours INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE user_settings ADD COLUMN blocked_hours TEXT NOT NULL DEFAULT ''")
             }
         }
     }

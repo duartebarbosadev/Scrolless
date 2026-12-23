@@ -19,7 +19,7 @@
     <string name="back">Bumalik</string>
     <string name="settings">Settings</string>
     <string name="settings_allow_videos_sent_by_dms_description">Huwag i-block ang mga video na ipinadala sa DM.</string>
-    <string name="settings_allow_videos_sent_by_dms_note">Hindi suportado sa TikTok Lite</string>
+    <string name="settings_allow_videos_sent_by_dms_note">Kasalukuyang suportado sa Instagram at TikTok.</string>
     <string name="settings_allow_videos_sent_by_dms_title">Mga video na ipinadala sa DM</string>
     <string name="settings_pause_duration_description">Gaano katagal naka-pause ang pag-block kapag nag-tap ka ng I-pause.</string>
     <string name="settings_pause_duration_title">Tagal ng pause</string>

@@ -59,6 +59,9 @@ sealed class DetectionMethod {
      * player filling its container rather than sitting in a post with a header and buttons.
      * @property notInsideClassNames View types this view must not be inside, such as a scrolling list for a viewer
      * that shows one item at a time.
+     * @property notInsideViewIds View IDs (without the package prefix) this view must not be inside, such as another
+     * player that uses the same video view. Only checked when the rule's innermost part names view IDs, like
+     * [requireAtTopOf].
      */
     data class NodeStructure(
         val classNames: Set<String> = emptySet(),
@@ -72,6 +75,7 @@ sealed class DetectionMethod {
         val requireDirectChild: Boolean = false,
         val requireFillsParent: Boolean = false,
         val notInsideClassNames: Set<String> = emptySet(),
+        val notInsideViewIds: Set<String> = emptySet(),
         val descendant: NodeStructure? = null,
     ) : DetectionMethod() {
         init {
@@ -160,6 +164,8 @@ sealed interface ContentBlockAction {
  * @property forbiddenViewIds None of these view IDs may be visible.
  * @property replyLabelsBelowPlayer App-provided labels for a visible, enabled, non-editable reply button
  * directly below the detected player. Requires a content cover; combines with the ID rules above.
+ * @property typingFieldViewIds Text fields that hide other DM views while their keyboard opens or closes. While one
+ * of them has input focus, missing DM views don't rule a DM out.
  */
 @Immutable
 data class DmExemptionRule(
@@ -167,7 +173,23 @@ data class DmExemptionRule(
     val anyOfViewIds: Set<String> = emptySet(),
     val forbiddenViewIds: Set<String> = emptySet(),
     val replyLabelsBelowPlayer: ReplyLabels? = null,
+    val typingFieldViewIds: Set<String> = emptySet(),
 )
+
+/**
+ * Tells a wide video the user opened themselves, such as a trailer from search, from a Reel, for apps that play both in
+ * the same viewer. All of these must hold, so a wide video in the Reels tab or reached by swiping still counts as a Reel:
+ * - the player's list starts at the top of a container, while the Reels tab keeps its tab bar above the list. This is only
+ *   checked while the screen is straight, not while it turns in or out of full screen;
+ * - the list can't scroll back, so this is the video the user opened and not one they swiped to;
+ * - a full-screen button sits below the middle of the player, which the app only shows for wide videos.
+ *
+ * @property listClassName View type of the list that holds the player.
+ * @property atTopOf View ID (without the package prefix) of the container the list must start at the top of.
+ * @property fullscreenButtonClassName View type of the full-screen button. It has no ID and its label is translated.
+ */
+@Immutable
+data class OpenedWideVideoRule(val listClassName: String, val atTopOf: String, val fullscreenButtonClassName: String)
 
 /**
  * Lists supported apps, their package variants, and their default detection and blocking action.
@@ -180,6 +202,7 @@ enum class BlockableApp(
     private val blockAction: ContentBlockAction,
     private val dmExemptionRule: DmExemptionRule? = null,
     private val storiesDetectionMethod: DetectionMethod? = null,
+    private val openedWideVideoRule: OpenedWideVideoRule? = null,
 ) {
     REELS(
         packageIds = listOf("com.instagram.android"),
@@ -195,6 +218,8 @@ enum class BlockableApp(
                 "reply_bar_edittext",
             ),
             forbiddenViewIds = setOf("suggested_title"),
+            // Opening or closing the comment box's keyboard hides the DM views for a moment.
+            typingFieldViewIds = setOf("layout_comment_thread_edittext_multiline"),
         ),
     ),
     INSTAGRAM_LITE(
@@ -218,6 +243,7 @@ enum class BlockableApp(
             "com.google.android.youtube",
             "com.google.android.apps.youtube.kids",
             "app.revanced.android.youtube",
+            "app.morphe.android.youtube",
         ),
         detectionMethod = DetectionMethod.ViewId("reel_player_page_container"),
         blockAction = ContentBlockAction.PerformGlobalAction(GLOBAL_ACTION_BACK),
@@ -311,14 +337,23 @@ enum class BlockableApp(
                 ),
             ),
         ),
-        // The story viewer plays through the same "video_view", filling the app's content area from the top, and it's the
-        // only player not inside a scrolling list: feed videos, Reels and the "More videos" list all scroll, and a video
-        // passing under the top of a list can look like it starts at the top of the content.
+        // The story viewer plays through the same "video_view", filling the app's content area from the top, and it isn't
+        // inside a scrolling list: feed videos, Reels and the "More videos" list all scroll, and a video passing under the
+        // top of a list can look like it starts at the top of the content. The full-screen player of a wide video has no
+        // list either, but wraps the video in its own "videoview".
         storiesDetectionMethod = DetectionMethod.NodeStructure(
             viewIds = setOf("video_view"),
             minScreenHeightFraction = 0.6f,
             requireAtTopOf = "main_layout",
             notInsideClassNames = setOf("androidx.recyclerview.widget.RecyclerView"),
+            notInsideViewIds = setOf("videoview"),
+        ),
+        // A wide video opened from search or a post plays in the Reels viewer, inside a player as tall as a reel's. The
+        // picture's own size isn't exposed to accessibility, so the button under it is what shows that it's wide.
+        openedWideVideoRule = OpenedWideVideoRule(
+            listClassName = "androidx.recyclerview.widget.RecyclerView",
+            atTopOf = "main_layout",
+            fullscreenButtonClassName = "android.view.ViewGroup",
         ),
         blockAction = ContentBlockAction.PerformGlobalAction(GLOBAL_ACTION_BACK),
     ),
@@ -368,6 +403,8 @@ enum class BlockableApp(
 
     fun getDmExemptionRule(): DmExemptionRule? = dmExemptionRule
 
+    fun getOpenedWideVideoRule(): OpenedWideVideoRule? = openedWideVideoRule
+
     fun getPackageIds(): List<String> = packageIds
 
     fun resolvePackage(packageName: String): String? = packageName.takeIf { it in packageIds }
@@ -380,6 +417,8 @@ enum class BlockableApp(
 @Immutable
 data class ResolvedBlockableApp(val app: BlockableApp, val packageId: String) {
     val dmExemptionRule: DmExemptionRule? get() = app.getDmExemptionRule()
+
+    val openedWideVideoRule: OpenedWideVideoRule? get() = app.getOpenedWideVideoRule()
 
     fun getDetectionMethod(includeStories: Boolean = false): DetectionMethod = app.getDetectionMethod(includeStories)
 
@@ -423,6 +462,13 @@ data class ResolvedBlockableApp(val app: BlockableApp, val packageId: String) {
             ?.let { generateSequence(it) { part -> part.descendant }.last().viewIds }
             ?.takeIf { it.isNotEmpty() }
             ?.mapTo(mutableSetOf(), ::getViewId)
+
+    /** Returns the full view IDs a layout rule's views must not be inside, so the scanner can keep those parents. */
+    fun getExcludedParentViewIds(detectionMethod: DetectionMethod = getDetectionMethod()): Set<String> =
+        (detectionMethod as? DetectionMethod.NodeStructure)
+            ?.let { generateSequence(it) { part -> part.descendant }.flatMap { part -> part.notInsideViewIds } }
+            .orEmpty()
+            .mapTo(mutableSetOf(), ::getViewId)
 
     /** Returns the full view ID of the container a layout rule must start at the top of, or null if it has none. */
     fun getTopContainerViewId(detectionMethod: DetectionMethod = getDetectionMethod()): String? =
@@ -524,7 +570,8 @@ data class ResolvedBlockableApp(val app: BlockableApp, val packageId: String) {
             (!requireNotClickable || !node.isClickable) &&
             (requireAtTopOf == null || node.isAtContainerTop) &&
             (!requireFillsParent || matchedParent?.let { node.hasSameSizeAs(it) } == true) &&
-            (notInsideClassNames.isEmpty() || tree.ancestors(node).none { it.className in notInsideClassNames })
+            (notInsideClassNames.isEmpty() || tree.ancestors(node).none { it.className in notInsideClassNames }) &&
+            (notInsideViewIds.isEmpty() || tree.ancestors(node).none { parent -> notInsideViewIds.any { parent.viewId == getViewId(it) } })
 
         if (!matchesThisNode) return false
         // Related pieces must be inside this matching node, not somewhere else on the screen.

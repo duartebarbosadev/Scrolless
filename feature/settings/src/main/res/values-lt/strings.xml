@@ -19,7 +19,7 @@
     <string name="back">Atgal</string>
     <string name="settings">Nustatymai</string>
     <string name="settings_allow_videos_sent_by_dms_description">Neblokuoti vaizdo įrašų, atsiųstų privačiose žinutėse.</string>
-    <string name="settings_allow_videos_sent_by_dms_note">Nepalaikoma TikTok Lite</string>
+    <string name="settings_allow_videos_sent_by_dms_note">Šiuo metu palaikoma Instagram ir TikTok.</string>
     <string name="settings_allow_videos_sent_by_dms_title">Vaizdo įrašai privačiose žinutėse</string>
     <string name="settings_pause_duration_description">Kiek laiko blokavimas pristabdomas, kai paliečiate \"Pristabdyti\".</string>
     <string name="settings_pause_duration_title">Pristabdymo trukmė</string>

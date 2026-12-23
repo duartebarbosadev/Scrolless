@@ -38,6 +38,23 @@
     <string name="background_step_description">Manche Telefone beenden Scrolless im Hintergrund, wodurch die Blockierung stoppt.</string>
     <string name="background_step_title">Scrolless aktiv halten</string>
     <string name="block_all">Alles\nblockieren</string>
+    <string name="blocked_hours_title">Sperrzeiten</string>
+    <string name="blocked_hours_card_empty">Kurzvideos zu festen Zeiten blockieren, z. B. nachts</string>
+    <string name="blocked_hours_card_ranges">%1$s · täglich</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Jetzt aktiv, bis %1$s</string>
+    <string name="blocked_hours_card_always">Immer aktiv</string>
+    <string name="blocked_hours_card_all_day">Ganztägig</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d Sperrzeit · nächste: %2$s</item>
+        <item quantity="other">%1$d Sperrzeiten · nächste: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Kurzvideos bleiben zu diesen Zeiten an den jeweils gewählten Tagen blockiert, egal in welchem Modus du bist.</string>
+    <string name="blocked_hours_add">Sperrzeit hinzufügen</string>
+    <string name="blocked_hours_to">bis</string>
+    <string name="blocked_hours_remove">Entfernen</string>
+    <string name="blocked_hours_dialog_cancel">Abbrechen</string>
+    <string name="blocked_hours_dialog_save">Speichern</string>
     <string name="close">Schließen</string>
     <string name="daily_limit">Tages-\nLimit</string>
     <string name="daily_limit_configure_time_content_description">Tageslimit-Zeit konfigurieren</string>

@@ -16,7 +16,10 @@
  */
 package com.scrolless.app.accessibility
 
+import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
+import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME
 import com.scrolless.app.core.model.BlockableApp
+import com.scrolless.app.core.model.ContentBlockAction
 import com.scrolless.app.core.model.ResolvedBlockableApp
 import com.scrolless.app.ui.overlay.ContentCover
 import com.scrolless.app.ui.overlay.ContentCoverTarget
@@ -29,7 +32,7 @@ import org.junit.Test
 class ContentSessionTest {
     private val app = ResolvedBlockableApp(BlockableApp.TIKTOK, "com.zhiliaoapp.musically")
     private val cover = ContentCover(ContentCoverTarget.Screen(ContentBounds(0, 0, 1080, 2160)), 1, 2)
-    private val content = DetectedBlockedContent(app, false, cover)
+    private val content = DetectedBlockedContent(app, DmExemption.DoesNotApply, cover)
 
     @Test
     fun `covering finishes viewing only once`() {
@@ -53,10 +56,35 @@ class ContentSessionTest {
 
     @Test
     fun `suppressed content still records viewing time`() {
-        val session = ContentSession(content.copy(blockingSuppressed = true), 1_000)
+        val session = ContentSession(content.copy(dmExemption = DmExemption.Applies), 1_000)
 
         assertTrue(session.blockingSuppressed)
         assertEquals(5_000L, session.finish(6_000)!!.durationMillis)
+    }
+
+    @Test
+    fun `a DM video stays allowed while the app hides the signs it came from a DM`() {
+        val shared = content.copy(dmExemption = DmExemption.Applies)
+        val controlsHidden = content.copy(dmExemption = DmExemption.Unclear)
+
+        assertTrue(controlsHidden.keepingDmExemptionOf(shared).blockingSuppressed)
+    }
+
+    @Test
+    fun `a sign the video is not from a DM ends the allowance`() {
+        val shared = content.copy(dmExemption = DmExemption.Applies)
+        val suggested = content.copy(dmExemption = DmExemption.DoesNotApply)
+
+        assertFalse(suggested.keepingDmExemptionOf(shared).blockingSuppressed)
+    }
+
+    @Test
+    fun `an unclear video is blocked unless the session already showed it came from a DM`() {
+        val unclear = content.copy(dmExemption = DmExemption.Unclear)
+
+        assertFalse(unclear.blockingSuppressed)
+        assertFalse(unclear.keepingDmExemptionOf(unclear).blockingSuppressed)
+        assertFalse(unclear.keepingDmExemptionOf(content).blockingSuppressed)
     }
 
     @Test
@@ -73,5 +101,17 @@ class ContentSessionTest {
         val session = ContentSession(content, 10_000)
 
         assertEquals(0L, session.finish(1_000)!!.durationMillis)
+    }
+
+    @Test
+    fun `sends home after two backs in one visit`() {
+        val shorts = content.copy(app = ResolvedBlockableApp(BlockableApp.SHORTS, "com.google.android.youtube"), cover = null)
+        val back = shorts.blockAction as ContentBlockAction.PerformGlobalAction
+        val session = ContentSession(shorts, 1_000)
+
+        assertEquals(GLOBAL_ACTION_BACK, session.nextGlobalAction(back))
+        assertEquals(GLOBAL_ACTION_BACK, session.nextGlobalAction(back))
+        assertEquals(GLOBAL_ACTION_HOME, session.nextGlobalAction(back))
+        assertEquals(GLOBAL_ACTION_HOME, session.nextGlobalAction(back))
     }
 }

@@ -23,7 +23,6 @@ import android.content.ComponentName
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
-import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import com.scrolless.app.BuildConfig
 import com.scrolless.app.core.accessibility.AccessibilityServiceConnection
@@ -188,21 +187,11 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     /** Last activity reported by a screen-change event; ordinary view events leave it unchanged. */
     private var currentActivity: ComponentName? = null
 
-    /** Start time of the last content-changed scan, used to coalesce event floods. */
-    private var lastContentScanStartedAt = 0L
+    /** Block decisions still waiting for their answer. While there are any, events don't read the screen. */
+    private var pendingBlockDecisions = 0
 
-    /** Package from the most recent content-changed event that has not been scanned yet. */
-    private var pendingContentScanPackage: String? = null
-
-    private var pendingContentScanScheduled = false
-
-    /** Runs the single deferred scan for content-changed events that arrived too quickly. */
-    private val pendingContentScan = Runnable {
-        pendingContentScanScheduled = false
-        if (!powerManager.isInteractive) return@Runnable
-        lastContentScanStartedAt = SystemClock.uptimeMillis()
-        scanScreen(pendingContentScanPackage, windowsChanged = false)
-    }
+    /** Whether events arrived during a block decision, so the screen must be read again after it. */
+    private var isScreenReadHeld = false
 
     /** Periodically checks if the user exceeded their usage limit while watching blocked content. */
     private val videoCheckRunnable: Runnable = Runnable {
@@ -231,11 +220,11 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         } else {
             Timber.v("Periodic check running: elapsed=%d ms", elapsed)
             serviceScope.launch {
-                val action = blockingManager.onPeriodicCheck(elapsed)
+                val action = awaitBlockDecision { blockingManager.onPeriodicCheck(elapsed) }
                 if (viewingSession !== session) return@launch
                 when (action) {
                     is BlockingResult.BlockNow -> {
-                        Timber.i("Periodic check: limit reached (elapsed=%d). Navigating back.", elapsed)
+                        Timber.i("Periodic check: limit reached (elapsed=%d). Blocking now.", elapsed)
                         enforceBlocking(session)
                     }
 
@@ -253,6 +242,39 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         }
     }
 
+    /** The session whose next press waits for [blockRetryCheck]. Other blocks of it wait too, so presses stay apart. */
+    private var blockRetrySession: ContentSession? = null
+
+    /** Whether the user was in another app when last checked, such as in the other half of a split screen. */
+    private var wasInOtherApp = false
+
+    /**
+     * Blocks if the video is still on screen a moment after a Back, or after it stopped looking like one sent in a DM.
+     * Events that arrive after a Back without a screen to read can't end the session, so read the screen first
+     * rather than pressing again on a screen the user already left.
+     * Presses go to the app the user is in. In split screen that can be another app, so wait until they're back.
+     * While that app changes pages, Android can briefly say the video's app is in front, so they're only back once two
+     * checks in a row say so.
+     */
+    private val blockRetryCheck: Runnable = Runnable {
+        val session = viewingSession ?: return@Runnable
+        val wasSuppressed = session.blockingSuppressed
+        refreshDetectedContent()
+        // Reading the screen may have ended this session, or replaced it with one that handles its own blocking.
+        if (viewingSession !== session) return@Runnable
+        // It may also have just stopped looking like a DM video, which starts this wait again.
+        if (wasSuppressed && !session.blockingSuppressed) return@Runnable
+        val isInOtherApp = !contentScanner.isAppInFront(session.app)
+        if (isInOtherApp || wasInOtherApp) {
+            wasInOtherApp = isInOtherApp
+            mainHandler.postDelayed(blockRetryCheck, BLOCK_RETRY_DELAY_MILLIS)
+            return@Runnable
+        }
+        Timber.d("Block retry: video still on screen, blocking")
+        blockRetrySession = null
+        videoCheckRunnable.run()
+    }
+
     /**
      * Called when the accessibility service connects and is ready to monitor apps.
      * Sets up package listeners and begins observing settings and blocking preferences.
@@ -261,6 +283,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         Timber.i("Accessibility service connected")
         AccessibilityServiceConnection.onConnected()
+        AccessibilityServiceConnection.setRunning(this, running = true)
 
         // Start with restricted configuration to save battery
         refreshServiceConfig()
@@ -380,12 +403,6 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             return
         }
 
-        val eventPackage = event.packageName?.toString()
-        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
-            scheduleContentChangedScan(eventPackage)
-            return
-        }
-
         // TYPE_WINDOW_STATE_CHANGED also triggers for dialogs, popups, and keyboards.
         // Only record components ending in "Activity" so transient UI does not overwrite the active screen.
         val className = event.className?.toString()
@@ -393,32 +410,21 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             currentActivity = event.packageName?.let { ComponentName(it.toString(), className) }
         }
 
-        scanScreen(eventPackage, windowsChanged = event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+        if (pendingBlockDecisions > 0) {
+            isScreenReadHeld = true
+            return
+        }
+
+        updateFromScreen(event.packageName?.toString(), event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED)
     }
 
     /**
-     * Coalesces floods of content-changed events, which some apps emit faster than a scan can finish.
-     * Without this, back-to-back scans delay blocking decisions and time-limit checks.
+     * Reads the current screen, then starts, updates or ends the content session to match it.
+     *
+     * @param eventPackage Package name reported by the accessibility event, if any.
+     * @param windowsChanged True to find the foreground app from the current windows instead of [eventPackage].
      */
-    private fun scheduleContentChangedScan(eventPackage: String?) {
-        val now = SystemClock.uptimeMillis()
-        val remaining = CONTENT_SCAN_MIN_INTERVAL_MS - (now - lastContentScanStartedAt)
-        pendingContentScanPackage = eventPackage
-        if (remaining <= 0L) {
-            mainHandler.removeCallbacks(pendingContentScan)
-            pendingContentScanScheduled = false
-            lastContentScanStartedAt = now
-            scanScreen(eventPackage, windowsChanged = false)
-            return
-        }
-        if (!pendingContentScanScheduled) {
-            pendingContentScanScheduled = true
-            mainHandler.postDelayed(pendingContentScan, remaining)
-        }
-    }
-
-    /** Scans the visible app windows and applies the current blocking/tracking state. */
-    private fun scanScreen(eventPackage: String?, windowsChanged: Boolean) {
+    private fun updateFromScreen(eventPackage: String?, windowsChanged: Boolean) {
         val scan = contentScanner.scan(
             eventPackage,
             windowsChanged,
@@ -451,6 +457,32 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         }
     }
 
+    /**
+     * Waits for a block [decision] without reading the screen for every event that arrives in the meantime.
+     *
+     * The answer comes back through the main thread's queue. On a busy device many events are already waiting there,
+     * and reading the screen for each of them would hold up the block for a second or more. They would all read the
+     * same current screen, so a single read after the decision replaces them. That read can end or replace the
+     * session, so check it again before blocking.
+     */
+    private suspend fun <T> awaitBlockDecision(decision: suspend () -> T): T {
+        pendingBlockDecisions++
+        val answer = try {
+            decision()
+        } finally {
+            pendingBlockDecisions--
+        }
+        if (isScreenReadHeld) {
+            isScreenReadHeld = false
+            if (powerManager.isInteractive) {
+                updateFromScreen(eventPackage = null, windowsChanged = true)
+            } else {
+                handleTrackedAppExit("screen turned off during a block decision")
+            }
+        }
+        return answer
+    }
+
     /** Records when the user opens or leaves a monitored app and adjusts tracking accordingly. */
     private fun updateForegroundAppState(nextApp: ResolvedBlockableApp?) {
         val previousApp = currentForegroundBrainRotApp
@@ -480,6 +512,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     /** Cleans up overlays, cancels handlers, and stops all background jobs when the service is destroyed. */
     override fun onDestroy() {
         AccessibilityServiceConnection.onDisconnected()
+        AccessibilityServiceConnection.setRunning(this, running = false)
         super.onDestroy()
         Timber.d(
             "Service state at destroy: hasContentSession=%b, viewingApp=%s",
@@ -487,7 +520,6 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         )
         stopPeriodicCheck()
         mainHandler.removeCallbacks(coveredContentCheck)
-        mainHandler.removeCallbacks(pendingContentScan)
         blockedContentOverlayManager.hide()
         timerOverlayManager.cleanup()
         serviceScope.cancel()
@@ -501,13 +533,14 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             if (!activeSession.content.canContinueWith(detectedContent)) {
                 onBlockedContentExited()
             } else {
-                val suppressionChanged = activeSession.blockingSuppressed != detectedContent.blockingSuppressed
-                activeSession.content = detectedContent
-                if (activeSession.isCovered && detectedContent.cover?.let { blockedContentOverlayManager.show(it) } != true) {
+                val content = detectedContent.keepingDmExemptionOf(activeSession.content)
+                val suppressionChanged = activeSession.blockingSuppressed != content.blockingSuppressed
+                activeSession.content = content
+                if (activeSession.isCovered && content.cover?.let { blockedContentOverlayManager.show(it) } != true) {
                     // The failed update removed the cover. Start a new viewing period below.
                     onBlockedContentExited()
                 } else {
-                    if (suppressionChanged) reconsiderVisibleContent()
+                    if (suppressionChanged) onDmExemptionChanged(activeSession)
                     return
                 }
             }
@@ -515,6 +548,24 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
 
         contentSession = ContentSession(detectedContent, System.currentTimeMillis())
         onBlockedContentEntered()
+    }
+
+    /**
+     * Applies a DM answer that changed while [session]'s video is on screen.
+     * A DM video hides its sender and reply bar while it closes, just like when the user swipes on to another video.
+     * Pressing Back right away would land on the chat behind it and leave that too, so look again after a moment.
+     */
+    private fun onDmExemptionChanged(session: ContentSession) {
+        if (session.blockingSuppressed || session.content.blockAction == ContentBlockAction.CoverVideoRegion) {
+            reconsiderVisibleContent()
+            return
+        }
+        Timber.d("Video no longer looks like one sent in a DM, checking again in %d ms", DM_ENDED_DELAY_MILLIS)
+        mainHandler.removeCallbacks(videoCheckRunnable)
+        mainHandler.removeCallbacks(blockRetryCheck)
+        blockRetrySession = session
+        wasInOtherApp = contentScanner.lastForegroundPackage != session.app.packageId
+        mainHandler.postDelayed(blockRetryCheck, DM_ENDED_DELAY_MILLIS)
     }
 
     /**
@@ -533,9 +584,11 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         serviceScope.launch {
             // Load timer settings alongside usage so displaying the timer does not add another wait.
             val timerConfig = if (currentTimerOverlayEnabled) async { loadTimerConfig() } else null
-            val dailyUsageMillis = sessionTracker.getDailyUsage()
-            // Share this usage reading with the timer, including during a pause or DM exemption.
-            val shouldBlock = blockingManager.onEnterBlockedContent(dailyUsageMillis)
+            val (dailyUsageMillis, shouldBlock) = awaitBlockDecision {
+                // Share this usage reading with the timer, including during a pause or DM exemption.
+                val usage = sessionTracker.getDailyUsage()
+                usage to blockingManager.onEnterBlockedContent(usage)
+            }
             // Reading the limit may take time. Ignore the answer if the user has already left.
             if (viewingSession !== session) return@launch
             if (!isBlockingSuppressed && shouldBlock) {
@@ -648,6 +701,9 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     /** Stops periodic usage checks when the user exits blocked content. */
     private fun stopPeriodicCheck() {
         mainHandler.removeCallbacks(videoCheckRunnable)
+        mainHandler.removeCallbacks(blockRetryCheck)
+        blockRetrySession = null
+        wasInOtherApp = false
         Timber.d("Stopped periodic usage checks")
     }
 
@@ -655,7 +711,21 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     private suspend fun enforceBlocking(session: ContentSession) {
         if (viewingSession !== session || isBlockingSuppressed) return
         when (val action = session.content.blockAction) {
-            is ContentBlockAction.PerformGlobalAction -> performGlobalAction(action.action)
+            is ContentBlockAction.PerformGlobalAction -> {
+                if (blockRetrySession === session) return
+                val globalAction = session.nextGlobalAction(action)
+                // Reading the windows again would hold up the press on a busy phone.
+                wasInOtherApp = contentScanner.lastForegroundPackage != session.app.packageId
+                performGlobalAction(globalAction)
+                mainHandler.removeCallbacks(videoCheckRunnable)
+                mainHandler.removeCallbacks(blockRetryCheck)
+                // Leaving the video ends the session, which cancels this check. If the user is still on it, try again.
+                // Home is the last try: a video still visible after it is in a window the user isn't in.
+                if (globalAction != GLOBAL_ACTION_HOME) {
+                    blockRetrySession = session
+                    mainHandler.postDelayed(blockRetryCheck, BLOCK_RETRY_DELAY_MILLIS)
+                }
+            }
 
             ContentBlockAction.CoverVideoRegion -> {
                 // The user may have switched apps while we were waiting for the blocking decision.
@@ -725,7 +795,9 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         serviceScope.launch {
             if (!current.isCovered) {
                 if (!isBlockingSuppressed &&
-                    blockingManager.onPeriodicCheck(System.currentTimeMillis() - current.startedAtMillis) == BlockingResult.BlockNow
+                    awaitBlockDecision {
+                        blockingManager.onPeriodicCheck(System.currentTimeMillis() - current.startedAtMillis)
+                    } == BlockingResult.BlockNow
                 ) {
                     enforceBlocking(current)
                 }
@@ -786,8 +858,14 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         /** Default event debounce timeout in ms (matches android:notificationTimeout in accessibility_service_config.xml). */
         const val DEFAULT_NOTIFICATION_TIMEOUT_MS = 250L
 
-        /** Minimum gap between scans triggered by content-changed events, bounding event-flood work. */
-        const val CONTENT_SCAN_MIN_INTERVAL_MS = 200L
+        /**
+         * How long to wait for the screen to change after a Back before trying again.
+         * Longer than the 1.2 s in which Block All ignores repeated blocks, so the retry isn't skipped.
+         */
+        const val BLOCK_RETRY_DELAY_MILLIS = 1_500L
+
+        /** How long a DM video gets to close. The slowest one seen on a busy emulator took about 0.4 s. */
+        const val DM_ENDED_DELAY_MILLIS = 700L
 
         /** Minimum viewing duration required to record usage. Sub-second visits (like immediate blocks) are ignored. */
         const val MIN_TRACKED_DURATION_MILLIS = 1_000L

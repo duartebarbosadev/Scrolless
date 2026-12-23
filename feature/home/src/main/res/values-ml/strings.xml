@@ -38,6 +38,23 @@
     <string name="background_step_description">ചില ഫോണുകൾ പശ്ചാത്തലത്തിൽ Scrolless അടയ്ക്കുന്നു, ഇത് ബ്ലോക്കിംഗ് നിർത്തുന്നു.</string>
     <string name="background_step_title">Scrolless പ്രവർത്തനത്തിൽ നിലനിർത്തുക</string>
     <string name="block_all">എല്ലാം\nതടയുക</string>
+    <string name="blocked_hours_title">തടയൽ സമയം</string>
+    <string name="blocked_hours_card_empty">രാത്രി പോലെ നിശ്ചിത സമയങ്ങളിൽ ചെറു വീഡിയോകൾ തടയുക</string>
+    <string name="blocked_hours_card_ranges">എന്നും %1$s</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">ഇപ്പോൾ ഓണാണ്, %1$s വരെ</string>
+    <string name="blocked_hours_card_always">എപ്പോഴും ഓണാണ്</string>
+    <string name="blocked_hours_card_all_day">ദിവസം മുഴുവൻ</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d ഷെഡ്യൂൾ · അടുത്തത്: %2$s</item>
+        <item quantity="other">%1$d ഷെഡ്യൂളുകൾ · അടുത്തത്: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">ഓരോ ഷെഡ്യൂളിനും നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന ദിവസങ്ങളിൽ, ഏത് മോഡിലായാലും, ഈ സമയങ്ങളിൽ ചെറു വീഡിയോകൾ തടയപ്പെടും.</string>
+    <string name="blocked_hours_add">തടയൽ സമയം ചേർക്കുക</string>
+    <string name="blocked_hours_to">–</string>
+    <string name="blocked_hours_remove">നീക്കം ചെയ്യുക</string>
+    <string name="blocked_hours_dialog_cancel">റദ്ദാക്കുക</string>
+    <string name="blocked_hours_dialog_save">സംരക്ഷിക്കുക</string>
     <string name="close">അടയ്ക്കുക</string>
     <string name="daily_limit">പ്രതിദിന\nപരിധി</string>
     <string name="daily_limit_configure_time_content_description">പ്രതിദിന പരിധി സമയം ക്രമീകരിക്കുക</string>

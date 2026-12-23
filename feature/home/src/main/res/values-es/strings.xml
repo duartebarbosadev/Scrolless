@@ -38,6 +38,24 @@
     <string name="background_step_description">Algunos teléfonos cierran Scrolless en segundo plano, lo que detiene el bloqueo.</string>
     <string name="background_step_title">Mantén Scrolless en ejecución</string>
     <string name="block_all">Bloquear\ntodo</string>
+    <string name="blocked_hours_title">Horas de bloqueo</string>
+    <string name="blocked_hours_card_empty">Bloquea vídeos cortos a ciertas horas, como por la noche</string>
+    <string name="blocked_hours_card_ranges">%1$s · todos los días</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Activo ahora · fin: %1$s</string>
+    <string name="blocked_hours_card_always">Siempre activo</string>
+    <string name="blocked_hours_card_all_day">Todo el día</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d horario · próximo: %2$s</item>
+        <item quantity="many">%1$d de horarios · próximo: %2$s</item>
+        <item quantity="other">%1$d horarios · próximo: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Los vídeos cortos se bloquean a estas horas los días que elijas para cada horario, sea cual sea el modo.</string>
+    <string name="blocked_hours_add">Añadir horario</string>
+    <string name="blocked_hours_to">a</string>
+    <string name="blocked_hours_remove">Eliminar</string>
+    <string name="blocked_hours_dialog_cancel">Cancelar</string>
+    <string name="blocked_hours_dialog_save">Guardar</string>
     <string name="close">Cerrar</string>
     <string name="daily_limit">Límite\ndiario</string>
     <string name="daily_limit_configure_time_content_description">Configurar el tiempo del límite diario</string>

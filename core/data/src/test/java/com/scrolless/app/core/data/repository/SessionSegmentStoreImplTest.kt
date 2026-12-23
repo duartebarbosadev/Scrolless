@@ -24,6 +24,7 @@ import io.mockk.mockk
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import junit.framework.TestCase.assertEquals
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -63,5 +64,7 @@ class SessionSegmentStoreImplTest : BaseTest() {
         override fun localDateNow(): LocalDate = currentDate
 
         override fun localDateTimeNow(): LocalDateTime = currentDate.atStartOfDay()
+
+        override fun zonedDateTimeNow(): ZonedDateTime = localDateTimeNow().atZone(ZoneId.systemDefault())
     }
 }

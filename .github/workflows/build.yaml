@@ -26,8 +26,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      # The Gradle steps below share one warm daemon instead of each starting a cold JVM.
+      # Release builds keep the daemon off.
       - name: Copy CI gradle.properties
-        run: mkdir -p ~/.gradle ; cp .github/gradle-ci.properties ~/.gradle/gradle.properties
+        run: |
+          mkdir -p ~/.gradle
+          cp .github/gradle-ci.properties ~/.gradle/gradle.properties
+          echo 'org.gradle.daemon=true' >> ~/.gradle/gradle.properties
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5

@@ -18,6 +18,7 @@ package com.scrolless.app.accessibility
 
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
+import android.graphics.Rect
 import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -27,9 +28,13 @@ import com.scrolless.app.core.model.ContentBlockAction
 import com.scrolless.app.core.model.DetectionMethod
 import com.scrolless.app.core.model.DetectionNode
 import com.scrolless.app.core.model.DmExemptionRule
+import com.scrolless.app.core.model.OpenedWideVideoRule
 import com.scrolless.app.core.model.ResolvedBlockableApp
 import com.scrolless.app.ui.overlay.ContentCover
 import com.scrolless.app.ui.overlay.ContentCoverTarget
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.max
 
 /**
  * Inspects visible windows to detect blocked content and compute cover bounds.
@@ -79,7 +84,7 @@ internal class ContentScanner(
         foregroundApp: ResolvedBlockableApp?,
         activeCover: ContentCover? = null,
     ): Result {
-        val appWindows = AppWindows(service.windows)
+        val appWindows = readWindows()
         val trackedAppExited = trackedApp?.coverDetector != null && !appWindows.isVisible(trackedApp)
 
         // Window-change events often omit package info, and synthetic rescans have no event.
@@ -186,7 +191,7 @@ internal class ContentScanner(
         // Keep tracking detected content even when the user's DM setting allows it through.
         return DetectedBlockedContent(
             app = blockableApp,
-            blockingSuppressed = shouldSuppressBlocking(blockableApp, cover),
+            dmExemption = dmExemption(blockableApp, cover),
             cover = cover,
         )
     }
@@ -216,12 +221,21 @@ internal class ContentScanner(
 
     /** Looks for blocked content across all visible windows of [blockableApp]. */
     fun findVisibleBlockedContent(blockableApp: ResolvedBlockableApp, activeCover: ContentCover? = null): DetectedBlockedContent? {
-        val appWindows = AppWindows(service.windows)
+        val appWindows = readWindows()
         return appWindows.roots.values.firstNotNullOfOrNull { it?.detectContent(blockableApp, appWindows, activeCover) }
     }
 
     /** Checks for an app window; cover-based apps must also have foreground focus. */
-    fun isAppVisible(app: ResolvedBlockableApp): Boolean = AppWindows(service.windows).isVisible(app)
+    fun isAppVisible(app: ResolvedBlockableApp): Boolean = readWindows().isVisible(app)
+
+    /** The app that was in front when the windows were last read. Asking for it doesn't read them again. */
+    var lastForegroundPackage: String? = null
+        private set
+
+    private fun readWindows() = AppWindows(service.windows).also { lastForegroundPackage = it.foregroundPackage }
+
+    /** Checks if the user is in [app], so Back and Home go to it. Its own dialogs and sheets count; the keyboard isn't an app. */
+    fun isAppInFront(app: ResolvedBlockableApp): Boolean = readWindows().foregroundPackage == app.packageId
 
     /**
      * Captures a synchronous snapshot of application windows.
@@ -330,36 +344,66 @@ internal class ContentScanner(
      * Skips layout checks when that setting is off or the app has no DM rule, so ordinary blocking
      * remains unchanged. [cover] supplies player bounds only for rules that check a reply's position.
      */
-    private fun AccessibilityNodeInfo.shouldSuppressBlocking(blockableApp: ResolvedBlockableApp, cover: ContentCover?): Boolean {
+    private fun AccessibilityNodeInfo.dmExemption(blockableApp: ResolvedBlockableApp, cover: ContentCover?): DmExemption {
         // Only check layout rules if the user explicitly enabled DM video allowance in settings.
-        if (!allowVideosSentByDm()) return false
-        val rule = blockableApp.dmExemptionRule ?: return false
-        return isVideoSentInDm(blockableApp, rule, cover)
+        if (!allowVideosSentByDm()) return DmExemption.DoesNotApply
+        val rule = blockableApp.dmExemptionRule ?: return DmExemption.DoesNotApply
+        return checkVideoSentInDm(blockableApp, rule, cover)
     }
 
     /**
      * Checks the screen against all conditions in the app's DM rule before exempting a video.
      * Required IDs must be visible, forbidden IDs must be absent, and an any-of group needs a match.
      * If reply labels are configured, a matching button must also sit below the player in [cover].
+     *
+     * When only some DM view IDs are missing, the answer is [DmExemption.Unclear] rather than a no, because apps
+     * hide some of them while the user holds a video to speed it up. With none of them visible, nothing on screen
+     * points to a DM, so the answer is a clear no, unless the user is typing in one of the rule's typing fields,
+     * such as Instagram's comment box, whose keyboard briefly hides them. A forbidden ID or a missing reply button
+     * is always a clear no.
      */
-    private fun AccessibilityNodeInfo.isVideoSentInDm(app: ResolvedBlockableApp, rule: DmExemptionRule, cover: ContentCover?): Boolean {
+    private fun AccessibilityNodeInfo.checkVideoSentInDm(
+        app: ResolvedBlockableApp,
+        rule: DmExemptionRule,
+        cover: ContentCover?,
+    ): DmExemption {
         // If an app defines no DM rules, we cannot determine DM state; fail closed (do not exempt).
-        if (rule.requiredViewIds.isEmpty() && rule.anyOfViewIds.isEmpty() && rule.replyLabelsBelowPlayer == null) return false
+        if (rule.requiredViewIds.isEmpty() && rule.anyOfViewIds.isEmpty() && rule.replyLabelsBelowPlayer == null) {
+            return DmExemption.DoesNotApply
+        }
 
         // If any feed-only or non-DM indicator is on screen (e.g. "suggested reels" title),
         // reject exemption immediately to prevent accidental unblocking of the feed.
-        if (rule.forbiddenViewIds.any { hasVisibleViewId(app.getViewId(it)) }) return false
-
-        // All required DM elements (e.g. sender username, reply input) must be simultaneously visible.
-        // If even one is missing, this screen is not a confirmed DM video.
-        if (rule.requiredViewIds.any { !hasVisibleViewId(app.getViewId(it)) }) return false
+        if (rule.forbiddenViewIds.any { hasVisibleViewId(app.getViewId(it)) }) return DmExemption.DoesNotApply
 
         rule.replyLabelsBelowPlayer?.let { labels ->
-            if (cover == null || !hasReplyBelowPlayer(labels, cover.target.bounds) { it.coverBounds() }) return false
+            if (cover == null || !hasReplyBelowPlayer(labels, cover.target.bounds) { it.coverBounds() }) {
+                return DmExemption.DoesNotApply
+            }
         }
 
-        // If any-of elements are specified, at least one must be present on screen.
-        return rule.anyOfViewIds.isEmpty() || rule.anyOfViewIds.any { hasVisibleViewId(app.getViewId(it)) }
+        // All required DM elements (e.g. sender username, reply input) must be simultaneously visible,
+        // and if any-of elements are specified, at least one must be present on screen.
+        val requiredVisible = rule.requiredViewIds.count { hasVisibleViewId(app.getViewId(it)) }
+        val anyOfVisible = rule.anyOfViewIds.any { hasVisibleViewId(app.getViewId(it)) }
+        return when {
+            requiredVisible == rule.requiredViewIds.size && (rule.anyOfViewIds.isEmpty() || anyOfVisible) -> DmExemption.Applies
+
+            // Some DM element is still on screen, such as Instagram's reply bar while a reel plays at 2x.
+            requiredVisible > 0 || anyOfVisible || isTyping(app, rule) -> DmExemption.Unclear
+
+            else -> DmExemption.DoesNotApply
+        }
+    }
+
+    /**
+     * True while one of [rule]'s typing fields has input focus. The field gets focus on the tap, before the keyboard
+     * opens, and keeps it until its keyboard has closed, even while it slides off screen with the keyboard.
+     */
+    private fun isTyping(app: ResolvedBlockableApp, rule: DmExemptionRule): Boolean {
+        if (rule.typingFieldViewIds.isEmpty()) return false
+        val focused = service.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return false
+        return focused.viewIdResourceName in rule.typingFieldViewIds.map(app::getViewId)
     }
 
     /**
@@ -456,11 +500,13 @@ internal class ContentScanner(
         }
 
         // Each anchor and the collected views above it are matched on their own, so the first match ends the scan.
+        val excludedParentViewIds = blockableApp.getExcludedParentViewIds(detectionMethod)
         return anchorViewIds.flatMap(::findAccessibilityNodeInfosByViewId).any { anchor ->
             if (!isNodeVisibleToTheUser(anchor)) return@any false
             // Android prefetches the parents above the first one read, so climbing costs one request.
             val chain = generateSequence(anchor.parent) { it.parent }
-                .filter { it.className?.toString() in structuralClassNames && isNodeVisibleToTheUser(it) }
+                .filter { it.className?.toString() in structuralClassNames || it.viewIdResourceName in excludedParentViewIds }
+                .filter(::isNodeVisibleToTheUser)
                 .toList()
                 .asReversed() + anchor
             val nodes = chain.mapIndexed { index, node ->
@@ -478,9 +524,62 @@ internal class ContentScanner(
                     isAtContainerTop = containerTop?.let { nodeBounds.top <= it } == true,
                 )
             }
-            blockableApp.matchesDetectionNodes(nodes, detectionMethod)
+            blockableApp.matchesDetectionNodes(nodes, detectionMethod) &&
+                // Checked last, so only a screen that already looks like a reel pays for these lookups.
+                blockableApp.openedWideVideoRule?.let { rule ->
+                    val list = chain.lastOrNull { it.className?.toString() == rule.listClassName }
+                    // Going full screen takes the list away. If that happened while it was read, this Reel isn't on screen anymore.
+                    list != null && (isOpenedWideVideo(blockableApp, rule, list, anchor) || !list.refresh())
+                } != true
         }
     }
+
+    /** Checks whether [player], inside [list], plays a wide video the user opened themselves, which [rule] tells from a Reel. */
+    private fun AccessibilityNodeInfo.isOpenedWideVideo(
+        app: ResolvedBlockableApp,
+        rule: OpenedWideVideoRule,
+        list: AccessibilityNodeInfo,
+        player: AccessibilityNodeInfo,
+    ): Boolean {
+        if (AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD in list.actionList) return false
+        val container = findAccessibilityNodeInfosByViewId(app.getViewId(rule.atTopOf)).firstOrNull(::isNodeVisibleToTheUser)
+            ?: return false
+        val listBounds = list.screenBounds()
+        val containerBounds = container.screenBounds()
+        // Going in or out of the full-screen player turns the window. Until that ends its views are slanted and stick out of the
+        // screen. They are read one after the other, each at its own angle, so their tops can't be compared.
+        val isTurning = listBounds.left < 0 || containerBounds.left < 0
+        if (!isTurning && listBounds.top > containerBounds.top) return false
+
+        val playerBounds = player.screenBounds()
+        val nodesToVisit = ArrayDeque(listOf(list))
+        while (nodesToVisit.isNotEmpty()) {
+            val node = nodesToVisit.removeFirst()
+            if (node.className?.toString() == rule.fullscreenButtonClassName &&
+                node.isClickable &&
+                isNodeVisibleToTheUser(node) &&
+                node.screenBounds().isFullscreenButtonOf(playerBounds, isTurning)
+            ) {
+                return true
+            }
+            for (index in 0 until node.childCount) node.getChild(index)?.let(nodesToVisit::addLast)
+        }
+        return false
+    }
+
+    /** Small and centered in the lower half of [player], unlike the round buttons at its side and the full-width rows under it. */
+    private fun Rect.isFullscreenButtonOf(player: Rect, isTurning: Boolean): Boolean {
+        if (!player.contains(this) || width() >= player.width() / 2) return false
+        val fromCenterX = abs(centerX() - player.centerX())
+        // The button can then be on any side of the player's center. Only the distance between them stays the same.
+        if (isTurning) {
+            val distance = hypot(fromCenterX.toFloat(), (centerY() - player.centerY()).toFloat())
+            return distance <= max(player.width(), player.height()) * TURNING_BUTTON_DISTANCE
+        }
+        return top > player.centerY() && fromCenterX <= player.width() * CENTERED_TOLERANCE
+    }
+
+    private fun AccessibilityNodeInfo.screenBounds() = Rect().also(::getBoundsInScreen)
 
     private fun Int.fractionOf(total: Int): Float {
         return if (total > 0) (toFloat() / total).coerceIn(0f, 1f) else 0f
@@ -491,5 +590,16 @@ internal class ContentScanner(
         val rect = android.graphics.Rect()
         node.getBoundsInScreen(rect)
         return node.isVisibleToUser && rect.width() > 0 && rect.height() > 0
+    }
+
+    private companion object {
+        /** How far from the player's center a button may sit, as a part of the player's width, and still count as centered. */
+        const val CENTERED_TOLERANCE = 0.02f
+
+        /**
+         * How far the full-screen button may be from the player's center while the window turns, as a part of the player's longer
+         * side. In Facebook Lite it's at 0.17 to 0.19, and the nearest button at the side is never closer than 0.32.
+         */
+        const val TURNING_BUTTON_DISTANCE = 0.25f
     }
 }
