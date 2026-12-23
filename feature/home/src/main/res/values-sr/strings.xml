@@ -38,6 +38,24 @@
     <string name="background_step_description">Неки телефони затварају Scrolless у позадини, што зауставља блокирање.</string>
     <string name="background_step_title">Нека Scrolless ради</string>
     <string name="block_all">Блокирај\nсве</string>
+    <string name="blocked_hours_title">Термини блокирања</string>
+    <string name="blocked_hours_card_empty">Блокирајте кратке видео-записе у одређено време, нпр. ноћу</string>
+    <string name="blocked_hours_card_ranges">%1$s · сваког дана</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Активно сада, до %1$s</string>
+    <string name="blocked_hours_card_always">Увек активно</string>
+    <string name="blocked_hours_card_all_day">Цео дан</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d термин · следећи: %2$s</item>
+        <item quantity="few">%1$d термина · следећи: %2$s</item>
+        <item quantity="other">%1$d термина · следећи: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Кратки видео-записи остају блокирани у ово време, данима које изаберете за сваки термин, без обзира на режим.</string>
+    <string name="blocked_hours_add">Додај термин</string>
+    <string name="blocked_hours_to">до</string>
+    <string name="blocked_hours_remove">Уклони</string>
+    <string name="blocked_hours_dialog_cancel">Откажи</string>
+    <string name="blocked_hours_dialog_save">Сачувај</string>
     <string name="close">Затвори</string>
     <string name="daily_limit">Дневни\nлимит</string>
     <string name="daily_limit_configure_time_content_description">Подесите време дневног лимита</string>

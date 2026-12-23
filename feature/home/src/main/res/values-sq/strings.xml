@@ -38,6 +38,23 @@
     <string name="background_step_description">Disa telefona e mbyllin Scrolless në sfond, gjë që ndalon bllokimin.</string>
     <string name="background_step_title">Mbaje Scrolless aktiv</string>
     <string name="block_all">Blloko\ntë gjitha</string>
+    <string name="blocked_hours_title">Orët e bllokimit</string>
+    <string name="blocked_hours_card_empty">Blloko videot e shkurtra në orë të caktuara, p.sh. natën</string>
+    <string name="blocked_hours_card_ranges">%1$s · çdo ditë</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Aktiv tani, deri në %1$s</string>
+    <string name="blocked_hours_card_always">Gjithmonë aktiv</string>
+    <string name="blocked_hours_card_all_day">Gjithë ditën</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d orar · tjetri: %2$s</item>
+        <item quantity="other">%1$d orare · tjetri: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Videot e shkurtra mbeten të bllokuara në këto orë, në ditët që zgjedh për secilin orar, pavarësisht nga mënyra.</string>
+    <string name="blocked_hours_add">Shto orar</string>
+    <string name="blocked_hours_to">deri në</string>
+    <string name="blocked_hours_remove">Hiq</string>
+    <string name="blocked_hours_dialog_cancel">Anulo</string>
+    <string name="blocked_hours_dialog_save">Ruaj</string>
     <string name="close">Mbyll</string>
     <string name="daily_limit">Kufi\nditor</string>
     <string name="get_started">Fillo</string>

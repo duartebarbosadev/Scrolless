@@ -38,6 +38,25 @@
     <string name="background_step_description">Kai kurie telefonai uždaro Scrolless fone, todėl blokavimas sustoja.</string>
     <string name="background_step_title">Užtikrinkite, kad Scrolless veiktų</string>
     <string name="block_all">Blokuoti\nviską</string>
+    <string name="blocked_hours_title">Blokavimo laikas</string>
+    <string name="blocked_hours_card_empty">Blokuokite trumpus vaizdo įrašus nustatytu laiku, pvz., naktį</string>
+    <string name="blocked_hours_card_ranges">%1$s · kasdien</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Dabar veikia, iki %1$s</string>
+    <string name="blocked_hours_card_always">Veikia visą laiką</string>
+    <string name="blocked_hours_card_all_day">Visą dieną</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d laikotarpis · kitas: %2$s</item>
+        <item quantity="few">%1$d laikotarpiai · kitas: %2$s</item>
+        <item quantity="many">%1$d laikotarpio · kitas: %2$s</item>
+        <item quantity="other">%1$d laikotarpių · kitas: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Šiais laikotarpiais trumpi vaizdo įrašai lieka užblokuoti kiekvienam laikotarpiui pasirinktomis dienomis, kad ir koks būtų režimas.</string>
+    <string name="blocked_hours_add">Pridėti blokavimo laiką</string>
+    <string name="blocked_hours_to">iki</string>
+    <string name="blocked_hours_remove">Pašalinti</string>
+    <string name="blocked_hours_dialog_cancel">Atšaukti</string>
+    <string name="blocked_hours_dialog_save">Išsaugoti</string>
     <string name="close">Uždaryti</string>
     <string name="daily_limit">Dienos\nlimitas</string>
     <string name="get_started">Pradėti</string>

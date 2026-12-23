@@ -38,6 +38,23 @@
     <string name="background_step_description">काही फोन Scrolless बॅकग्राउंडमध्ये बंद करतात, त्यामुळे ब्लॉकिंग थांबते.</string>
     <string name="background_step_title">Scrolless चालू ठेवा</string>
     <string name="block_all">सर्व\nब्लॉक करा</string>
+    <string name="blocked_hours_title">ब्लॉकची वेळ</string>
+    <string name="blocked_hours_card_empty">ठरावीक वेळी छोटे व्हिडिओ ब्लॉक करा, जसे की रात्री</string>
+    <string name="blocked_hours_card_ranges">दररोज %1$s</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">आता सुरू, %1$s पर्यंत</string>
+    <string name="blocked_hours_card_always">नेहमी सुरू</string>
+    <string name="blocked_hours_card_all_day">दिवसभर</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d वेळापत्रक · पुढील: %2$s</item>
+        <item quantity="other">%1$d वेळापत्रके · पुढील: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">प्रत्येक वेळापत्रकासाठी तुम्ही निवडलेल्या दिवशी या वेळेत छोटे व्हिडिओ ब्लॉक राहतात, मोड कोणताही असो.</string>
+    <string name="blocked_hours_add">ब्लॉकची वेळ जोडा</string>
+    <string name="blocked_hours_to">ते</string>
+    <string name="blocked_hours_remove">काढून टाका</string>
+    <string name="blocked_hours_dialog_cancel">रद्द करा</string>
+    <string name="blocked_hours_dialog_save">जतन करा</string>
     <string name="close">बंद करा</string>
     <string name="daily_limit">दैनिक\nमर्यादा</string>
     <string name="daily_limit_configure_time_content_description">दैनिक मर्यादा वेळ कॉन्फिगर करा</string>

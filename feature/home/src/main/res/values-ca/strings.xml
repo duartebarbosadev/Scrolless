@@ -38,6 +38,24 @@
     <string name="background_step_description">Alguns telèfons tanquen Scrolless en segon pla, cosa que atura el bloqueig.</string>
     <string name="background_step_title">Mantén Scrolless en execució</string>
     <string name="block_all">Bloqueja-ho\ntot</string>
+    <string name="blocked_hours_title">Hores de bloqueig</string>
+    <string name="blocked_hours_card_empty">Bloqueja els vídeos curts a certes hores, com ara a la nit</string>
+    <string name="blocked_hours_card_ranges">%1$s · cada dia</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Actiu ara · fi: %1$s</string>
+    <string name="blocked_hours_card_always">Sempre actiu</string>
+    <string name="blocked_hours_card_all_day">Tot el dia</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d horari · proper: %2$s</item>
+        <item quantity="many">%1$d d\'horaris · proper: %2$s</item>
+        <item quantity="other">%1$d horaris · proper: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Els vídeos curts queden bloquejats a aquestes hores els dies que triïs per a cada horari, sigui quin sigui el mode.</string>
+    <string name="blocked_hours_add">Afegir horari</string>
+    <string name="blocked_hours_to">a</string>
+    <string name="blocked_hours_remove">Eliminar</string>
+    <string name="blocked_hours_dialog_cancel">Cancel·lar</string>
+    <string name="blocked_hours_dialog_save">Desar</string>
     <string name="close">Tancar</string>
     <string name="daily_limit">Límit\ndiari</string>
     <string name="daily_limit_configure_time_content_description">Configurar el temps límit diari</string>

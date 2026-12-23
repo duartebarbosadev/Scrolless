@@ -38,6 +38,23 @@
     <string name="background_step_description">Mõned telefonid sulgevad Scrollessi taustal, mistõttu blokeerimine lakkab.</string>
     <string name="background_step_title">Hoia Scrolless töös</string>
     <string name="block_all">Blokeeri\nkõik</string>
+    <string name="blocked_hours_title">Blokeeritud ajad</string>
+    <string name="blocked_hours_card_empty">Blokeeri lühivideod kindlatel aegadel, näiteks öösel</string>
+    <string name="blocked_hours_card_ranges">%1$s · iga päev</string>
+    <string name="blocked_hours_card_ranges_on_days">%1$s · %2$s</string>
+    <string name="blocked_hours_card_now">Praegu sees, kuni %1$s</string>
+    <string name="blocked_hours_card_always">Kogu aeg sees</string>
+    <string name="blocked_hours_card_all_day">Terve päev</string>
+    <plurals name="blocked_hours_card_schedules_next">
+        <item quantity="one">%1$d aeg · järgmine: %2$s</item>
+        <item quantity="other">%1$d aega · järgmine: %2$s</item>
+    </plurals>
+    <string name="blocked_hours_dialog_description">Lühivideod on neil aegadel blokeeritud igale ajale valitud päevadel, olenemata režiimist.</string>
+    <string name="blocked_hours_add">Lisa blokeeritud aeg</string>
+    <string name="blocked_hours_to">kuni</string>
+    <string name="blocked_hours_remove">Eemalda</string>
+    <string name="blocked_hours_dialog_cancel">Tühista</string>
+    <string name="blocked_hours_dialog_save">Salvesta</string>
     <string name="close">Sulge</string>
     <string name="daily_limit">Päevane\npiir</string>
     <string name="get_started">Alusta</string>
