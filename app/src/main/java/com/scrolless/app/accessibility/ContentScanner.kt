@@ -18,6 +18,7 @@ package com.scrolless.app.accessibility
 
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
+import android.graphics.Rect
 import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -27,9 +28,13 @@ import com.scrolless.app.core.model.ContentBlockAction
 import com.scrolless.app.core.model.DetectionMethod
 import com.scrolless.app.core.model.DetectionNode
 import com.scrolless.app.core.model.DmExemptionRule
+import com.scrolless.app.core.model.OpenedWideVideoRule
 import com.scrolless.app.core.model.ResolvedBlockableApp
 import com.scrolless.app.ui.overlay.ContentCover
 import com.scrolless.app.ui.overlay.ContentCoverTarget
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.max
 
 /**
  * Inspects visible windows to detect blocked content and compute cover bounds.
@@ -493,11 +498,13 @@ internal class ContentScanner(
         }
 
         // Each anchor and the collected views above it are matched on their own, so the first match ends the scan.
+        val excludedParentViewIds = blockableApp.getExcludedParentViewIds(detectionMethod)
         return anchorViewIds.flatMap(::findAccessibilityNodeInfosByViewId).any { anchor ->
             if (!isNodeVisibleToTheUser(anchor)) return@any false
             // Android prefetches the parents above the first one read, so climbing costs one request.
             val chain = generateSequence(anchor.parent) { it.parent }
-                .filter { it.className?.toString() in structuralClassNames && isNodeVisibleToTheUser(it) }
+                .filter { it.className?.toString() in structuralClassNames || it.viewIdResourceName in excludedParentViewIds }
+                .filter(::isNodeVisibleToTheUser)
                 .toList()
                 .asReversed() + anchor
             val nodes = chain.mapIndexed { index, node ->
@@ -515,9 +522,62 @@ internal class ContentScanner(
                     isAtContainerTop = containerTop?.let { nodeBounds.top <= it } == true,
                 )
             }
-            blockableApp.matchesDetectionNodes(nodes, detectionMethod)
+            blockableApp.matchesDetectionNodes(nodes, detectionMethod) &&
+                // Checked last, so only a screen that already looks like a reel pays for these lookups.
+                blockableApp.openedWideVideoRule?.let { rule ->
+                    val list = chain.lastOrNull { it.className?.toString() == rule.listClassName }
+                    // Going full screen takes the list away. If that happened while it was read, this Reel isn't on screen anymore.
+                    list != null && (isOpenedWideVideo(blockableApp, rule, list, anchor) || !list.refresh())
+                } != true
         }
     }
+
+    /** Checks whether [player], inside [list], plays a wide video the user opened themselves, which [rule] tells from a Reel. */
+    private fun AccessibilityNodeInfo.isOpenedWideVideo(
+        app: ResolvedBlockableApp,
+        rule: OpenedWideVideoRule,
+        list: AccessibilityNodeInfo,
+        player: AccessibilityNodeInfo,
+    ): Boolean {
+        if (AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD in list.actionList) return false
+        val container = findAccessibilityNodeInfosByViewId(app.getViewId(rule.atTopOf)).firstOrNull(::isNodeVisibleToTheUser)
+            ?: return false
+        val listBounds = list.screenBounds()
+        val containerBounds = container.screenBounds()
+        // Going in or out of the full-screen player turns the window. Until that ends its views are slanted and stick out of the
+        // screen. They are read one after the other, each at its own angle, so their tops can't be compared.
+        val isTurning = listBounds.left < 0 || containerBounds.left < 0
+        if (!isTurning && listBounds.top > containerBounds.top) return false
+
+        val playerBounds = player.screenBounds()
+        val nodesToVisit = ArrayDeque(listOf(list))
+        while (nodesToVisit.isNotEmpty()) {
+            val node = nodesToVisit.removeFirst()
+            if (node.className?.toString() == rule.fullscreenButtonClassName &&
+                node.isClickable &&
+                isNodeVisibleToTheUser(node) &&
+                node.screenBounds().isFullscreenButtonOf(playerBounds, isTurning)
+            ) {
+                return true
+            }
+            for (index in 0 until node.childCount) node.getChild(index)?.let(nodesToVisit::addLast)
+        }
+        return false
+    }
+
+    /** Small and centered in the lower half of [player], unlike the round buttons at its side and the full-width rows under it. */
+    private fun Rect.isFullscreenButtonOf(player: Rect, isTurning: Boolean): Boolean {
+        if (!player.contains(this) || width() >= player.width() / 2) return false
+        val fromCenterX = abs(centerX() - player.centerX())
+        // The button can then be on any side of the player's center. Only the distance between them stays the same.
+        if (isTurning) {
+            val distance = hypot(fromCenterX.toFloat(), (centerY() - player.centerY()).toFloat())
+            return distance <= max(player.width(), player.height()) * TURNING_BUTTON_DISTANCE
+        }
+        return top > player.centerY() && fromCenterX <= player.width() * CENTERED_TOLERANCE
+    }
+
+    private fun AccessibilityNodeInfo.screenBounds() = Rect().also(::getBoundsInScreen)
 
     private fun Int.fractionOf(total: Int): Float {
         return if (total > 0) (toFloat() / total).coerceIn(0f, 1f) else 0f
@@ -528,5 +588,16 @@ internal class ContentScanner(
         val rect = android.graphics.Rect()
         node.getBoundsInScreen(rect)
         return node.isVisibleToUser && rect.width() > 0 && rect.height() > 0
+    }
+
+    private companion object {
+        /** How far from the player's center a button may sit, as a part of the player's width, and still count as centered. */
+        const val CENTERED_TOLERANCE = 0.02f
+
+        /**
+         * How far the full-screen button may be from the player's center while the window turns, as a part of the player's longer
+         * side. In Facebook Lite it's at 0.17 to 0.19, and the nearest button at the side is never closer than 0.32.
+         */
+        const val TURNING_BUTTON_DISTANCE = 0.25f
     }
 }
