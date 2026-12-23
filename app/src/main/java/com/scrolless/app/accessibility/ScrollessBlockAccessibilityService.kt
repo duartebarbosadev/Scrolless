@@ -258,16 +258,19 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
      */
     private val blockRetryCheck: Runnable = Runnable {
         val session = viewingSession ?: return@Runnable
+        val wasSuppressed = session.blockingSuppressed
         refreshDetectedContent()
         // Reading the screen may have ended this session, or replaced it with one that handles its own blocking.
         if (viewingSession !== session) return@Runnable
+        // It may also have just stopped looking like a DM video, which starts this wait again.
+        if (wasSuppressed && !session.blockingSuppressed) return@Runnable
         val isInOtherApp = !contentScanner.isAppInFront(session.app)
         if (isInOtherApp || wasInOtherApp) {
             wasInOtherApp = isInOtherApp
             mainHandler.postDelayed(blockRetryCheck, BLOCK_RETRY_DELAY_MILLIS)
             return@Runnable
         }
-        Timber.d("Block retry: video still on screen, blocking again")
+        Timber.d("Block retry: video still on screen, blocking")
         blockRetrySession = null
         videoCheckRunnable.run()
     }
@@ -559,6 +562,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         mainHandler.removeCallbacks(videoCheckRunnable)
         mainHandler.removeCallbacks(blockRetryCheck)
         blockRetrySession = session
+        wasInOtherApp = contentScanner.lastForegroundPackage != session.app.packageId
         mainHandler.postDelayed(blockRetryCheck, DM_ENDED_DELAY_MILLIS)
     }
 

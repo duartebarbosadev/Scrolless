@@ -211,6 +211,43 @@ class BlockDecisionTest {
     }
 
     @Test
+    fun `chat views that hide again just before the check start a new wait`() {
+        openChatReel()
+        showReel()
+        service.onAccessibilityEvent(event(INSTAGRAM))
+        showReel(CHAT_VIEWS)
+        service.onAccessibilityEvent(event(INSTAGRAM))
+
+        // The check itself is the first to see them hidden again, while the reel closes.
+        showReel()
+        mainLooper.idleFor(Duration.ofMillis(900))
+        service.showTestWindow(INSTAGRAM, viewId = "message_list")
+        mainLooper.idleFor(Duration.ofSeconds(5))
+
+        assertFalse("back" in actions)
+    }
+
+    @Test
+    fun `a chat reel that ends while the user is in the other split screen app does not press Back there`() {
+        openChatReel()
+        val reel = "clips_viewer_view_pager"
+        val browserInFront = arrayOf(
+            service.testWindow(INSTAGRAM, viewId = reel, focused = false),
+            service.testWindow("com.android.chrome", windowId = 2),
+        )
+        service.showTestWindows(*browserInFront)
+        service.onAccessibilityEvent(event(INSTAGRAM))
+
+        // While the browser changes pages, Android says Instagram is in front.
+        service.showTestWindow(INSTAGRAM, viewId = reel)
+        mainLooper.idleFor(Duration.ofMillis(800))
+        service.showTestWindows(*browserInFront)
+        mainLooper.idleFor(Duration.ofSeconds(5))
+
+        assertFalse("back" in actions)
+    }
+
+    @Test
     fun `leaving a reel sent in a chat before the first check is done does not press Back`() {
         allowVideosSentInChats()
         showReel(CHAT_VIEWS)
