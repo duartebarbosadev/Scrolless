@@ -50,19 +50,29 @@ class BackgroundRestrictionOemTest {
     @Test
     fun `stock devices only need the battery exemption`() {
         val oem: BackgroundRestrictionOem? = null
-        assertTrue(oem.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations = false))
-        assertFalse(oem.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations = true))
+        assertTrue(oem.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations = false, isAutostartAllowed = null))
+        assertFalse(oem.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations = true, isAutostartAllowed = null))
     }
 
     @Test
     fun `samsung is done once exempt from battery optimization`() {
-        assertTrue(BackgroundRestrictionOem.Samsung.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations = false))
-        assertFalse(BackgroundRestrictionOem.Samsung.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations = true))
+        val samsung = BackgroundRestrictionOem.Samsung
+        assertTrue(samsung.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations = false, isAutostartAllowed = null))
+        assertFalse(samsung.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations = true, isAutostartAllowed = null))
     }
 
     @Test
-    fun `oems with an autostart manager stay pending after the battery exemption`() {
-        assertTrue(BackgroundRestrictionOem.Xiaomi.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations = false))
-        assertTrue(BackgroundRestrictionOem.Xiaomi.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations = true))
+    fun `xiaomi is done once autostart is known to be allowed`() {
+        val xiaomi = BackgroundRestrictionOem.Xiaomi
+        assertFalse(xiaomi.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations = true, isAutostartAllowed = true))
+        assertTrue(xiaomi.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations = true, isAutostartAllowed = false))
+        assertTrue(xiaomi.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations = false, isAutostartAllowed = true))
+    }
+
+    @Test
+    fun `oems with an unreadable autostart manager stay pending after the battery exemption`() {
+        val xiaomi = BackgroundRestrictionOem.Xiaomi
+        assertTrue(xiaomi.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations = false, isAutostartAllowed = null))
+        assertTrue(xiaomi.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations = true, isAutostartAllowed = null))
     }
 }
