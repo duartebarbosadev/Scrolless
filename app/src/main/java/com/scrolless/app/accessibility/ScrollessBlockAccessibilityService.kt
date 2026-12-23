@@ -680,6 +680,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         mainHandler.removeCallbacks(videoCheckRunnable)
         mainHandler.removeCallbacks(blockRetryCheck)
         blockRetrySession = null
+        wasInOtherApp = false
         Timber.d("Stopped periodic usage checks")
     }
 
