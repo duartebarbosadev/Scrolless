@@ -19,7 +19,7 @@
     <string name="back">رجوع</string>
     <string name="settings">الإعدادات</string>
     <string name="settings_allow_videos_sent_by_dms_description">لا تحظر الفيديوهات المرسلة في الرسائل الخاصة.</string>
-    <string name="settings_allow_videos_sent_by_dms_note">غير مدعوم في TikTok Lite</string>
+    <string name="settings_allow_videos_sent_by_dms_note">مدعوم حاليًا على Instagram وTikTok.</string>
     <string name="settings_allow_videos_sent_by_dms_title">الفيديوهات في الرسائل الخاصة</string>
     <string name="settings_pause_duration_description">مدة إيقاف الحظر عند النقر على \"إيقاف مؤقت\".</string>
     <string name="settings_pause_duration_title">مدة الإيقاف المؤقت</string>
