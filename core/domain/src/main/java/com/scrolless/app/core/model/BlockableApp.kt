@@ -161,7 +161,8 @@ data class DmExemptionRule(
 /**
  * Tells a wide video the user opened themselves, such as a trailer from search, from a Reel, for apps that play both in
  * the same viewer. All of these must hold, so a wide video in the Reels tab or reached by swiping still counts as a Reel:
- * - the player's list starts at the top of a container, while the Reels tab keeps its tab bar above the list;
+ * - the player's list starts at the top of a container, while the Reels tab keeps its tab bar above the list. This is only
+ *   checked while the screen is straight, not while it turns in or out of full screen;
  * - the list can't scroll back, so this is the video the user opened and not one they swiped to;
  * - a full-screen button sits below the middle of the player, which the app only shows for wide videos.
  *

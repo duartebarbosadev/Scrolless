@@ -76,6 +76,11 @@ class FacebookLiteWideVideoTest {
             assertBlocked(true, listTop = searchViewerTop, button = null, angle = angle)
             assertBlocked(true, listTop = searchViewerTop, button = sideButton, angle = angle)
         }
+        // Turned further than this, the Reels tab's list is too narrow for the window to look like a Reel at all.
+        for (angle in 5..50 step 5) {
+            assertBlocked(true, listTop = reelsTabTop, button = null, angle = angle)
+            assertBlocked(true, listTop = reelsTabTop, button = sideButton, angle = angle)
+        }
     }
 
     /** On a busy phone the window can already be straight while the views inside it aren't yet. */
