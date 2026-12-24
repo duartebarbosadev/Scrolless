@@ -83,6 +83,9 @@ internal enum class BackgroundRestrictionOem(val settingsComponents: List<Settin
     /** Whether this OEM has its own autostart switch on top of Android's battery optimization. */
     val hasAutostartManager: Boolean get() = settingsComponents.isNotEmpty()
 
+    /** Whether clearing recent apps may force-stop an app that isn't locked there. Samsung just closes it. */
+    val needsRecentAppsLock: Boolean get() = this != Samsung
+
     companion object {
         fun from(manufacturer: String?, brand: String?): BackgroundRestrictionOem? {
             val names = listOfNotNull(manufacturer, brand).map { it.trim().lowercase() }
