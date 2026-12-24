@@ -191,7 +191,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     /** Block decisions still waiting for their answer. While there are any, events don't read the screen. */
     private var pendingBlockDecisions = 0
 
-    /** Whether events arrived during a block decision, so the screen must be read again after it. */
+    /** Whether events arrived during a block decision or too soon after a read, so the screen must be read again. */
     private var isScreenReadHeld = false
 
     /** When the last screen read for an event ended. */
@@ -199,14 +199,8 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
 
     /** Reads the screen once for all the content changes that came too soon after the last read. */
     private val delayedScreenRead = Runnable {
-        if (!powerManager.isInteractive) {
-            handleTrackedAppExit("screen is off at a delayed screen read")
-        } else if (pendingBlockDecisions > 0) {
-            isScreenReadHeld = true
-        } else {
-            // The changes may come from several apps, so go by the windows instead of one event's package.
-            updateFromScreen(eventPackage = null, windowsChanged = true)
-        }
+        // A block decision reads the screen itself once it's done.
+        if (pendingBlockDecisions == 0) readHeldScreen()
     }
 
     /** Periodically checks if the user exceeded their usage limit while watching blocked content. */
@@ -445,11 +439,26 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
      * @return False if enough time has passed to read the screen now.
      */
     private fun delayScreenRead(): Boolean {
+        // A cover has to follow its video right away.
+        if (contentSession?.isCovered == true) return false
         val nextReadAt = lastScreenReadEndedAt + SCREEN_READ_GAP_MILLIS
         if (SystemClock.uptimeMillis() >= nextReadAt) return false
+        isScreenReadHeld = true
         mainHandler.removeCallbacks(delayedScreenRead)
         mainHandler.postAtTime(delayedScreenRead, nextReadAt)
         return true
+    }
+
+    /** Reads the screen for the events that were held back, unless another read already covered them. */
+    private fun readHeldScreen() {
+        if (!isScreenReadHeld) return
+        if (powerManager.isInteractive) {
+            // The events may come from several apps, so go by the windows instead of one event's package.
+            updateFromScreen(eventPackage = null, windowsChanged = true)
+        } else {
+            isScreenReadHeld = false
+            handleTrackedAppExit("screen is off at a held screen read")
+        }
     }
 
     /**
@@ -459,7 +468,11 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
      * @param windowsChanged True to find the foreground app from the current windows instead of [eventPackage].
      */
     private fun updateFromScreen(eventPackage: String?, windowsChanged: Boolean) {
-        mainHandler.removeCallbacks(delayedScreenRead)
+        // Going by one event's package can miss what the held events were about, so those still need their own read.
+        if (windowsChanged) {
+            isScreenReadHeld = false
+            mainHandler.removeCallbacks(delayedScreenRead)
+        }
         val scan = contentScanner.scan(
             eventPackage,
             windowsChanged,
@@ -508,14 +521,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         } finally {
             pendingBlockDecisions--
         }
-        if (isScreenReadHeld) {
-            isScreenReadHeld = false
-            if (powerManager.isInteractive) {
-                updateFromScreen(eventPackage = null, windowsChanged = true)
-            } else {
-                handleTrackedAppExit("screen turned off during a block decision")
-            }
-        }
+        readHeldScreen()
         return answer
     }
 

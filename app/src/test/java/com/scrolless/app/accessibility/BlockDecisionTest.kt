@@ -40,6 +40,7 @@ import kotlin.concurrent.thread
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -336,16 +337,79 @@ class BlockDecisionTest {
     }
 
     @Test
-    fun `a reel is found when a system change follows its own`() {
-        service.showTestWindow(INSTAGRAM, viewId = "feed_tab")
-        service.onAccessibilityEvent(event(INSTAGRAM))
+    fun `a reel is found when a system change follows its own right after switching apps`() {
+        service.showTestWindow(FACEBOOK, viewId = "feed_tab")
+        service.onAccessibilityEvent(event(FACEBOOK))
 
         showReel()
         service.onAccessibilityEvent(event(INSTAGRAM, type = CONTENT_CHANGED))
-        service.onAccessibilityEvent(event("com.android.systemui", type = CONTENT_CHANGED))
+        service.onAccessibilityEvent(event(SYSTEM_UI, type = CONTENT_CHANGED))
         mainLooper.idleFor(Duration.ofMillis(250))
 
         assertTrue(sessionTracker.usageRequested)
+    }
+
+    @Test
+    fun `a system window right after switching apps does not hide the reel that opened`() {
+        service.showTestWindow(FACEBOOK, viewId = "feed_tab")
+        service.onAccessibilityEvent(event(FACEBOOK))
+
+        showReel()
+        service.onAccessibilityEvent(event(INSTAGRAM, type = CONTENT_CHANGED))
+        service.onAccessibilityEvent(event(SYSTEM_UI))
+        mainLooper.idleFor(Duration.ofMillis(250))
+
+        assertTrue(sessionTracker.usageRequested)
+    }
+
+    @Test
+    fun `a window in the other split screen app does not hide the reel that opened`() {
+        fun showInstagram(viewId: String) = service.showTestWindows(
+            service.testWindow(INSTAGRAM, viewId = viewId),
+            service.testWindow(YOUTUBE, windowId = 2, focused = false),
+        )
+        showInstagram("feed_tab")
+        service.onAccessibilityEvent(event(INSTAGRAM))
+
+        showInstagram("clips_viewer_view_pager")
+        service.onAccessibilityEvent(event(INSTAGRAM, type = CONTENT_CHANGED))
+        service.onAccessibilityEvent(event(YOUTUBE))
+        mainLooper.idleFor(Duration.ofMillis(250))
+
+        assertTrue(sessionTracker.usageRequested)
+    }
+
+    @Test
+    fun `a limit reached just after leaving the reel does not press Back`() {
+        blockingManager.blocksOnEnter = false
+        openReel()
+        answerDecision()
+        mainLooper.idleFor(Duration.ofMillis(900))
+        service.onAccessibilityEvent(event(INSTAGRAM, type = CONTENT_CHANGED))
+
+        // Too soon to read the screen again, and the periodic check comes before the delayed read.
+        service.showTestWindow(INSTAGRAM, viewId = "feed_tab")
+        service.onAccessibilityEvent(event(INSTAGRAM, type = CONTENT_CHANGED))
+        mainLooper.idleFor(Duration.ofMillis(500))
+
+        assertFalse("back" in actions)
+        assertEquals(1, blockingManager.exits)
+    }
+
+    @Test
+    fun `leaving a covered TikTok for the inbox is noticed right away`() {
+        blockingManager.blocksOnEnter = false
+        showTikTok(sentInChat = false)
+        service.onAccessibilityEvent(event(TIKTOK))
+        answerDecision()
+        mainLooper.idle()
+        // A cover can't be drawn in this test, so mark the session as covered instead.
+        ReflectionHelpers.getField<ContentSession>(service, "contentSession").cover(System.currentTimeMillis())
+
+        service.showTestWindow(TIKTOK, viewId = "inbox")
+        service.onAccessibilityEvent(event(TIKTOK, type = CONTENT_CHANGED))
+
+        assertNull(ReflectionHelpers.getField<ContentSession?>(service, "contentSession"))
     }
 
     /** Opens a reel the user may watch, long enough ago that the next content change is read right away. */
@@ -474,6 +538,8 @@ class BlockDecisionTest {
         const val INSTAGRAM = "com.instagram.android"
         const val FACEBOOK = "com.facebook.katana"
         const val TIKTOK = "com.zhiliaoapp.musically"
+        const val YOUTUBE = "com.google.android.youtube"
+        const val SYSTEM_UI = "com.android.systemui"
         val CHAT_VIEWS = listOf("sender_username_or_fullname", "sender_timestamp", "reply_bar_edittext")
     }
 }

@@ -454,7 +454,7 @@ internal class ContentScanner(
                     return true
                 }
 
-                // A tall view can't be inside a shorter one, so skip everything in it (most of X's feed).
+                // The view we look for isn't inside a shorter one, so skip everything in it (most of X's feed).
                 if (fastNode.screenHeightFraction < minTagHeight) continue
 
                 val className = node.className?.toString()
