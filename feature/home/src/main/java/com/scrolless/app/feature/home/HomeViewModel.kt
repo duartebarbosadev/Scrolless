@@ -489,7 +489,16 @@ data class HomeUiState(
     val listSessionSegments: List<SessionSegment> = emptyList(),
     val usageAnalytics: UsageAnalyticsUiState = UsageAnalyticsUiState(),
     val averagePeriod: UsageAveragePeriod = UsageAveragePeriod.LAST_WEEK,
-)
+) {
+
+    /**
+     * Whether the user set up anything that blocks: a mode, or blocked hours, which block even with
+     * no mode selected. It stays `true` outside the blocked hours, so a stopped service is noticed
+     * before the next one starts.
+     */
+    val hasBlockingSetUp: Boolean
+        get() = blockOption != BlockOption.NothingSelected || !settings.blockedHours.isEmpty
+}
 
 private fun buildUsageAnalyticsUiState(
     selectedDate: LocalDate,
