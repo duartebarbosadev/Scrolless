@@ -93,6 +93,9 @@
     <string name="pause_duration_hint">Pezullon bllokimin për %1$d min</string>
     <string name="pause_resumes_in">Rifillon për %1$s</string>
     <string name="resume">Vazhdo</string>
+    <string name="service_force_stopped_description">Bllokimi ndaloi sepse Scrolless u mbyll me forcë, për shembull gjatë pastrimit të aplikacioneve të fundit. Kur ndodh kjo, Android ia çaktivizon qasjen te qasshmëria.</string>
+    <string name="service_force_stopped_lock_tip">Që të mos ndodhë kjo, kyçe Scrolless te aplikacionet e fundit: hap aplikacionet e fundit, mbaj shtypur Scrolless dhe prek drynin.</string>
+    <string name="service_force_stopped_step_restart">Aktivizo përsëri Scrolless te cilësimet e qasshmërisë.</string>
     <string name="service_not_running_description">Bllokimi ndaloi sepse Android e mbylli Scrolless në sfond. Kjo mund të ndodhë kur pastrohet nga aplikacionet e fundit ose kufizohet për të kursyer baterinë.</string>
     <string name="service_not_running_step_restart">Çaktivizo dhe aktivizo përsëri Scrolless te cilësimet e qasshmërisë.</string>
     <string name="service_not_running_title">Scrolless u ndalua</string>

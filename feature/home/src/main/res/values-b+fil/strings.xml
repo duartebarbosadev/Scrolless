@@ -93,6 +93,9 @@
     <string name="pause_duration_hint">Ipo-pause ang pag-block nang %1$d min</string>
     <string name="pause_resumes_in">Magpapatuloy sa loob ng %1$s</string>
     <string name="resume">Ituloy</string>
+    <string name="service_force_stopped_description">Huminto ang pag-block dahil sapilitang isinara ang Scrolless, halimbawa kapag nililinis ang mga kamakailang app. Ino-off ng Android ang accessibility access nito kapag nangyari iyon.</string>
+    <string name="service_force_stopped_lock_tip">Para maiwasan ito, i-lock ang Scrolless sa mga kamakailang app: buksan ang mga kamakailang app, pindutin nang matagal ang Scrolless at i-tap ang lock.</string>
+    <string name="service_force_stopped_step_restart">I-on muli ang Scrolless sa Accessibility settings.</string>
     <string name="service_not_running_description">Huminto ang pag-block dahil isinara ng Android ang Scrolless sa background. Puwede itong mangyari kapag inalis ito sa mga kamakailang app o nilimitahan para makatipid ng baterya.</string>
     <string name="service_not_running_step_restart">I-off at i-on muli ang Scrolless sa Accessibility settings.</string>
     <string name="service_not_running_title">Itinigil ang Scrolless</string>

@@ -92,6 +92,9 @@
     <string name="pause_duration_hint">暂停屏蔽 %1$d 分钟</string>
     <string name="pause_resumes_in">%1$s 后恢复</string>
     <string name="resume">恢复</string>
+    <string name="service_force_stopped_description">由于 Scrolless 被强制关闭（例如清除最近任务时），屏蔽已停止。发生这种情况时，Android 会关闭它的无障碍权限。</string>
+    <string name="service_force_stopped_lock_tip">为避免这种情况，请在最近任务中锁定 Scrolless：打开最近任务，长按 Scrolless，然后点按锁形图标。</string>
+    <string name="service_force_stopped_step_restart">在无障碍设置中重新开启 Scrolless。</string>
     <string name="service_not_running_description">由于 Android 在后台关闭了 Scrolless，屏蔽已停止。从最近任务中清除或为省电而受到限制时，可能会发生这种情况。</string>
     <string name="service_not_running_step_restart">在无障碍设置中关闭 Scrolless，然后重新开启。</string>
     <string name="service_not_running_title">Scrolless 已被停止</string>

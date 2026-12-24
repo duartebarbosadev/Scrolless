@@ -94,6 +94,9 @@
     <string name="pause_duration_hint">Pausa o bloqueio por %1$d min</string>
     <string name="pause_resumes_in">Retoma em %1$s</string>
     <string name="resume">Retomar</string>
+    <string name="service_force_stopped_description">O bloqueio deixou de funcionar porque o Scrolless foi fechado à força, por exemplo ao limpar as aplicações recentes. Quando isso acontece, o Android desativa o seu acesso à acessibilidade.</string>
+    <string name="service_force_stopped_lock_tip">Para evitar que isto aconteça, bloqueia o Scrolless nas aplicações recentes: abre as aplicações recentes, mantém o Scrolless premido e toca no cadeado.</string>
+    <string name="service_force_stopped_step_restart">Volta a ativar o Scrolless nas definições de acessibilidade.</string>
     <string name="service_not_running_description">O bloqueio deixou de funcionar porque o Android parou o Scrolless em segundo plano. Isto pode acontecer quando é removido das aplicações recentes ou restringido para poupar bateria.</string>
     <string name="service_not_running_step_restart">Desativa e volta a ativar o Scrolless nas definições de acessibilidade.</string>
     <string name="service_not_running_title">O Scrolless foi interrompido</string>

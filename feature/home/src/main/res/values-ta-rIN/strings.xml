@@ -93,6 +93,9 @@
     <string name="pause_duration_hint">%1$d நிமிடங்களுக்குத் தடுப்பதை இடைநிறுத்துகிறது</string>
     <string name="pause_resumes_in">%1$s இல் மீண்டும் தொடங்குகிறது</string>
     <string name="resume">மீண்டும் தொடங்கு</string>
+    <string name="service_force_stopped_description">Scrolless கட்டாயமாக மூடப்பட்டதால் தடுப்பது நின்றுவிட்டது, எடுத்துக்காட்டாக சமீபத்திய ஆப்ஸை அழிக்கும்போது. அப்படி நடக்கும்போது Android அதன் அணுகல்தன்மை அணுகலை முடக்கும்.</string>
+    <string name="service_force_stopped_lock_tip">இது நடக்காமல் இருக்க, சமீபத்திய ஆப்ஸில் Scrolless-ஐப் பூட்டவும்: சமீபத்திய ஆப்ஸைத் திறந்து, Scrolless-ஐ நீண்ட நேரம் அழுத்தி, பூட்டைத் தட்டவும்.</string>
+    <string name="service_force_stopped_step_restart">அணுகல்தன்மை அமைப்புகளில் Scrolless-ஐ மீண்டும் இயக்கவும்.</string>
     <string name="service_not_running_description">Android பின்னணியில் Scrolless-ஐ மூடியதால் தடுப்பது நின்றுவிட்டது. சமீபத்திய ஆப்ஸிலிருந்து அழிக்கப்படும்போது அல்லது பேட்டரியை சேமிக்க கட்டுப்படுத்தப்படும்போது இது நிகழலாம்.</string>
     <string name="service_not_running_step_restart">அணுகல்தன்மை அமைப்புகளில் Scrolless-ஐ முடக்கி மீண்டும் இயக்கவும்.</string>
     <string name="service_not_running_title">Scrolless நிறுத்தப்பட்டது</string>

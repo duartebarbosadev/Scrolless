@@ -93,6 +93,9 @@
     <string name="pause_duration_hint">Blokkolás szüneteltetése %1$d percre</string>
     <string name="pause_resumes_in">Folytatás %1$s múlva</string>
     <string name="resume">Folytatás</string>
+    <string name="service_force_stopped_description">A blokkolás leállt, mert a Scrolless alkalmazást kényszerítve bezárták, például a legutóbbi alkalmazások törlésekor. Az Android ilyenkor kikapcsolja a kisegítő hozzáférését.</string>
+    <string name="service_force_stopped_lock_tip">Hogy ez ne forduljon elő, zárold a Scrolless alkalmazást a legutóbbi alkalmazások között: nyisd meg a legutóbbi alkalmazásokat, tartsd lenyomva a Scrolless alkalmazást, és koppints a lakatra.</string>
+    <string name="service_force_stopped_step_restart">Kapcsold be újra a Scrolless alkalmazást a Kisegítő lehetőségek beállításaiban.</string>
     <string name="service_not_running_description">A blokkolás leállt, mert az Android bezárta a Scrolless alkalmazást a háttérben. Ez akkor fordulhat elő, ha törlik a legutóbbi alkalmazások közül, vagy akkumulátor-takarékosság miatt korlátozzák.</string>
     <string name="service_not_running_step_restart">Kapcsold ki, majd újra be a Scrolless alkalmazást a Kisegítő lehetőségek beállításaiban.</string>
     <string name="service_not_running_title">A Scrolless leállt</string>

@@ -92,6 +92,9 @@
     <string name="pause_duration_hint">ブロックを%1$d分一時停止します</string>
     <string name="pause_resumes_in">%1$s後に再開</string>
     <string name="resume">再開</string>
+    <string name="service_force_stopped_description">最近使ったアプリの消去などでScrollessが強制終了されたため、ブロックが停止しました。その場合、AndroidはScrollessのユーザー補助へのアクセスをオフにします。</string>
+    <string name="service_force_stopped_lock_tip">これを防ぐには、最近使ったアプリでScrollessをロックしてください。最近使ったアプリを開き、Scrollessを長押しして、鍵のアイコンをタップします。</string>
+    <string name="service_force_stopped_step_restart">ユーザー補助設定でScrollessをもう一度オンにしてください。</string>
     <string name="service_not_running_description">AndroidがバックグラウンドでScrollessを終了したため、ブロックが停止しました。最近使ったアプリから消去したときや、バッテリー節約のために制限されたときに起こることがあります。</string>
     <string name="service_not_running_step_restart">ユーザー補助設定でScrollessをオフにしてから、もう一度オンにしてください。</string>
     <string name="service_not_running_title">Scrollessが停止されました</string>

@@ -94,6 +94,9 @@
     <string name="pause_duration_hint">Паузира блокирање на %1$d мин</string>
     <string name="pause_resumes_in">Наставља се за %1$s</string>
     <string name="resume">Настави</string>
+    <string name="service_force_stopped_description">Блокирање је заустављено јер је Scrolless принудно затворен, на пример приликом брисања недавних апликација. Android тада искључује његов приступ приступачности.</string>
+    <string name="service_force_stopped_lock_tip">Да се ово не би дешавало, закључајте Scrolless у недавним апликацијама: отворите недавне апликације, дуго притисните Scrolless и додирните катанац.</string>
+    <string name="service_force_stopped_step_restart">Поново укључите Scrolless у подешавањима приступачности.</string>
     <string name="service_not_running_description">Блокирање је заустављено јер је Android затворио Scrolless у позадини. То се може десити када се уклони из недавних апликација или ограничи ради уштеде батерије.</string>
     <string name="service_not_running_step_restart">Искључите и поново укључите Scrolless у подешавањима приступачности.</string>
     <string name="service_not_running_title">Scrolless је заустављен</string>

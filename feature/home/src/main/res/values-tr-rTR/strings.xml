@@ -93,6 +93,9 @@
     <string name="pause_duration_hint">Engellemeyi %1$d dakika duraklatır</string>
     <string name="pause_resumes_in">%1$s içinde devam eder</string>
     <string name="resume">Devam et</string>
+    <string name="service_force_stopped_description">Scrolless, örneğin son uygulamalar temizlenirken zorla kapatıldığı için engelleme durdu. Bu olduğunda Android, uygulamanın erişilebilirlik iznini kapatır.</string>
+    <string name="service_force_stopped_lock_tip">Bunun olmaması için Scrolless\'ı son uygulamalarda kilitle: son uygulamaları aç, Scrolless\'a uzun bas ve kilide dokun.</string>
+    <string name="service_force_stopped_step_restart">Erişilebilirlik ayarlarında Scrolless\'ı tekrar aç.</string>
     <string name="service_not_running_description">Android, Scrolless\'ı arka planda kapattığı için engelleme durdu. Bu, uygulama son uygulamalardan temizlendiğinde veya pil tasarrufu için kısıtlandığında olabilir.</string>
     <string name="service_not_running_step_restart">Erişilebilirlik ayarlarında Scrolless\'ı kapatıp tekrar aç.</string>
     <string name="service_not_running_title">Scrolless durduruldu</string>

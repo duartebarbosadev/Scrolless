@@ -93,6 +93,9 @@
     <string name="pause_duration_hint">Pauzeert blokkering voor %1$d min</string>
     <string name="pause_resumes_in">Hervat over %1$s</string>
     <string name="resume">Hervatten</string>
+    <string name="service_force_stopped_description">Het blokkeren werkt niet meer omdat Scrolless gedwongen is gestopt, bijvoorbeeld bij het wissen van recente apps. Android zet dan de toegankelijkheidstoegang van de app uit.</string>
+    <string name="service_force_stopped_lock_tip">Voorkom dit door Scrolless te vergrendelen in de recente apps: open de recente apps, houd Scrolless ingedrukt en tik op het slotje.</string>
+    <string name="service_force_stopped_step_restart">Zet Scrolless weer aan in de toegankelijkheidsinstellingen.</string>
     <string name="service_not_running_description">Het blokkeren werkt niet meer omdat Android Scrolless op de achtergrond heeft gestopt. Dit kan gebeuren als de app uit de recente apps wordt gewist of wordt beperkt om batterij te besparen.</string>
     <string name="service_not_running_step_restart">Zet Scrolless uit en weer aan in de toegankelijkheidsinstellingen.</string>
     <string name="service_not_running_title">Scrolless is gestopt</string>

@@ -95,6 +95,9 @@
     <string name="pause_duration_hint">Pozastaví blokovanie na %1$d min</string>
     <string name="pause_resumes_in">Pokračuje o %1$s</string>
     <string name="resume">Pokračovať</string>
+    <string name="service_force_stopped_description">Blokovanie sa zastavilo, pretože bol Scrolless nútene zatvorený, napríklad pri vymazaní nedávnych aplikácií. Android mu v takom prípade vypne prístup k funkciám prístupnosti.</string>
+    <string name="service_force_stopped_lock_tip">Aby sa to nestávalo, uzamknite Scrolless v nedávnych aplikáciách: otvorte nedávne aplikácie, podržte Scrolless a klepnite na zámku.</string>
+    <string name="service_force_stopped_step_restart">Znova zapnite Scrolless v nastaveniach prístupnosti.</string>
     <string name="service_not_running_description">Blokovanie sa zastavilo, pretože Android zatvoril Scrolless na pozadí. Môže sa to stať, keď ho vymažete z nedávnych aplikácií alebo je obmedzený kvôli šetreniu batérie.</string>
     <string name="service_not_running_step_restart">Vypnite a znova zapnite Scrolless v nastaveniach prístupnosti.</string>
     <string name="service_not_running_title">Scrolless bol zastavený</string>

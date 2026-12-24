@@ -94,6 +94,9 @@
     <string name="pause_duration_hint">Met en pause le blocage pendant %1$d min</string>
     <string name="pause_resumes_in">Reprend dans %1$s</string>
     <string name="resume">Reprendre</string>
+    <string name="service_force_stopped_description">Le blocage ne fonctionne plus, car l\'arrêt de Scrolless a été forcé, par exemple en effaçant les applications récentes. Dans ce cas, Android désactive son accès à l\'accessibilité.</string>
+    <string name="service_force_stopped_lock_tip">Pour éviter cela, verrouillez Scrolless dans les applications récentes : ouvrez les applications récentes, appuyez longuement sur Scrolless, puis touchez le cadenas.</string>
+    <string name="service_force_stopped_step_restart">Réactivez Scrolless dans les paramètres d\'accessibilité.</string>
     <string name="service_not_running_description">Le blocage ne fonctionne plus, car Android a arrêté Scrolless en arrière-plan. Cela peut arriver lorsqu\'il est supprimé des applications récentes ou restreint pour économiser la batterie.</string>
     <string name="service_not_running_step_restart">Désactivez puis réactivez Scrolless dans les paramètres d\'accessibilité.</string>
     <string name="service_not_running_title">Scrolless a été arrêté</string>

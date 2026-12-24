@@ -93,6 +93,9 @@
     <string name="pause_duration_hint">Keskeyttää eston %1$d minuutiksi</string>
     <string name="pause_resumes_in">Jatkuu %1$s kuluttua</string>
     <string name="resume">Jatka</string>
+    <string name="service_force_stopped_description">Esto lakkasi toimimasta, koska Scrolless pakotettiin sulkeutumaan, esimerkiksi kun viimeisimmät sovellukset tyhjennettiin. Android poistaa silloin sen esteettömyysoikeuden.</string>
+    <string name="service_force_stopped_lock_tip">Estä tämä lukitsemalla Scrolless viimeisimmissä sovelluksissa: avaa viimeisimmät sovellukset, paina Scrollessia pitkään ja napauta lukkoa.</string>
+    <string name="service_force_stopped_step_restart">Ota Scrolless uudelleen käyttöön esteettömyysasetuksissa.</string>
     <string name="service_not_running_description">Esto lakkasi toimimasta, koska Android pysäytti Scrollessin taustalla. Näin voi käydä, kun sovellus poistetaan viimeisimmistä sovelluksista tai sitä rajoitetaan akun säästämiseksi.</string>
     <string name="service_not_running_step_restart">Poista Scrolless käytöstä ja ota se uudelleen käyttöön esteettömyysasetuksissa.</string>
     <string name="service_not_running_title">Scrolless pysäytettiin</string>

@@ -95,6 +95,9 @@
     <string name="pause_duration_hint">Приостанавливает блокировку на %1$d мин</string>
     <string name="pause_resumes_in">Возобновится через %1$s</string>
     <string name="resume">Возобновить</string>
+    <string name="service_force_stopped_description">Блокировка остановлена, потому что Scrolless был закрыт принудительно, например при очистке списка недавних приложений. В этом случае Android отключает ему доступ к специальным возможностям.</string>
+    <string name="service_force_stopped_lock_tip">Чтобы этого не происходило, закрепите Scrolless в недавних приложениях: откройте недавние приложения, нажмите и удерживайте Scrolless, затем нажмите на замок.</string>
+    <string name="service_force_stopped_step_restart">Снова включите Scrolless в настройках доступности.</string>
     <string name="service_not_running_description">Блокировка остановлена, потому что Android закрыл Scrolless в фоновом режиме. Это может произойти, если приложение удалили из списка недавних или ограничили для экономии заряда батареи.</string>
     <string name="service_not_running_step_restart">Выключите и снова включите Scrolless в настройках доступности.</string>
     <string name="service_not_running_title">Scrolless остановлен</string>

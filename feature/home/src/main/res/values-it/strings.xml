@@ -94,6 +94,9 @@
     <string name="pause_duration_hint">Mette in pausa il blocco per %1$d min</string>
     <string name="pause_resumes_in">Riprende tra %1$s</string>
     <string name="resume">Riprendi</string>
+    <string name="service_force_stopped_description">Il blocco non è attivo perché Scrolless è stato chiuso forzatamente, ad esempio cancellando le app recenti. In questo caso Android disattiva il suo accesso all\'accessibilità.</string>
+    <string name="service_force_stopped_lock_tip">Per evitarlo, blocca Scrolless nelle app recenti: apri le app recenti, tieni premuto Scrolless e tocca il lucchetto.</string>
+    <string name="service_force_stopped_step_restart">Riattiva Scrolless nelle impostazioni di accessibilità.</string>
     <string name="service_not_running_description">Il blocco non è attivo perché Android ha interrotto Scrolless in background. Può succedere quando l\'app viene rimossa dalle app recenti o limitata per risparmiare batteria.</string>
     <string name="service_not_running_step_restart">Disattiva e riattiva Scrolless nelle impostazioni di accessibilità.</string>
     <string name="service_not_running_title">Scrolless è stato interrotto</string>

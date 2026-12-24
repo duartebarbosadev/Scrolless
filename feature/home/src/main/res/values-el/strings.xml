@@ -93,6 +93,9 @@
     <string name="pause_duration_hint">Παύει τον αποκλεισμό για %1$d λεπτά</string>
     <string name="pause_resumes_in">Συνεχίζεται σε %1$s</string>
     <string name="resume">Συνέχιση</string>
+    <string name="service_force_stopped_description">Ο αποκλεισμός σταμάτησε επειδή έγινε αναγκαστικό κλείσιμο του Scrolless, για παράδειγμα κατά την εκκαθάριση των πρόσφατων εφαρμογών. Όταν συμβαίνει αυτό, το Android απενεργοποιεί την πρόσβασή του στην προσβασιμότητα.</string>
+    <string name="service_force_stopped_lock_tip">Για να μη συμβαίνει αυτό, κλειδώστε το Scrolless στις πρόσφατες εφαρμογές: ανοίξτε τις πρόσφατες εφαρμογές, πατήστε παρατεταμένα το Scrolless και πατήστε το λουκέτο.</string>
+    <string name="service_force_stopped_step_restart">Ενεργοποιήστε ξανά το Scrolless στις ρυθμίσεις προσβασιμότητας.</string>
     <string name="service_not_running_description">Ο αποκλεισμός σταμάτησε επειδή το Android έκλεισε το Scrolless στο παρασκήνιο. Αυτό μπορεί να συμβεί όταν διαγράφεται από τις πρόσφατες εφαρμογές ή περιορίζεται για εξοικονόμηση μπαταρίας.</string>
     <string name="service_not_running_step_restart">Απενεργοποιήστε και ενεργοποιήστε ξανά το Scrolless στις ρυθμίσεις προσβασιμότητας.</string>
     <string name="service_not_running_title">Το Scrolless σταμάτησε</string>
