@@ -77,10 +77,10 @@ class BackgroundRestrictionOemTest {
     }
 
     @Test
-    fun `only xiaomi and oneplus get the recent apps lock tip`() {
+    fun `every brand but samsung gets the recent apps lock tip`() {
         assertEquals(
-            listOf(BackgroundRestrictionOem.Xiaomi, BackgroundRestrictionOem.OnePlus),
-            BackgroundRestrictionOem.entries.filter { it.needsRecentAppsLock },
+            listOf(BackgroundRestrictionOem.Samsung),
+            BackgroundRestrictionOem.entries.filterNot { it.needsRecentAppsLock },
         )
     }
 }
