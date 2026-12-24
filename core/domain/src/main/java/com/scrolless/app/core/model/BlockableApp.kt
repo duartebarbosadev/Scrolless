@@ -87,6 +87,18 @@ sealed class DetectionMethod {
     }
 
     /**
+     * Matches a view by its Jetpack Compose test tag. Tags have no package prefix, so Android's direct lookup
+     * can't find them and the scanner has to walk the screen.
+     *
+     * @property minScreenHeightFraction Skips smaller views that use the same tag. The scanner doesn't look inside them.
+     */
+    data class ComposeTag(val tag: String, val minScreenHeightFraction: Float = 0f) : DetectionMethod() {
+        init {
+            require(minScreenHeightFraction in 0f..1f)
+        }
+    }
+
+    /**
      * Accepts any one of several known detection rules.
      * This supports apps that expose different screens for the same kind of video.
      */
@@ -345,6 +357,14 @@ enum class BlockableApp(
         storiesDetectionMethod = DetectionMethod.ViewId("opera_viewer"),
         blockAction = ContentBlockAction.PerformGlobalAction(GLOBAL_ACTION_BACK),
     ),
+    X(
+        packageIds = listOf("com.twitter.android"),
+        // Tapping a video in the feed opens a full-screen player where swiping up plays the next video. This tag is on
+        // the whole player, which stays full size during a swipe, while each video inside it slides off the screen.
+        // Videos playing inside the feed, photos, and posts that mix photos and videos don't use it.
+        detectionMethod = DetectionMethod.ComposeTag("VideoTab", minScreenHeightFraction = 0.6f),
+        blockAction = ContentBlockAction.PerformGlobalAction(GLOBAL_ACTION_BACK),
+    ),
     ;
 
     fun getBlockAction(): ContentBlockAction = blockAction
@@ -446,6 +466,9 @@ data class ResolvedBlockableApp(val app: BlockableApp, val packageId: String) {
                 prefixMatches && (!requireSelected || node.isSelected)
             }
 
+            is DetectionMethod.ComposeTag ->
+                node.viewId == tag && node.screenHeightFraction >= minScreenHeightFraction
+
             is DetectionMethod.NodeStructure -> false
 
             // Activity names are resolved at the window/component level, not within individual view nodes.
@@ -466,6 +489,7 @@ data class ResolvedBlockableApp(val app: BlockableApp, val packageId: String) {
             is DetectionMethod.AnyOf -> detectionMethods.forEach { method -> method.collectStructuralClassNames(destination) }
 
             is DetectionMethod.ViewId,
+            is DetectionMethod.ComposeTag,
             is DetectionMethod.ContentDescriptions,
             is DetectionMethod.ContentDescriptionPrefix,
             is DetectionMethod.ActivityName,
@@ -478,6 +502,7 @@ data class ResolvedBlockableApp(val app: BlockableApp, val packageId: String) {
             is DetectionMethod.ViewId,
             is DetectionMethod.ContentDescriptions,
             is DetectionMethod.ContentDescriptionPrefix,
+            is DetectionMethod.ComposeTag,
             -> nodes.any { node -> matchesSimpleNode(node) }
 
             is DetectionMethod.NodeStructure -> nodes.any { node ->

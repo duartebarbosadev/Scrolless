@@ -251,6 +251,8 @@ val tiktokLightThemeColor = Color(0xFF00A8A2) // Deeper teal, readable on light 
 val tiktokLiteLightThemeColor = Color(0xFF4CC9C4) // Soft teal, readable on light surfaces
 val youtubeShortsColor = Color(0xFFFFB300) // Amber
 val youtubeShortsLightThemeColor = Color(0xFFD97B00) // Deep amber, readable on light surfaces
+val xColor = Color(0xFFE7E9EA) // Light gray, X's mark on dark surfaces
+val xLightThemeColor = Color(0xFF0F1419) // Near black, readable on light surfaces
 
 val timerOverlayBackgroundColor = Color(0xB3000000) // ~70% alpha black
 

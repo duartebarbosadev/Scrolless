@@ -58,6 +58,8 @@
 
     <string name="app_tiktok_lite" translatable="false">TikTok Lite</string>
 
+    <string name="app_x" translatable="false">X</string>
+
     <!-- Home mode button. Two short lines split by \n, roughly 12 characters per line. Same for daily_limit and time_interval. -->
 
     <string name="block_all">Block\nAll</string>

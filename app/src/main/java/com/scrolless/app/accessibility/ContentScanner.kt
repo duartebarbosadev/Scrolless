@@ -427,6 +427,7 @@ internal class ContentScanner(
 
         val structuralNodes = mutableListOf<DetectionNode>()
         val structuralClassNames = blockableApp.getStructuralClassNames(detectionMethod)
+        val minTagHeight = (detectionMethod as? DetectionMethod.ComposeTag)?.minScreenHeightFraction ?: 0f
         val nodesToVisit = ArrayDeque<Pair<AccessibilityNodeInfo, Int?>>()
         val rootBounds = android.graphics.Rect().also(::getBoundsInScreen)
         var nextStructuralNodeId = 0
@@ -440,10 +441,12 @@ internal class ContentScanner(
             // Invisible nodes cannot match any rule. But still visit their children because Android can
             // expose visible descendants below an invisible accessibility wrapper.
             if (isVisible) {
+                val nodeBounds = android.graphics.Rect().also(node::getBoundsInScreen)
                 val fastNode = DetectionNode(
                     nodeId = -1,
                     viewId = node.viewIdResourceName,
                     contentDescription = node.contentDescription?.toString(),
+                    screenHeightFraction = nodeBounds.height().fractionOf(rootBounds.height()),
                     isSelected = node.isSelected,
                 )
 
@@ -451,9 +454,11 @@ internal class ContentScanner(
                     return true
                 }
 
+                // The view we look for isn't inside a shorter one, so skip everything in it (most of X's feed).
+                if (fastNode.screenHeightFraction < minTagHeight) continue
+
                 val className = node.className?.toString()
                 if (className in structuralClassNames) {
-                    val nodeBounds = android.graphics.Rect().also(node::getBoundsInScreen)
                     val nodeId = nextStructuralNodeId++
                     structuralNodeId = nodeId
                     structuralNodes += DetectionNode(

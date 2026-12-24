@@ -84,6 +84,8 @@ import com.scrolless.app.designsystem.theme.tiktokColor
 import com.scrolless.app.designsystem.theme.tiktokLightThemeColor
 import com.scrolless.app.designsystem.theme.tiktokLiteColor
 import com.scrolless.app.designsystem.theme.tiktokLiteLightThemeColor
+import com.scrolless.app.designsystem.theme.xColor
+import com.scrolless.app.designsystem.theme.xLightThemeColor
 import com.scrolless.app.designsystem.theme.youtubeShortsColor
 import com.scrolless.app.designsystem.theme.youtubeShortsLightThemeColor
 import com.scrolless.app.feature.home.AppUsageTotal
@@ -500,6 +502,7 @@ fun BlockableApp.displayName(context: Context): String = context.getString(
         BlockableApp.SHORTS -> R.string.app_shorts
         BlockableApp.TIKTOK -> R.string.app_tiktok
         BlockableApp.TIKTOK_LITE -> R.string.app_tiktok_lite
+        BlockableApp.X -> R.string.app_x
     },
 )
 
@@ -519,6 +522,7 @@ fun BlockableApp.analyticsColor(lightTheme: Boolean = false): Color = when (this
     BlockableApp.SHORTS -> if (lightTheme) youtubeShortsLightThemeColor else youtubeShortsColor
     BlockableApp.TIKTOK -> if (lightTheme) tiktokLightThemeColor else tiktokColor
     BlockableApp.TIKTOK_LITE -> if (lightTheme) tiktokLiteLightThemeColor else tiktokLiteColor
+    BlockableApp.X -> if (lightTheme) xLightThemeColor else xColor
 }
 
 // --- Analytics previews ---
