@@ -75,4 +75,12 @@ class BackgroundRestrictionOemTest {
         assertTrue(xiaomi.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations = false, isAutostartAllowed = null))
         assertTrue(xiaomi.hasPendingBackgroundSteps(isIgnoringBatteryOptimizations = true, isAutostartAllowed = null))
     }
+
+    @Test
+    fun `every brand but samsung gets the recent apps lock tip`() {
+        assertEquals(
+            listOf(BackgroundRestrictionOem.Samsung),
+            BackgroundRestrictionOem.entries.filterNot { it.needsRecentAppsLock },
+        )
+    }
 }
