@@ -103,9 +103,8 @@ private fun ServiceNotRunningContent(
                 )
             }
         }
-        // Only Xiaomi is known to force-stop apps when recent apps are cleared, and the steps are Xiaomi's own.
         // The lock can't be read, so it is a tip rather than a step with a checkmark.
-        if (wasForceStopped && oem == BackgroundRestrictionOem.Xiaomi) {
+        if (wasForceStopped && oem?.needsRecentAppsLock == true) {
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.service_force_stopped_lock_tip),
