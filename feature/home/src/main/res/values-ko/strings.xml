@@ -92,6 +92,9 @@
     <string name="pause_duration_hint">%1$d분 동안 차단을 일시정지해요</string>
     <string name="pause_resumes_in">%1$s 후 다시 시작</string>
     <string name="resume">다시 시작</string>
+    <string name="service_force_stopped_description">최근 앱을 지우는 등의 이유로 Scrolless가 강제 종료되어 차단이 멈췄어요. 이 경우 Android가 Scrolless의 접근성 권한을 꺼요.</string>
+    <string name="service_force_stopped_lock_tip">이를 막으려면 최근 앱에서 Scrolless를 잠그세요. 최근 앱을 열고 Scrolless를 길게 누른 다음 자물쇠를 탭하세요.</string>
+    <string name="service_force_stopped_step_restart">접근성 설정에서 Scrolless를 다시 켜세요.</string>
     <string name="service_not_running_description">Android가 백그라운드에서 Scrolless를 종료해 차단이 멈췄어요. 최근 앱에서 지우거나 배터리 절약을 위해 제한하면 이런 일이 생길 수 있어요.</string>
     <string name="service_not_running_step_restart">접근성 설정에서 Scrolless를 껐다가 다시 켜세요.</string>
     <string name="service_not_running_title">Scrolless가 중지됨</string>

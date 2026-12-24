@@ -92,6 +92,9 @@
     <string name="pause_duration_hint">หยุดการบล็อกชั่วคราว %1$d นาที</string>
     <string name="pause_resumes_in">กลับมาทำงานในอีก %1$s</string>
     <string name="resume">ทำต่อ</string>
+    <string name="service_force_stopped_description">การบล็อกหยุดทำงานเนื่องจาก Scrolless ถูกบังคับปิด เช่น ตอนล้างรายการแอปล่าสุด เมื่อเกิดเหตุการณ์นี้ Android จะปิดสิทธิ์การช่วยเหลือพิเศษของแอป</string>
+    <string name="service_force_stopped_lock_tip">หากไม่ต้องการให้เกิดขึ้นอีก ให้ล็อก Scrolless ในรายการแอปล่าสุด โดยเปิดรายการแอปล่าสุด กด Scrolless ค้างไว้ แล้วแตะรูปแม่กุญแจ</string>
+    <string name="service_force_stopped_step_restart">เปิด Scrolless อีกครั้งในการตั้งค่าการช่วยเหลือพิเศษ</string>
     <string name="service_not_running_description">การบล็อกหยุดทำงานเนื่องจาก Android ปิด Scrolless ในเบื้องหลัง ซึ่งอาจเกิดขึ้นเมื่อปัดแอปออกจากรายการแอปล่าสุดหรือแอปถูกจำกัดเพื่อประหยัดแบตเตอรี่</string>
     <string name="service_not_running_step_restart">ปิดแล้วเปิด Scrolless อีกครั้งในการตั้งค่าการช่วยเหลือพิเศษ</string>
     <string name="service_not_running_title">Scrolless ถูกหยุดทำงาน</string>

@@ -93,6 +93,9 @@
     <string name="pause_duration_hint">%1$d मिनट के लिए ब्लॉकिंग रोकता है</string>
     <string name="pause_resumes_in">%1$s में फिर से शुरू होगा</string>
     <string name="resume">फिर से शुरू करें</string>
+    <string name="service_force_stopped_description">ब्लॉकिंग रुकी हुई है क्योंकि Scrolless को ज़बरदस्ती बंद किया गया, जैसे हाल के ऐप्स की सूची साफ़ करते समय। ऐसा होने पर Android इसका एक्सेसिबिलिटी एक्सेस बंद कर देता है।</string>
+    <string name="service_force_stopped_lock_tip">ऐसा होने से रोकने के लिए Scrolless को हाल के ऐप्स में लॉक करें: हाल के ऐप्स खोलें, Scrolless को देर तक दबाएँ और लॉक पर टैप करें।</string>
+    <string name="service_force_stopped_step_restart">एक्सेसिबिलिटी सेटिंग्स में Scrolless को फिर से चालू करें।</string>
     <string name="service_not_running_description">ब्लॉकिंग रुकी हुई है क्योंकि Android ने Scrolless को बैकग्राउंड में बंद कर दिया। ऐसा तब हो सकता है जब इसे हाल के ऐप्स से हटाया जाए या बैटरी बचाने के लिए प्रतिबंधित किया जाए।</string>
     <string name="service_not_running_step_restart">एक्सेसिबिलिटी सेटिंग्स में Scrolless को बंद करके फिर से चालू करें।</string>
     <string name="service_not_running_title">Scrolless बंद हो गया</string>

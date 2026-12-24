@@ -93,6 +93,9 @@
     <string name="pause_duration_hint">Gerir hlé á lokun í %1$d mín.</string>
     <string name="pause_resumes_in">Heldur áfram eftir %1$s</string>
     <string name="resume">Halda áfram</string>
+    <string name="service_force_stopped_description">Lokun er óvirk vegna þess að Scrolless var þvingað til að stöðvast, til dæmis þegar nýleg forrit voru hreinsuð. Þegar það gerist slekkur Android á aðgengisheimild þess.</string>
+    <string name="service_force_stopped_lock_tip">Til að koma í veg fyrir þetta skaltu læsa Scrolless í nýlegum forritum: opnaðu nýleg forrit, haltu fingri á Scrolless og ýttu á lásinn.</string>
+    <string name="service_force_stopped_step_restart">Kveiktu aftur á Scrolless í aðgengisstillingum.</string>
     <string name="service_not_running_description">Lokun er óvirk vegna þess að Android stöðvaði Scrolless í bakgrunni. Þetta getur gerst þegar forritið er hreinsað úr nýlegum forritum eða takmarkað til að spara rafhlöðu.</string>
     <string name="service_not_running_step_restart">Slökktu og kveiktu aftur á Scrolless í aðgengisstillingum.</string>
     <string name="service_not_running_title">Scrolless var stöðvað</string>

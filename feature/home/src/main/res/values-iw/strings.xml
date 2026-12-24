@@ -94,6 +94,9 @@
     <string name="pause_duration_hint">משהה את החסימה ל-%1$d דק׳</string>
     <string name="pause_resumes_in">ממשיך בעוד %1$s</string>
     <string name="resume">המשך</string>
+    <string name="service_force_stopped_description">החסימה הופסקה כי Scrolless נסגר בכוח, למשל בזמן ניקוי האפליקציות האחרונות. כשזה קורה, Android מכבה את הרשאת הנגישות שלו.</string>
+    <string name="service_force_stopped_lock_tip">כדי שזה לא יקרה, נעלו את Scrolless באפליקציות האחרונות: פתחו את האפליקציות האחרונות, לחצו לחיצה ארוכה על Scrolless והקישו על המנעול.</string>
+    <string name="service_force_stopped_step_restart">הפעילו שוב את Scrolless בהגדרות הנגישות.</string>
     <string name="service_not_running_description">החסימה הופסקה כי Android סגר את Scrolless ברקע. זה יכול לקרות כשהאפליקציה מוסרת מהאפליקציות האחרונות או מוגבלת כדי לחסוך בסוללה.</string>
     <string name="service_not_running_step_restart">כבו והפעילו מחדש את Scrolless בהגדרות הנגישות.</string>
     <string name="service_not_running_title">‏Scrolless הופסק</string>

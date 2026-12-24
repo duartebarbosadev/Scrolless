@@ -93,6 +93,9 @@
     <string name="pause_duration_hint">Peatab blokeerimise %1$d min ajaks</string>
     <string name="pause_resumes_in">Jätkub %1$s pärast</string>
     <string name="resume">Jätka</string>
+    <string name="service_force_stopped_description">Blokeerimine lakkas, sest Scrolless suleti sunniviisiliselt, näiteks hiljutiste rakenduste tühjendamisel. Android lülitab sel juhul selle juurdepääsetavuse loa välja.</string>
+    <string name="service_force_stopped_lock_tip">Et seda ei juhtuks, lukusta Scrolless hiljutistes rakendustes: ava hiljutised rakendused, vajuta pikalt Scrollessi ja puuduta lukku.</string>
+    <string name="service_force_stopped_step_restart">Lülita Scrolless juurdepääsetavuse seadetes uuesti sisse.</string>
     <string name="service_not_running_description">Blokeerimine lakkas, sest Android sulges Scrollessi taustal. See võib juhtuda, kui rakendus eemaldatakse hiljutiste rakenduste hulgast või seda piiratakse aku säästmiseks.</string>
     <string name="service_not_running_step_restart">Lülita Scrolless juurdepääsetavuse seadetes välja ja uuesti sisse.</string>
     <string name="service_not_running_title">Scrolless peatati</string>

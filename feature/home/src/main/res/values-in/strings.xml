@@ -92,6 +92,9 @@
     <string name="pause_duration_hint">Menjeda pemblokiran selama %1$d mnt</string>
     <string name="pause_resumes_in">Berlanjut dalam %1$s</string>
     <string name="resume">Lanjutkan</string>
+    <string name="service_force_stopped_description">Pemblokiran berhenti karena Scrolless ditutup paksa, misalnya saat membersihkan daftar aplikasi terbaru. Jika itu terjadi, Android menonaktifkan akses aksesibilitasnya.</string>
+    <string name="service_force_stopped_lock_tip">Agar ini tidak terjadi, kunci Scrolless di aplikasi terbaru: buka aplikasi terbaru, tekan lama Scrolless, lalu ketuk ikon gembok.</string>
+    <string name="service_force_stopped_step_restart">Aktifkan kembali Scrolless di setelan Aksesibilitas.</string>
     <string name="service_not_running_description">Pemblokiran berhenti karena Android menutup Scrolless di latar belakang. Hal ini bisa terjadi saat aplikasi dihapus dari daftar aplikasi terbaru atau dibatasi untuk menghemat baterai.</string>
     <string name="service_not_running_step_restart">Nonaktifkan lalu aktifkan kembali Scrolless di setelan Aksesibilitas.</string>
     <string name="service_not_running_title">Scrolless Dihentikan</string>

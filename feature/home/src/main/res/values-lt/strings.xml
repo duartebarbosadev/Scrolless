@@ -95,6 +95,9 @@
     <string name="pause_duration_hint">Pristabdo blokavimą %1$d min.</string>
     <string name="pause_resumes_in">Bus tęsiama po %1$s</string>
     <string name="resume">Tęsti</string>
+    <string name="service_force_stopped_description">Blokavimas sustojo, nes Scrolless buvo priverstinai uždaryta, pavyzdžiui, išvalant naujausias programas. Tokiu atveju Android išjungia jos pritaikymo neįgaliesiems prieigą.</string>
+    <string name="service_force_stopped_lock_tip">Kad taip nenutiktų, užrakinkite Scrolless naujausių programų sąraše: atidarykite naujausias programas, ilgai paspauskite Scrolless ir palieskite spyną.</string>
+    <string name="service_force_stopped_step_restart">Vėl įjunkite Scrolless pritaikymo neįgaliesiems nustatymuose.</string>
     <string name="service_not_running_description">Blokavimas sustojo, nes Android uždarė Scrolless fone. Taip gali nutikti, kai programėlė pašalinama iš naujausių programų sąrašo arba apribojama siekiant taupyti akumuliatorių.</string>
     <string name="service_not_running_step_restart">Išjunkite ir vėl įjunkite Scrolless pritaikymo neįgaliesiems nustatymuose.</string>
     <string name="service_not_running_title">Scrolless buvo sustabdyta</string>

@@ -94,6 +94,9 @@
     <string name="pause_duration_hint">Pausa el bloqueig durant %1$d min</string>
     <string name="pause_resumes_in">Es reprèn d\'aquí a %1$s</string>
     <string name="resume">Reprendre</string>
+    <string name="service_force_stopped_description">El bloqueig ha deixat de funcionar perquè s\'ha forçat el tancament de Scrolless, per exemple en tancar les aplicacions recents. Quan això passa, Android en desactiva l\'accés d\'accessibilitat.</string>
+    <string name="service_force_stopped_lock_tip">Per evitar que passi, bloqueja Scrolless a les aplicacions recents: obre les aplicacions recents, mantén premut Scrolless i toca el cadenat.</string>
+    <string name="service_force_stopped_step_restart">Torna a activar Scrolless a la configuració d\'accessibilitat.</string>
     <string name="service_not_running_description">El bloqueig ha deixat de funcionar perquè Android ha aturat Scrolless en segon pla. Pot passar quan s\'esborra de les aplicacions recents o es restringeix per estalviar bateria.</string>
     <string name="service_not_running_step_restart">Desactiva i torna a activar Scrolless a la configuració d\'accessibilitat.</string>
     <string name="service_not_running_title">Scrolless s\'ha aturat</string>

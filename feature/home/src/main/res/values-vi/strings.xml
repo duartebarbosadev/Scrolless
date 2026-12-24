@@ -92,6 +92,9 @@
     <string name="pause_duration_hint">Tạm dừng chặn trong %1$d phút</string>
     <string name="pause_resumes_in">Tiếp tục sau %1$s</string>
     <string name="resume">Tiếp tục</string>
+    <string name="service_force_stopped_description">Việc chặn đã ngừng vì Scrolless bị buộc đóng, ví dụ khi xóa danh sách ứng dụng gần đây. Khi đó, Android sẽ tắt quyền trợ năng của ứng dụng.</string>
+    <string name="service_force_stopped_lock_tip">Để tránh điều này, hãy khóa Scrolless trong ứng dụng gần đây: mở ứng dụng gần đây, nhấn giữ Scrolless rồi chạm vào biểu tượng ổ khóa.</string>
+    <string name="service_force_stopped_step_restart">Bật lại Scrolless trong Cài đặt Trợ năng.</string>
     <string name="service_not_running_description">Việc chặn đã ngừng vì Android đã đóng Scrolless trong nền. Điều này có thể xảy ra khi ứng dụng bị xóa khỏi danh sách ứng dụng gần đây hoặc bị hạn chế để tiết kiệm pin.</string>
     <string name="service_not_running_step_restart">Tắt rồi bật lại Scrolless trong Cài đặt Trợ năng.</string>
     <string name="service_not_running_title">Scrolless đã bị dừng</string>

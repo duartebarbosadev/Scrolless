@@ -95,6 +95,9 @@
     <string name="pause_duration_hint">Wstrzymuje blokowanie na %1$d min</string>
     <string name="pause_resumes_in">Wznowienie za %1$s</string>
     <string name="resume">Wznów</string>
+    <string name="service_force_stopped_description">Blokowanie zostało zatrzymane, ponieważ wymuszono zamknięcie Scrolless, na przykład podczas czyszczenia ostatnich aplikacji. Android wyłącza wtedy dostęp aplikacji do ułatwień dostępu.</string>
+    <string name="service_force_stopped_lock_tip">Aby temu zapobiec, zablokuj Scrolless w ostatnich aplikacjach: otwórz ostatnie aplikacje, przytrzymaj Scrolless i dotknij kłódki.</string>
+    <string name="service_force_stopped_step_restart">Włącz ponownie Scrolless w ustawieniach ułatwień dostępu.</string>
     <string name="service_not_running_description">Blokowanie zostało zatrzymane, ponieważ Android zamknął Scrolless w tle. Może się tak zdarzyć, gdy aplikacja zostanie usunięta z ostatnich aplikacji lub ograniczona w celu oszczędzania baterii.</string>
     <string name="service_not_running_step_restart">Wyłącz i ponownie włącz Scrolless w ustawieniach ułatwień dostępu.</string>
     <string name="service_not_running_title">Scrolless został zatrzymany</string>

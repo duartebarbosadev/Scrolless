@@ -94,6 +94,9 @@
     <string name="pause_duration_hint">Pune blocarea pe pauză timp de %1$d min</string>
     <string name="pause_resumes_in">Se reia în %1$s</string>
     <string name="resume">Reia</string>
+    <string name="service_force_stopped_description">Blocarea s-a oprit pentru că Scrolless a fost închis forțat, de exemplu la golirea listei de aplicații recente. Când se întâmplă asta, Android îi dezactivează accesul la accesibilitate.</string>
+    <string name="service_force_stopped_lock_tip">Ca să nu se mai întâmple, blochează Scrolless în aplicațiile recente: deschide aplicațiile recente, ține apăsat pe Scrolless și atinge lacătul.</string>
+    <string name="service_force_stopped_step_restart">Reactivează Scrolless în setările de accesibilitate.</string>
     <string name="service_not_running_description">Blocarea s-a oprit pentru că Android a închis Scrolless în fundal. Se poate întâmpla când este ștearsă din aplicațiile recente sau restricționată pentru a economisi bateria.</string>
     <string name="service_not_running_step_restart">Dezactivează și reactivează Scrolless în setările de accesibilitate.</string>
     <string name="service_not_running_title">Scrolless a fost oprit</string>

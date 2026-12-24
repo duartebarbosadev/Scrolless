@@ -93,6 +93,9 @@
     <string name="pause_duration_hint">Pausar blockering i %1$d min</string>
     <string name="pause_resumes_in">Återupptas om %1$s</string>
     <string name="resume">Återuppta</string>
+    <string name="service_force_stopped_description">Blockeringen har slutat fungera eftersom Scrolless tvångsstängdes, till exempel när senaste appar rensades. När det händer stänger Android av appens tillgänglighetsåtkomst.</string>
+    <string name="service_force_stopped_lock_tip">Undvik detta genom att låsa Scrolless i senaste appar: öppna senaste appar, håll fingret på Scrolless och tryck på låset.</string>
+    <string name="service_force_stopped_step_restart">Slå på Scrolless igen i tillgänglighetsinställningarna.</string>
     <string name="service_not_running_description">Blockeringen har slutat fungera eftersom Android stoppade Scrolless i bakgrunden. Det kan hända när appen rensas från senaste appar eller begränsas för att spara batteri.</string>
     <string name="service_not_running_step_restart">Stäng av och slå på Scrolless igen i tillgänglighetsinställningarna.</string>
     <string name="service_not_running_title">Scrolless stoppades</string>

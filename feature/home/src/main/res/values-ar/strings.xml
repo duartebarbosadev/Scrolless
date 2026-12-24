@@ -97,6 +97,9 @@
     <string name="pause_duration_hint">يوقف الحظر مؤقتًا لمدة %1$d دقيقة</string>
     <string name="pause_resumes_in">يُستأنف بعد %1$s</string>
     <string name="resume">استئناف</string>
+    <string name="service_force_stopped_description">توقف الحظر لأنه تم إغلاق Scrolless إجباريًا، مثلًا عند مسح التطبيقات الحديثة. عندما يحدث ذلك، يوقف Android إذن تسهيل الاستخدام الخاص به.</string>
+    <string name="service_force_stopped_lock_tip">لمنع حدوث ذلك، اقفل Scrolless في التطبيقات الحديثة: افتح التطبيقات الحديثة، واضغط مطولًا على Scrolless، ثم اضغط على القفل.</string>
+    <string name="service_force_stopped_step_restart">شغّل Scrolless مجددًا في إعدادات تسهيل الاستخدام.</string>
     <string name="service_not_running_description">توقف الحظر لأن Android أغلق Scrolless في الخلفية. قد يحدث ذلك عند إزالته من التطبيقات الحديثة أو تقييده لتوفير البطارية.</string>
     <string name="service_not_running_step_restart">أوقف Scrolless ثم شغّله مجددًا في إعدادات تسهيل الاستخدام.</string>
     <string name="service_not_running_title">تم إيقاف Scrolless</string>

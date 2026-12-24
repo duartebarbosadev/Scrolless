@@ -93,6 +93,9 @@
     <string name="pause_duration_hint">%1$d മിനിറ്റിന് ബ്ലോക്കിംഗ് താൽക്കാലികമായി നിർത്തുന്നു</string>
     <string name="pause_resumes_in">%1$s-ൽ പുനരാരംഭിക്കുന്നു</string>
     <string name="resume">പുനരാരംഭിക്കുക</string>
+    <string name="service_force_stopped_description">Scrolless നിർബന്ധിതമായി അടച്ചതിനാൽ ബ്ലോക്കിംഗ് നിലച്ചു, ഉദാഹരണത്തിന് സമീപകാല ആപ്പുകൾ മായ്ക്കുമ്പോൾ. അങ്ങനെ സംഭവിക്കുമ്പോൾ Android അതിന്റെ പ്രവേശനക്ഷമത ആക്സസ് ഓഫാക്കും.</string>
+    <string name="service_force_stopped_lock_tip">ഇത് ഒഴിവാക്കാൻ സമീപകാല ആപ്പുകളിൽ Scrolless ലോക്ക് ചെയ്യുക: സമീപകാല ആപ്പുകൾ തുറന്ന് Scrolless-ൽ അമർത്തിപ്പിടിച്ച ശേഷം ലോക്കിൽ ടാപ്പ് ചെയ്യുക.</string>
+    <string name="service_force_stopped_step_restart">പ്രവേശനക്ഷമത ക്രമീകരണങ്ങളിൽ Scrolless വീണ്ടും ഓണാക്കുക.</string>
     <string name="service_not_running_description">Android പശ്ചാത്തലത്തിൽ Scrolless അടച്ചതിനാൽ ബ്ലോക്കിംഗ് നിലച്ചു. സമീപകാല ആപ്പുകളിൽ നിന്ന് മായ്ക്കുമ്പോഴോ ബാറ്ററി ലാഭിക്കാൻ നിയന്ത്രിക്കുമ്പോഴോ ഇത് സംഭവിക്കാം.</string>
     <string name="service_not_running_step_restart">പ്രവേശനക്ഷമത ക്രമീകരണങ്ങളിൽ Scrolless ഓഫാക്കി വീണ്ടും ഓണാക്കുക.</string>
     <string name="service_not_running_title">Scrolless നിലച്ചു</string>
