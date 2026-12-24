@@ -250,20 +250,20 @@ fun HomeScreen(
     }
 
     // Observe lifecycle resume events so we can react when the user returns from settings: if accessibility
-    // is still disabled while a block option is active (or first launch), re-open the explainer.
+    // is still disabled while a mode or blocked hours are set (or first launch), re-open the explainer.
     // Once it is enabled, the service liveness check below moves the explainer on.
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 Timber.d("HomeScreen resumed")
                 if (!context.isAccessibilityServiceEnabled(accessibilityServiceClass) && latestUiState.hasLoadedSettings) {
-                    val hasBlockSelection = latestUiState.blockOption != BlockOption.NothingSelected
+                    val hasBlockingSetUp = latestUiState.hasBlockingSetUp
                     val hasSeenExplainer = latestUiState.hasSeenAccessibilityExplainer
-                    if ((!hasSeenExplainer || hasBlockSelection) && setupSheet != SetupSheet.Explainer) {
+                    if ((!hasSeenExplainer || hasBlockingSetUp) && setupSheet != SetupSheet.Explainer) {
                         Timber.i(
-                            "Accessibility service disabled on resume - auto showing explainer (firstLaunch=%s, hasBlock=%s)",
+                            "Accessibility service disabled on resume - auto showing explainer (firstLaunch=%s, hasBlockingSetUp=%s)",
                             !hasSeenExplainer,
-                            hasBlockSelection,
+                            hasBlockingSetUp,
                         )
                         showAccessibilityExplainerPrompt()
                     }
@@ -276,7 +276,7 @@ fun HomeScreen(
         }
     }
 
-    LaunchedEffect(uiState.hasLoadedSettings, uiState.hasSeenAccessibilityExplainer, uiState.blockOption) {
+    LaunchedEffect(uiState.hasLoadedSettings, uiState.hasSeenAccessibilityExplainer, uiState.hasBlockingSetUp) {
         if (
             uiState.hasLoadedSettings &&
             setupSheet != SetupSheet.Explainer &&
@@ -288,8 +288,8 @@ fun HomeScreen(
                     showAccessibilityExplainerPrompt()
                 }
 
-                uiState.blockOption != BlockOption.NothingSelected -> {
-                    Timber.i("Block option selected while accessibility disabled - showing explainer")
+                uiState.hasBlockingSetUp -> {
+                    Timber.i("Blocking set up while accessibility disabled - showing explainer")
                     showAccessibilityExplainerPrompt()
                 }
             }
