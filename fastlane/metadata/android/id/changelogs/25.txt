@@ -1,0 +1,6 @@
+• Kini Anda bisa memblokir video layar penuh di X, Reels di Instagram Lite, dan cerita di Facebook Lite.
+• Jam blokir baru: blokir video pendek pada waktu tertentu, di hari yang Anda pilih.
+• Pemblokiran kini lebih cepat!
+• Diperbaiki: Reels dari chat Instagram tertutup sendiri.
+• Diperbaiki: Shorts yang dibuka dari tautan tidak tertutup.
+• Diperbaiki: video biasa Facebook Lite ikut diblokir dan layar utama tidak berganti ke hari baru.

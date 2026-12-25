@@ -1,0 +1,6 @@
+• Neu blockierbar: Vollbildvideos auf X, Reels in Instagram Lite und Storys in Facebook Lite.
+• Neue Sperrzeiten: Kurzvideos zu festen Zeiten an den Tagen deiner Wahl blockieren.
+• Das Blockieren ist jetzt schneller!
+• Behoben: In Instagram-Chats gesendete Reels schlossen sich von selbst.
+• Behoben: Über einen Link geöffnete Shorts wurden nicht geschlossen.
+• Behoben: Normale Videos in Facebook Lite wurden blockiert, und die Startseite wechselte nicht zum neuen Tag.

@@ -1,0 +1,6 @@
+• Teraz môžete blokovať videá na celú obrazovku na X, Reels v Instagrame Lite a príbehy vo Facebooku Lite.
+• Nové Časy blokovania: blokujte krátke videá v daných časoch v dňoch, ktoré si vyberiete.
+• Blokovanie je teraz rýchlejšie!
+• Opravené: Reels poslané v chate Instagramu sa samy zatvárali.
+• Opravené: Shorts otvorené z odkazu sa nezatvorili.
+• Opravené: bežné videá vo Facebooku Lite sa blokovali a domovská obrazovka neprešla na nový deň.

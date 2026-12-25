@@ -1,0 +1,6 @@
+• Nu kan du blockera videor i helskärm på X, Reels i Instagram Lite och händelser i Facebook Lite.
+• Nya Blockerade tider: blockera korta videor på fasta tider de dagar du väljer.
+• Blockeringen är nu snabbare!
+• Fixat: Reels som skickats i Instagram-chattar stängdes av sig själva.
+• Fixat: Shorts som öppnats från en länk stängdes inte.
+• Fixat: vanliga videor i Facebook Lite blockerades och startskärmen bytte inte till den nya dagen.

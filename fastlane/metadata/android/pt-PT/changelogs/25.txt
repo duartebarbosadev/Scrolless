@@ -1,0 +1,6 @@
+• Já podes bloquear vídeos em ecrã inteiro no X, Reels no Instagram Lite e histórias no Facebook Lite.
+• Novas Horas de bloqueio: bloqueia vídeos curtos a certas horas, nos dias que escolheres.
+• O bloqueio está agora mais rápido!
+• Corrigidos os Reels enviados em chats do Instagram, que fechavam sozinhos.
+• Corrigidos os Shorts abertos a partir de um link, que não fechavam.
+• Corrigidos os vídeos normais do Facebook Lite bloqueados e o ecrã inicial que não passava ao novo dia.

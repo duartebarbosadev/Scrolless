@@ -1,0 +1,6 @@
+• Sada možete blokirati videozapise preko cijelog zaslona na X-u, Reels u Instagramu Lite i priče u Facebooku Lite.
+• Novi Termini blokiranja: blokirajte kratke videozapise u određeno vrijeme, na dane koje odaberete.
+• Blokiranje je sada brže!
+• Ispravljeno: Reels iz Instagram razgovora zatvarali su se sami od sebe.
+• Ispravljeno: Shorts otvoreni putem poveznice nisu se zatvarali.
+• Ispravljeno: obični videozapisi u Facebooku Lite bili su blokirani, a početni zaslon nije prelazio na novi dan.

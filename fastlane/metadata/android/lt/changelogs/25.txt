@@ -1,0 +1,6 @@
+• Dabar galite blokuoti viso ekrano vaizdo įrašus X, „Reels“ „Instagram Lite“ ir istorijas „Facebook Lite“.
+• Naujas Blokavimo laikas: blokuokite trumpus vaizdo įrašus nustatytu laiku pasirinktomis dienomis.
+• Blokavimas dabar greitesnis!
+• Pataisyta: „Instagram“ pokalbiuose atsiųsti „Reels“ užsidarydavo savaime.
+• Pataisyta: iš nuorodos atidaryti „Shorts“ neužsidarydavo.
+• Pataisyta: blokuoti įprasti „Facebook Lite“ vaizdo įrašai ir pradžios ekranas neperėjo į naują dieną.
