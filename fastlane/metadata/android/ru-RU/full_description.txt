@@ -19,7 +19,7 @@ Scrolless помогает меньше смотреть короткие вид
 • Просматривайте прошлые дни, чтобы замечать закономерности.
 
 Поддерживаемые приложения
-TikTok, TikTok Lite, Instagram Reels, YouTube Shorts, Facebook Reels, Facebook Lite и Snapchat.
+TikTok, TikTok Lite, Instagram Reels, Instagram Lite, YouTube Shorts, Facebook Reels, Facebook Lite, Snapchat и X.
 
 Конфиденциальность по умолчанию
 В Scrolless нет рекламы, аналитики и отслеживания, а аккаунт не нужен. История использования хранится на вашем телефоне, а код открыт — проверить его может любой.

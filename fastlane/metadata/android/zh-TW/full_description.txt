@@ -19,7 +19,7 @@ Scrolless 幫你減少在 TikTok、Instagram Reels、YouTube Shorts、Facebook R
 • 瀏覽過去的日子，找出使用模式。
 
 支援的應用程式
-TikTok、TikTok Lite、Instagram Reels、YouTube Shorts、Facebook Reels、Facebook Lite 和 Snapchat。
+TikTok、TikTok Lite、Instagram Reels、Instagram Lite、YouTube Shorts、Facebook Reels、Facebook Lite、Snapchat 和 X。
 
 隱私至上的設計
 Scrolless 沒有廣告、分析或追蹤，也不需要帳號。你的使用紀錄只會保存在手機上，程式碼公開，任何人都能檢查。

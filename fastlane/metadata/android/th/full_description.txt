@@ -19,7 +19,7 @@ Scrolless ช่วยให้คุณดูวิดีโอสั้นใ�
 • ย้อนดูวันก่อนๆ เพื่อสังเกตรูปแบบการใช้งาน
 
 แอปที่รองรับ
-TikTok, TikTok Lite, Instagram Reels, YouTube Shorts, Facebook Reels, Facebook Lite และ Snapchat
+TikTok, TikTok Lite, Instagram Reels, Instagram Lite, YouTube Shorts, Facebook Reels, Facebook Lite, Snapchat และ X
 
 ความเป็นส่วนตัวตั้งแต่การออกแบบ
 Scrolless ไม่มีโฆษณา ไม่มีการวิเคราะห์หรือการติดตาม และไม่ต้องใช้บัญชี ประวัติการใช้งานของคุณจะอยู่ในโทรศัพท์ของคุณเท่านั้น และโค้ดเปิดให้ทุกคนตรวจสอบได้

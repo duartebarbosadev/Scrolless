@@ -19,7 +19,7 @@ Scrolless는 TikTok, Instagram Reels, YouTube Shorts, Facebook Reels, Snapchat�
 • 지난 날짜를 살펴보며 패턴 파악.
 
 지원 앱
-TikTok, TikTok Lite, Instagram Reels, YouTube Shorts, Facebook Reels, Facebook Lite, Snapchat.
+TikTok, TikTok Lite, Instagram Reels, Instagram Lite, YouTube Shorts, Facebook Reels, Facebook Lite, Snapchat, X.
 
 설계부터 개인정보 보호
 Scrolless에는 광고, 분석, 추적이 없고 계정도 필요 없어요. 사용 기록은 휴대전화에만 남고, 코드는 누구나 확인할 수 있도록 공개되어 있어요.

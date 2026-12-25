@@ -19,7 +19,7 @@ Understand your habits
 • Browse past days to spot patterns.
 
 Supported apps
-TikTok, TikTok Lite, Instagram Reels, YouTube Shorts, Facebook Reels, Facebook Lite and Snapchat.
+TikTok, TikTok Lite, Instagram Reels, Instagram Lite, YouTube Shorts, Facebook Reels, Facebook Lite, Snapchat and X.
 
 Private by design
 Scrolless has no ads, analytics or tracking, and needs no account. Your usage history stays on your phone, and the code is open for anyone to check.
