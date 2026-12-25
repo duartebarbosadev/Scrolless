@@ -1,0 +1,6 @@
+• Nüüd saad blokeerida videod X-is, Reelsid Instagram Lite'is ja lood Facebook Lite'is.
+• Uued Blokeeritud ajad: blokeeri lühivideod kindlatel aegadel sinu valitud päevadel.
+• Blokeerimine on nüüd kiirem!
+• Parandatud: Instagrami vestluses saadetud Reelsid sulgusid iseenesest.
+• Parandatud: lingilt avatud Shortsid ei sulgunud.
+• Parandatud: Facebook Lite'i tavalised videod blokeeriti ja avakuva ei läinud uuele päevale üle.

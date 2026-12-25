@@ -1,0 +1,6 @@
+• Możesz teraz blokować filmy na X, Reels w Instagram Lite i relacje w Facebook Lite.
+• Nowe Godziny blokady: blokuj krótkie filmy o stałych porach w wybrane dni.
+• Blokowanie jest teraz szybsze!
+• Naprawiono: Reels wysłane na czacie Instagrama same się zamykały.
+• Naprawiono: Shorts otwarte z linku nie zamykały się.
+• Naprawiono: zwykłe filmy w Facebook Lite były blokowane, a ekran główny nie przechodził na nowy dzień.

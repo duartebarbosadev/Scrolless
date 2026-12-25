@@ -1,0 +1,6 @@
+• Mostantól blokkolhatók az X videói, az Instagram Lite Reelsei és a Facebook Lite történetei.
+• Új Blokkolt időszakok: rövid videók blokkolása megadott időben, az általad választott napokon.
+• A blokkolás mostantól gyorsabb!
+• Javítva: az Instagram-csevegésben küldött Reelsek maguktól bezárultak.
+• Javítva: a linkről megnyitott Shorts videók nem záródtak be.
+• Javítva: a Facebook Lite sima videói blokkolódtak, és a kezdőképernyő nem váltott új napra.

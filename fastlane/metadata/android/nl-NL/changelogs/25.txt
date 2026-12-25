@@ -1,0 +1,6 @@
+• Je kunt nu video's op X, Reels in Instagram Lite en verhalen in Facebook Lite blokkeren.
+• Nieuwe Blokkeertijden: blokkeer korte video's op vaste tijden, op de dagen die jij kiest.
+• Blokkeren gaat nu sneller!
+• Opgelost: Reels uit Instagram-chats sloten vanzelf.
+• Opgelost: Shorts die via een link werden geopend, sloten niet.
+• Opgelost: gewone video's in Facebook Lite werden geblokkeerd en het startscherm ging niet naar de nieuwe dag.

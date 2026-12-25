@@ -1,0 +1,6 @@
+• 現在可以封鎖 X 的影片、Instagram Lite 的 Reels 和 Facebook Lite 的限時動態。
+• 新增「封鎖時段」：在你選擇的日子，於固定時間封鎖短影音。
+• 封鎖速度更快了！
+• 修正 Instagram 聊天中收到的 Reels 自動關閉的問題。
+• 修正從連結開啟的 Shorts 不會關閉的問題。
+• 修正 Facebook Lite 一般影片被封鎖，以及主畫面沒有切換到新一天的問題。

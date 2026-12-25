@@ -1,0 +1,6 @@
+• Acum poți bloca videoclipurile din X, Reels din Instagram Lite și poveștile din Facebook Lite.
+• Noile Ore de blocare: blochează videoclipurile scurte la ore fixe, în zilele alese de tine.
+• Blocarea este acum mai rapidă!
+• Remediat: Reels trimise în chaturile Instagram se închideau singure.
+• Remediat: Shorts deschise dintr-un link nu se închideau.
+• Remediat: videoclipurile normale din Facebook Lite erau blocate, iar ecranul principal nu trecea la ziua nouă.

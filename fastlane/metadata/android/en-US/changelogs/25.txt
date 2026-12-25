@@ -1,0 +1,6 @@
+• Added blocking for videos on X, Reels on Instagram Lite and Stories on Facebook Lite.
+• Added Blocked hours: block short videos at set times, on the days you pick.
+• Blocking is now faster!
+• Fixed Reels sent in Instagram chats closing by themselves.
+• Fixed Shorts opened from a link not closing.
+• Fixed normal Facebook Lite videos being blocked, and the home screen staying on yesterday.

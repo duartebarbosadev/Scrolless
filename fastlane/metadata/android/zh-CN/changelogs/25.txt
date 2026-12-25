@@ -1,0 +1,6 @@
+• 现在可以屏蔽 X 的视频、Instagram Lite 的 Reels 和 Facebook Lite 的快拍。
+• 新增“屏蔽时段”：在你选择的日子，于固定时间屏蔽短视频。
+• 屏蔽速度更快了！
+• 修复 Instagram 聊天中收到的 Reels 自动关闭的问题。
+• 修复从链接打开的 Shorts 不会关闭的问题。
+• 修复 Facebook Lite 普通视频被屏蔽，以及主屏幕不切换到新一天的问题。

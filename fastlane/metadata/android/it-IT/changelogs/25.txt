@@ -1,0 +1,6 @@
+• Ora puoi bloccare i video su X, i Reel su Instagram Lite e le storie su Facebook Lite.
+• Nuovi Orari di blocco: blocca i video brevi a orari fissi, nei giorni che scegli.
+• Il blocco ora è più veloce!
+• Corretti i Reel inviati nelle chat di Instagram, che si chiudevano da soli.
+• Corretti gli Shorts aperti da un link, che non si chiudevano.
+• Corretti i video normali di Facebook Lite bloccati e la schermata iniziale che non passava al nuovo giorno.

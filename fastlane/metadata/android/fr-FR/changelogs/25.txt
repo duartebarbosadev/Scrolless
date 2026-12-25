@@ -1,0 +1,6 @@
+• Nouveau : bloquez les vidéos sur X, les Reels sur Instagram Lite et les stories sur Facebook Lite.
+• Nouvelles Heures de blocage : bloquez les vidéos courtes à certaines heures, les jours de votre choix.
+• Le blocage est maintenant plus rapide !
+• Corrigé : les Reels des discussions Instagram se fermaient seuls.
+• Corrigé : les Shorts ouverts depuis un lien ne se fermaient pas.
+• Corrigé : vidéos normales de Facebook Lite bloquées et accueil qui ne passait pas au nouveau jour.

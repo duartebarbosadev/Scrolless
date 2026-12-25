@@ -19,7 +19,7 @@ Scrollessは、TikTok、Instagram Reels、YouTube Shorts、Facebook Reels、Snap
 • 過去の日を振り返ってパターンを発見。
 
 対応アプリ
-TikTok、TikTok Lite、Instagram Reels、YouTube Shorts、Facebook Reels、Facebook Lite、Snapchat。
+TikTok、TikTok Lite、Instagram Reels、Instagram Lite、YouTube Shorts、Facebook Reels、Facebook Lite、Snapchat、X。
 
 プライバシー重視の設計
 Scrollessには広告、分析、トラッキングは一切なく、アカウントも不要です。利用履歴はスマートフォン内にとどまり、コードは誰でも確認できるよう公開されています。
