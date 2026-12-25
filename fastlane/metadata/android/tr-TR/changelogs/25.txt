@@ -1,4 +1,4 @@
-• Artık X'te tam ekran videoları, Instagram Lite'ta Reels'i ve Facebook Lite'ta hikâyeleri engelleyebilirsin.
+• Artık X'te videoları, Instagram Lite'ta Reels'i ve Facebook Lite'ta hikâyeleri engelleyebilirsin.
 • Yeni Engelleme saatleri: kısa videoları seçtiğin günlerde belirli saatlerde engelle.
 • Engelleme artık daha hızlı!
 • Düzeltildi: Instagram sohbetlerinde gönderilen Reels kendiliğinden kapanıyordu.

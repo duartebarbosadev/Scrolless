@@ -1,4 +1,4 @@
-• Added blocking for full-screen videos on X, Reels on Instagram Lite and Stories on Facebook Lite.
+• Added blocking for videos on X, Reels on Instagram Lite and Stories on Facebook Lite.
 • Added Blocked hours: block short videos at set times, on the days you pick.
 • Blocking is now faster!
 • Fixed Reels sent in Instagram chats closing by themselves.
