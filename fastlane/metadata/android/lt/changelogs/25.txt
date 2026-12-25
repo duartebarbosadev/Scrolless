@@ -3,4 +3,4 @@
 • Blokavimas dabar greitesnis!
 • Pataisyta: „Instagram“ pokalbiuose atsiųsti „Reels“ užsidarydavo savaime.
 • Pataisyta: iš nuorodos atidaryti „Shorts“ neužsidarydavo.
-• Pataisyta: blokuoti įprasti „Facebook Lite“ vaizdo įrašai ir pradžios ekranas neperėjo į naują dieną.
+• Pataisyta: įprasti „Facebook Lite“ vaizdo įrašai buvo blokuojami, o pagrindinis ekranas neperėjo į naują dieną.

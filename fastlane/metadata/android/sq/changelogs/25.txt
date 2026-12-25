@@ -1,6 +1,6 @@
-• Tani mund të bllokosh videot në ekran të plotë në X, Reels në Instagram Lite dhe historitë në Facebook Lite.
+• Tani mund të bllokosh videot në ekran të plotë në X, Reels në Instagram Lite dhe Stories në Facebook Lite.
 • Orët e reja të bllokimit: blloko videot e shkurtra në orare të caktuara, në ditët që zgjedh.
 • Bllokimi tani është më i shpejtë!
 • U rregulluan Reels të dërguara në bisedat e Instagram, që mbylleshin vetë.
 • U rregulluan Shorts të hapura nga një lidhje, që nuk mbylleshin.
-• U rregulluan videot normale të Facebook Lite që bllokoheshin dhe ekrani bazë që nuk kalonte në ditën e re.
+• U rregulluan videot normale të Facebook Lite që bllokoheshin dhe ekrani kryesor që nuk kalonte në ditën e re.
