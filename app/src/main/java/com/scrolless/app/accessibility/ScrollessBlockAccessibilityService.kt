@@ -41,6 +41,8 @@ import com.scrolless.app.debug.DebugOverlayConfig
 import com.scrolless.app.ui.overlay.BlockedContentOverlayManager
 import com.scrolless.app.ui.overlay.TimerOverlayManager
 import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.migration.OptionalInject
+import dagger.hilt.android.migration.OptionalInjectCheck
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
@@ -87,11 +89,14 @@ import timber.log.Timber
  * @see BlockedContentOverlayManager for overlay presentation
  */
 @SuppressLint("AccessibilityPolicy") // Accessibility APIs are required to enforce user-configured blocking policies.
+@OptionalInject
 @AndroidEntryPoint
 class ScrollessBlockAccessibilityService : AccessibilityService() {
 
     override fun onCreate() {
         super.onCreate()
+        isBackupProcess = !OptionalInjectCheck.wasInjectedByHilt(this)
+        if (isBackupProcess) return
         timerOverlayManager.attachServiceContext(this)
         blockedContentOverlayManager.attachServiceContext(this)
 
@@ -106,6 +111,13 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             }
         }
     }
+
+    /**
+     * While Android backs up or restores Scrolless, it can start the app without our Application class, and then
+     * nothing gets injected. The service has to do nothing there. Android closes that process after the backup and
+     * starts the service again in a normal one.
+     */
+    private var isBackupProcess = false
 
     /** Main thread handler for running UI-related actions like overlays and navigation. */
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -291,6 +303,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
      */
     override fun onServiceConnected() {
         super.onServiceConnected()
+        if (isBackupProcess) return
         Timber.i("Accessibility service connected")
         AccessibilityServiceConnection.onConnected()
         AccessibilityServiceConnection.setRunning(this, running = true)
@@ -408,6 +421,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
      * @param event The accessibility event emitted by Android.
      */
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        if (isBackupProcess) return
         if (!powerManager.isInteractive) {
             handleTrackedAppExit("screen is off while receiving accessibility event")
             return
@@ -556,6 +570,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         AccessibilityServiceConnection.onDisconnected()
         AccessibilityServiceConnection.setRunning(this, running = false)
         super.onDestroy()
+        if (isBackupProcess) return
         Timber.d(
             "Service state at destroy: hasContentSession=%b, viewingApp=%s",
             contentSession != null, viewingSession?.app,
