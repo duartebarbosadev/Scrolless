@@ -17,30 +17,63 @@
 package com.scrolless.app.accessibility
 
 import android.app.Application
+import android.os.Looper
+import android.os.Process
 import android.view.accessibility.AccessibilityEvent
+import com.scrolless.app.ScrollessApplication
 import com.scrolless.app.core.accessibility.AccessibilityServiceConnection
+import java.util.concurrent.TimeUnit
+import org.junit.After
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowProcess
 import org.robolectric.util.ReflectionHelpers
 
 /** During a backup, Android can run Scrolless with a plain [Application] instead of ours. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28, 35], application = Application::class)
+@Config(sdk = [24, 28, 35], application = Application::class)
 class ServiceDuringBackupTest {
+    private val controller = Robolectric.buildService(ScrollessBlockAccessibilityService::class.java).create()
+    private val service = controller.get()
+
+    @After
+    fun tearDown() {
+        controller.destroy()
+    }
+
+    private fun connect() = ReflectionHelpers.callInstanceMethod<Unit>(service, "onServiceConnected")
+
     @Test
     fun `the service does nothing while Android backs up the app`() {
-        val controller = Robolectric.buildService(ScrollessBlockAccessibilityService::class.java).create()
-        val service = controller.get()
-
-        ReflectionHelpers.callInstanceMethod<Unit>(service, "onServiceConnected")
+        connect()
         @Suppress("DEPRECATION")
         service.onAccessibilityEvent(AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED))
 
         assertFalse("Scrolless says it is blocking", AccessibilityServiceConnection.isConnectedFlow.value)
-        controller.destroy()
+    }
+
+    @Test
+    fun `the app closes itself when Android leaves it running after a backup`() {
+        shadowOf(Looper.getMainLooper()).idleFor(4, TimeUnit.MINUTES)
+        assertFalse(ShadowProcess.wasKilled(Process.myPid()))
+
+        shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.MINUTES)
+        assertTrue(ShadowProcess.wasKilled(Process.myPid()))
+    }
+
+    @Test
+    @Config(application = ScrollessApplication::class)
+    fun `the service works after a normal start`() {
+        connect()
+        assertTrue("Scrolless says it is not blocking", AccessibilityServiceConnection.isConnectedFlow.value)
+
+        shadowOf(Looper.getMainLooper()).idleFor(6, TimeUnit.MINUTES)
+        assertFalse(ShadowProcess.wasKilled(Process.myPid()))
     }
 }
