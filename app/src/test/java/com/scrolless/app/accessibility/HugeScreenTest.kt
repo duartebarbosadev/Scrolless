@@ -48,6 +48,11 @@ class HugeScreenTest {
         addChildren()
     }
 
+    private fun halfReel(top: Int, bottom: Int) = node("android.widget.Button") {
+        isLongClickable = true
+        setBoundsInScreen(Rect(0, top, 1080, bottom))
+    }
+
     private fun reel() = node("androidx.recyclerview.widget.RecyclerView") {
         isScrollable = true
         add(node("android.widget.Button") { isLongClickable = true })
@@ -65,6 +70,20 @@ class HugeScreenTest {
         service.showTestWindow(packageId) {
             add(node("android.webkit.WebView") { add(node("android.view.View")) })
             add(node("android.view.ViewGroup") { add(reel()) })
+        }
+        assertNotNull(scanner.findVisibleBlockedContent(facebook))
+    }
+
+    @Test
+    fun `a reel is found halfway through a swipe`() {
+        service.showTestWindow(packageId) {
+            add(
+                node("androidx.recyclerview.widget.RecyclerView") {
+                    isScrollable = true
+                    add(halfReel(97, 1197))
+                    add(halfReel(1197, 2298))
+                },
+            )
         }
         assertNotNull(scanner.findVisibleBlockedContent(facebook))
     }

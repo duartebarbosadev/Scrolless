@@ -61,6 +61,11 @@ class FacebookDetectionTest {
     }
 
     @Test
+    fun `a reel is detected in a small split screen`() {
+        assertTrue(app.matchesDetectionNodes(listOf(list(0.7f), reel(0.7f))))
+    }
+
+    @Test
     fun `videos in the feed are not detected at any size`() {
         for (heightFraction in listOf(0.11f, 0.56f, 0.94f)) {
             assertFalse(app.matchesDetectionNodes(listOf(list(0.94f), button(heightFraction, canTap = true, canHold = false))))
@@ -73,14 +78,24 @@ class FacebookDetectionTest {
     }
 
     @Test
+    fun `something big that can be tapped and held is not detected`() {
+        assertFalse(app.matchesDetectionNodes(listOf(list(0.94f), button(0.94f, canTap = true, canHold = true))))
+    }
+
+    @Test
+    fun `a long comment is not detected`() {
+        // Comments can be held but not tapped too, but they aren't buttons.
+        assertFalse(app.matchesDetectionNodes(listOf(list(0.94f), reel(0.8f).copy(className = "android.view.ViewGroup"))))
+    }
+
+    @Test
     fun `something small that can be held is not detected`() {
         assertFalse(app.matchesDetectionNodes(listOf(list(0.94f), reel(0.1f))))
     }
 
     @Test
-    fun `a reel must be inside a list that fills the screen`() {
+    fun `a reel must be inside a list that scrolls`() {
         assertFalse(app.matchesDetectionNodes(listOf(reel(0.86f).copy(parentNodeId = null))))
         assertFalse(app.matchesDetectionNodes(listOf(list(0.86f).copy(isScrollable = false), reel(0.86f))))
-        assertFalse(app.matchesDetectionNodes(listOf(list(0.5f), reel(0.5f))))
     }
 }
