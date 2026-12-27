@@ -23,24 +23,13 @@ import kotlin.math.abs
 /**
  * DetectionMethod holds the information to find out if blocked content is visible.
  * Most of the apps work by just checking if the view id is present,
- * but facebook (thanks) needs to be different and only works via content descriptions which is a nice hammer.
+ * but facebook (thanks) needs to be different and is only found by how its views are nested and what they react to.
  */
 sealed class DetectionMethod {
     /**
      * Matches a known view ID, using Android's direct lookup when available.
      */
     data class ViewId(val viewId: String) : DetectionMethod()
-
-    /**
-     * Matches known accessibility labels when a stable view ID is not available.
-     */
-    data class ContentDescriptions(val contentDescriptions: Set<String>) : DetectionMethod()
-
-    /**
-     * Matches the start of a label when the rest can change, such as an unread count.
-     * Can also require selection to avoid matching an inactive tab.
-     */
-    data class ContentDescriptionPrefix(val prefixes: Set<String>, val requireSelected: Boolean = false) : DetectionMethod()
 
     /**
      * Recognizes a video layout by view types, size, and related views inside it.
@@ -119,12 +108,10 @@ data class DetectionNode(
     val nodeId: Int,
     val parentNodeId: Int? = null,
     val viewId: String? = null,
-    val contentDescription: String? = null,
     val className: String? = null,
     val screenWidthFraction: Float = 0f,
     val screenHeightFraction: Float = 0f,
     val isVisible: Boolean = true,
-    val isSelected: Boolean = false,
     val isScrollable: Boolean = false,
     val isLongClickable: Boolean = false,
     val isClickable: Boolean = false,
@@ -264,42 +251,22 @@ enum class BlockableApp(
     ),
     FACEBOOK(
         packageIds = listOf("com.facebook.katana"),
-        // Facebook exposes different accessibility trees depending on how a Reel is opened and changes
-        // its user-facing labels with the app language.
-        // 1. Legacy Reel viewers expose internal composer attachment labels.
-        // 2. "Reels" text content seems to remain stable in many locales. A selected navigation
-        //    label beginning with "Reels," is a useful fast path, but is not required for other languages.
-        // 3. The fallback requires one real viewer subtree: a large scrolling viewer that
-        //    contains a large, long-clickable item, which itself contains the large video surface.
-        detectionMethod = DetectionMethod.AnyOf(
-            listOf(
-                DetectionMethod.ContentDescriptions(
-                    setOf(
-                        "FbShortsComposerAttachmentComponentSpec_STICKER",
-                        "FbShortsComposerAttachmentComponentSpec_GIF",
-                    ),
-                ),
-                DetectionMethod.ContentDescriptionPrefix(
-                    prefixes = setOf("Reels,"),
-                    requireSelected = true,
-                ),
-                DetectionMethod.NodeStructure(
-                    classNames = setOf("androidx.recyclerview.widget.RecyclerView"),
-                    minScreenWidthFraction = 0.9f,
-                    minScreenHeightFraction = 0.75f,
-                    requireScrollable = true,
-                    descendant = DetectionMethod.NodeStructure(
-                        classNames = setOf("android.widget.Button"),
-                        minScreenWidthFraction = 0.9f,
-                        minScreenHeightFraction = 0.75f,
-                        requireLongClickable = true,
-                        descendant = DetectionMethod.NodeStructure(
-                            classNames = setOf("android.view.SurfaceView"),
-                            minScreenWidthFraction = 0.9f,
-                            minScreenHeightFraction = 0.75f,
-                        ),
-                    ),
-                ),
+        // A Reel sits in a button that can be held but not tapped, inside a list that fills the screen. A video in the feed
+        // sits in a button that can be tapped but not held, and the Reels cards in the feed are narrower. This works in
+        // every language, while labels don't: the Reels tab has its own name in many of them, and a Reel with comments
+        // turned off has no label at all. The video's own size can't help, because a wide one is only a quarter of the screen.
+        detectionMethod = DetectionMethod.NodeStructure(
+            classNames = setOf("androidx.recyclerview.widget.RecyclerView"),
+            minScreenWidthFraction = 0.9f,
+            minScreenHeightFraction = 0.75f,
+            requireScrollable = true,
+            descendant = DetectionMethod.NodeStructure(
+                classNames = setOf("android.widget.Button"),
+                minScreenWidthFraction = 0.9f,
+                // Halfway through a swipe, two Reels share the screen.
+                minScreenHeightFraction = 0.33f,
+                requireLongClickable = true,
+                requireNotClickable = true,
             ),
         ),
         storiesDetectionMethod = DetectionMethod.ActivityName("StoryViewerActivity"),
@@ -427,6 +394,27 @@ data class ResolvedBlockableApp(val app: BlockableApp, val packageId: String) {
         return buildSet { detectionMethod.collectStructuralClassNames(this) }
     }
 
+    /** False when a view this size is too small to hold anything a rule looks for, so the scanner can skip what's in it. */
+    fun canHoldMatch(
+        screenWidthFraction: Float,
+        screenHeightFraction: Float,
+        detectionMethod: DetectionMethod = getDetectionMethod(),
+    ): Boolean = when (detectionMethod) {
+        is DetectionMethod.NodeStructure -> generateSequence(detectionMethod) { it.descendant }.any { part ->
+            screenWidthFraction >= part.minScreenWidthFraction && screenHeightFraction >= part.minScreenHeightFraction
+        }
+
+        is DetectionMethod.ComposeTag -> screenHeightFraction >= detectionMethod.minScreenHeightFraction
+
+        is DetectionMethod.AnyOf -> detectionMethod.detectionMethods.any {
+            canHoldMatch(screenWidthFraction, screenHeightFraction, it)
+        }
+
+        is DetectionMethod.ViewId -> true
+
+        is DetectionMethod.ActivityName -> false
+    }
+
     /**
      * Returns the full view IDs named by the innermost part of a layout rule, or null for other rules.
      * The scanner finds those views by ID and reads only their parents instead of walking the whole screen.
@@ -455,17 +443,6 @@ data class ResolvedBlockableApp(val app: BlockableApp, val packageId: String) {
         return when (this) {
             is DetectionMethod.ViewId -> node.viewId == getViewId(this)
 
-            is DetectionMethod.ContentDescriptions -> {
-                val description = node.contentDescription ?: return false
-                contentDescriptions.any { expected -> description.equals(expected, ignoreCase = true) }
-            }
-
-            is DetectionMethod.ContentDescriptionPrefix -> {
-                val description = node.contentDescription ?: return false
-                val prefixMatches = prefixes.any { prefix -> description.startsWith(prefix, ignoreCase = true) }
-                prefixMatches && (!requireSelected || node.isSelected)
-            }
-
             is DetectionMethod.ComposeTag ->
                 node.viewId == tag && node.screenHeightFraction >= minScreenHeightFraction
 
@@ -490,8 +467,6 @@ data class ResolvedBlockableApp(val app: BlockableApp, val packageId: String) {
 
             is DetectionMethod.ViewId,
             is DetectionMethod.ComposeTag,
-            is DetectionMethod.ContentDescriptions,
-            is DetectionMethod.ContentDescriptionPrefix,
             is DetectionMethod.ActivityName,
             -> Unit
         }
@@ -500,8 +475,6 @@ data class ResolvedBlockableApp(val app: BlockableApp, val packageId: String) {
     private fun DetectionMethod.matches(nodes: Collection<DetectionNode>, tree: NodeTree): Boolean {
         return when (this) {
             is DetectionMethod.ViewId,
-            is DetectionMethod.ContentDescriptions,
-            is DetectionMethod.ContentDescriptionPrefix,
             is DetectionMethod.ComposeTag,
             -> nodes.any { node -> matchesSimpleNode(node) }
 

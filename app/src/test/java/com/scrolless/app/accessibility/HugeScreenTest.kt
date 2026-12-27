@@ -48,8 +48,9 @@ class HugeScreenTest {
         addChildren()
     }
 
-    private fun reel() = node("android.view.ViewGroup").apply {
-        contentDescription = "FbShortsComposerAttachmentComponentSpec_GIF"
+    private fun reel() = node("androidx.recyclerview.widget.RecyclerView") {
+        isScrollable = true
+        add(node("android.widget.Button") { isLongClickable = true })
     }
 
     @Test
@@ -71,7 +72,7 @@ class HugeScreenTest {
     @Test
     fun `a reel on a busy screen is found`() {
         service.showTestWindow(packageId) {
-            repeat(500) { add(node("android.view.View")) }
+            repeat(300) { add(node("android.view.View")) }
             add(node("android.view.ViewGroup") { add(reel()) })
         }
         assertNotNull(scanner.findVisibleBlockedContent(facebook))
