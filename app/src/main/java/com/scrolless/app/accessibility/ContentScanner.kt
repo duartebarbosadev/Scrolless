@@ -416,6 +416,7 @@ internal class ContentScanner(
 
     /**
      * Scans the view hierarchy for complex layout patterns. Returns immediately if a fast rule matches.
+     * Skips web pages and stops after [MAX_NODES_READ] nodes, then decides from what it has read.
      */
     private fun AccessibilityNodeInfo.matchesComplexBlockedContent(
         blockableApp: ResolvedBlockableApp,
@@ -431,6 +432,7 @@ internal class ContentScanner(
         val nodesToVisit = ArrayDeque<Pair<AccessibilityNodeInfo, Int?>>()
         val rootBounds = android.graphics.Rect().also(::getBoundsInScreen)
         var nextStructuralNodeId = 0
+        var nodesRead = 0
         nodesToVisit.add(this to null)
 
         while (nodesToVisit.isNotEmpty()) {
@@ -474,9 +476,13 @@ internal class ContentScanner(
                 }
             }
 
+            // No rule looks for a video inside a web page, and a long one has enough nodes to fill the memory.
+            if (node.className?.toString() == WEB_VIEW_CLASS_NAME) continue
+
             // Skip irrelevant wrappers while keeping useful nodes linked to their nearest useful parent.
             val childStructuralParentId = structuralNodeId ?: parentStructuralNodeId
             for (index in 0 until node.childCount) {
+                if (nodesRead++ >= MAX_NODES_READ) break
                 node.getChild(index)?.let { child -> nodesToVisit.addLast(child to childStructuralParentId) }
             }
         }
@@ -596,6 +602,14 @@ internal class ContentScanner(
     }
 
     private companion object {
+        const val WEB_VIEW_CLASS_NAME = "android.webkit.WebView"
+
+        /**
+         * How many nodes one walk may read. The other app decides how many there are, and reading them all could freeze
+         * Scrolless or fill its memory. Facebook's busiest screens have about 130.
+         */
+        const val MAX_NODES_READ = 1_000
+
         /** How far from the player's center a button may sit, as a part of the player's width, and still count as centered. */
         const val CENTERED_TOLERANCE = 0.02f
 
