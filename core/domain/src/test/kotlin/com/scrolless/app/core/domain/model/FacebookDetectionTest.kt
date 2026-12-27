@@ -66,6 +66,12 @@ class FacebookDetectionTest {
     }
 
     @Test
+    fun `a reel next to another app on a phone on its side is detected`() {
+        val list = list(0.76f).copy(screenWidthFraction = 0.875f)
+        assertTrue(app.matchesDetectionNodes(listOf(list, button(0.76f, canTap = false, canHold = true, widthFraction = 0.875f))))
+    }
+
+    @Test
     fun `videos in the feed are not detected at any size`() {
         for (heightFraction in listOf(0.11f, 0.56f, 0.94f)) {
             assertFalse(app.matchesDetectionNodes(listOf(list(0.94f), button(heightFraction, canTap = true, canHold = false))))

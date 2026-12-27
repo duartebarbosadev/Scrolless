@@ -252,19 +252,20 @@ enum class BlockableApp(
     FACEBOOK(
         packageIds = listOf("com.facebook.katana"),
         // A Reel sits in a button that can be held but not tapped, inside a list. A video in the feed sits in a button that can
-        // be tapped but not held, and the Reels cards in the feed are narrower. This works in every language, while labels
+        // be tapped but not held, and the Reels cards in the feed can be both. This works in every language, while labels
         // don't: the Reels tab has its own name in many of them, and a Reel with comments turned off has no label at all.
-        // The video's own size can't help, because a wide one is only a quarter of the screen. The list's height can't
-        // either: in a small split screen, Facebook's own bars take up a third of the window.
+        // The sizes only skip small things. A Reel can be 70% of the window high in a small split screen, 87% wide next to
+        // another app on a phone on its side, and a wide video in it is only a quarter of the screen.
         detectionMethod = DetectionMethod.NodeStructure(
             classNames = setOf("androidx.recyclerview.widget.RecyclerView"),
             // The list only has to be big enough to hold the button.
-            minScreenWidthFraction = 0.9f,
+            minScreenWidthFraction = 0.5f,
             minScreenHeightFraction = 0.33f,
+            // A video turned to full screen on a tablet sits in a list that doesn't scroll, and it can come from anywhere.
             requireScrollable = true,
             descendant = DetectionMethod.NodeStructure(
                 classNames = setOf("android.widget.Button"),
-                minScreenWidthFraction = 0.9f,
+                minScreenWidthFraction = 0.5f,
                 // Halfway through a swipe, two Reels share the screen.
                 minScreenHeightFraction = 0.33f,
                 requireLongClickable = true,
