@@ -429,13 +429,16 @@ internal class ContentScanner(
         val structuralNodes = mutableListOf<DetectionNode>()
         val structuralClassNames = blockableApp.getStructuralClassNames(detectionMethod)
         val nodesToVisit = ArrayDeque<Pair<AccessibilityNodeInfo, Int?>>()
+        // Read last. Facebook keeps the feed loaded while the Reels tab is open, and a Reel is found long before we need that.
+        val hiddenNodesToVisit = ArrayDeque<Pair<AccessibilityNodeInfo, Int?>>()
         val rootBounds = android.graphics.Rect().also(::getBoundsInScreen)
         var nextStructuralNodeId = 0
         var nodesRead = 0
         nodesToVisit.add(this to null)
 
-        while (nodesToVisit.isNotEmpty()) {
-            val (node, parentStructuralNodeId) = nodesToVisit.removeFirst()
+        while (true) {
+            val (node, parentStructuralNodeId) =
+                nodesToVisit.removeFirstOrNull() ?: hiddenNodesToVisit.removeFirstOrNull() ?: break
             val isVisible = isNodeVisibleToTheUser(node)
             var structuralNodeId: Int? = null
 
@@ -479,7 +482,9 @@ internal class ContentScanner(
             val childStructuralParentId = structuralNodeId ?: parentStructuralNodeId
             for (index in 0 until node.childCount) {
                 if (nodesRead++ >= MAX_NODES_READ) break
-                node.getChild(index)?.let { child -> nodesToVisit.addLast(child to childStructuralParentId) }
+                val child = node.getChild(index) ?: continue
+                val queue = if (child.isVisibleToUser) nodesToVisit else hiddenNodesToVisit
+                queue.addLast(child to childStructuralParentId)
             }
         }
 

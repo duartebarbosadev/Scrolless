@@ -89,6 +89,21 @@ class HugeScreenTest {
     }
 
     @Test
+    fun `a reel is found before the hidden feed is read`() {
+        service.showTestWindow(packageId) {
+            // More than one read may take, so the reel is only found if the feed waits.
+            add(
+                node("android.view.ViewGroup") {
+                    isVisibleToUser = false
+                    repeat(600) { add(node("android.view.View") { isVisibleToUser = false }) }
+                },
+            )
+            add(node("android.view.ViewGroup") { add(node("android.view.ViewGroup") { add(reel()) }) })
+        }
+        assertNotNull(scanner.findVisibleBlockedContent(facebook))
+    }
+
+    @Test
     fun `a reel on a busy screen is found`() {
         service.showTestWindow(packageId) {
             repeat(300) { add(node("android.view.View")) }
