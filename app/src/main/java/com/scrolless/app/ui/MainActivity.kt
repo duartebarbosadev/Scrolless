@@ -17,6 +17,7 @@
 package com.scrolless.app.ui
 
 import android.os.Bundle
+import android.os.Process
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -26,6 +27,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -38,13 +40,31 @@ import com.scrolless.app.feature.home.HomeScreen
 import com.scrolless.app.feature.settings.SettingsScreen
 import com.scrolless.app.util.requestAppReview
 import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.migration.OptionalInject
+import dagger.hilt.android.migration.OptionalInjectCheck
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
+@OptionalInject
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalSharedTransitionApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        if (!OptionalInjectCheck.wasInjectedByHilt(this)) {
+            // While Android backs up or restores Scrolless, it can start the app without our Application class, and then
+            // nothing works. Keep the splash screen up. Android closes this process after the backup and, because of
+            // stateNotNeeded in the manifest, opens the screen again in a normal one.
+            splashScreen.setKeepOnScreenCondition { true }
+            lifecycleScope.launch {
+                // Nobody should have to wait for a slow backup. Android tries it again later.
+                delay(BACKUP_WAIT)
+                Process.killProcess(Process.myPid())
+            }
+            return
+        }
         enableEdgeToEdge()
 
         setContent {
@@ -87,5 +107,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private companion object {
+        /** How long the splash screen waits for a backup. One normally takes a second or two. */
+        val BACKUP_WAIT = 10.seconds
     }
 }
