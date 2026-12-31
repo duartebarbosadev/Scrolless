@@ -37,7 +37,7 @@ import org.robolectric.util.ReflectionHelpers
 
 /** During a backup, Android can run Scrolless with a plain [Application] instead of ours. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [24, 28, 35], application = Application::class)
+@Config(sdk = [24, 28, 35], application = Application::class, shadows = [IndexedTestNode::class])
 class ServiceDuringBackupTest {
     private val controller = Robolectric.buildService(ScrollessBlockAccessibilityService::class.java).create()
     private val service = controller.get()
@@ -52,10 +52,15 @@ class ServiceDuringBackupTest {
     @Test
     fun `the service does nothing while Android backs up the app`() {
         connect()
+        service.showTestWindow(YOUTUBE, viewId = "reel_player_page_container")
         @Suppress("DEPRECATION")
-        service.onAccessibilityEvent(AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED))
+        val shortOpened = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        shortOpened.packageName = YOUTUBE
+        service.onAccessibilityEvent(shortOpened)
+        shadowOf(Looper.getMainLooper()).idle()
 
         assertFalse("Scrolless says it is blocking", AccessibilityServiceConnection.isConnectedFlow.value)
+        assertTrue("Scrolless pressed something", shadowOf(service).globalActionsPerformed.isEmpty())
     }
 
     @Test
@@ -75,5 +80,9 @@ class ServiceDuringBackupTest {
 
         shadowOf(Looper.getMainLooper()).idleFor(6, TimeUnit.MINUTES)
         assertFalse(ShadowProcess.wasKilled(Process.myPid()))
+    }
+
+    private companion object {
+        const val YOUTUBE = "com.google.android.youtube"
     }
 }
