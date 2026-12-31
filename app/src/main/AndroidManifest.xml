@@ -44,6 +44,7 @@
         <activity
             android:name="com.scrolless.app.ui.MainActivity"
             android:theme="@style/Theme.Scrolless.Starting"
+            android:stateNotNeeded="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
