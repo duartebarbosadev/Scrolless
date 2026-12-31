@@ -89,6 +89,11 @@ class FacebookDetectionTest {
     }
 
     @Test
+    fun `something big that can't be tapped or held is not detected`() {
+        assertFalse(app.matchesDetectionNodes(listOf(list(0.94f), button(0.94f, canTap = false, canHold = false))))
+    }
+
+    @Test
     fun `a long comment is not detected`() {
         // Comments can be held but not tapped too, but they aren't buttons.
         assertFalse(app.matchesDetectionNodes(listOf(list(0.94f), reel(0.8f).copy(className = "android.view.ViewGroup"))))

@@ -89,6 +89,24 @@ class HugeScreenTest {
     }
 
     @Test
+    fun `a big card that can be tapped and held is not a reel`() {
+        service.showTestWindow(packageId) {
+            add(
+                node("androidx.recyclerview.widget.RecyclerView") {
+                    isScrollable = true
+                    add(
+                        node("android.widget.Button") {
+                            isLongClickable = true
+                            isClickable = true
+                        },
+                    )
+                },
+            )
+        }
+        assertNull(scanner.findVisibleBlockedContent(facebook))
+    }
+
+    @Test
     fun `a reel is found before the hidden feed is read`() {
         service.showTestWindow(packageId) {
             // More than one read may take, so the reel is only found if the feed waits.
