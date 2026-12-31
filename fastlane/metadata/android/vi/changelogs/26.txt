@@ -1,0 +1,3 @@
+• Đã sửa: Scrolless bị sập, và đôi khi ngừng chặn, sau khi mở một trang web rất dài trong Facebook.
+• Đã sửa: Facebook Reels không bị chặn ở một số ngôn ngữ hoặc khi bình luận bị tắt.
+• Đã sửa: ứng dụng bị sập khi điện thoại sao lưu.

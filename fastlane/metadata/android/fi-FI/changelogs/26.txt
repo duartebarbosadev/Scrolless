@@ -1,0 +1,3 @@
+• Korjattu: Scrolless kaatui ja lakkasi joskus estämästä, kun Facebookissa avattiin hyvin pitkä verkkosivu.
+• Korjattu: Facebook Reelsejä ei estetty joillakin kielillä tai kun kommentit olivat pois käytöstä.
+• Korjattu: sovellus kaatui, kun puhelin teki varmuuskopiota.

@@ -1,0 +1,3 @@
+• Corrigé : Scrolless plantait, et parfois ne bloquait plus, après l’ouverture d’une très longue page web dans Facebook.
+• Corrigé : les Facebook Reels n’étaient pas bloqués dans certaines langues ou quand les commentaires étaient désactivés.
+• Corrigé : un plantage quand votre téléphone fait une sauvegarde.

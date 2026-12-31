@@ -1,0 +1,3 @@
+• Se corrigió que Scrolless se cerrara, y a veces dejara de bloquear, después de abrir una página web muy larga en Facebook.
+• Se corrigieron los Facebook Reels que no se bloqueaban en algunos idiomas o con los comentarios desactivados.
+• Se corrigió un cierre inesperado cuando el teléfono hace una copia de seguridad.

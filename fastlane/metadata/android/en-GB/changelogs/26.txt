@@ -1,0 +1,3 @@
+• Fixed Scrolless crashing, and sometimes no longer blocking, after a very long web page was opened in Facebook.
+• Fixed Facebook Reels not being blocked in some languages, or when comments were turned off.
+• Fixed a crash when your phone makes a backup.

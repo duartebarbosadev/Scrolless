@@ -1,0 +1,3 @@
+• Ispravljeno: Scrolless se rušio, a ponekad i prestajao blokirati, nakon otvaranja vrlo duge web-stranice u Facebooku.
+• Ispravljeno: Facebook Reels nisu se blokirali na nekim jezicima ili kad su komentari bili isključeni.
+• Ispravljeno: aplikacija se rušila dok je telefon izrađivao sigurnosnu kopiju.

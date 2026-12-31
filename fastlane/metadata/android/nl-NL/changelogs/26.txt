@@ -1,0 +1,3 @@
+• Opgelost: Scrolless crashte, en stopte soms met blokkeren, nadat in Facebook een heel lange webpagina was geopend.
+• Opgelost: Facebook Reels werden in sommige talen of met reacties uit niet geblokkeerd.
+• Opgelost: de app crashte als je telefoon een back-up maakte.

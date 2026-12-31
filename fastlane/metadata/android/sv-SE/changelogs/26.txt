@@ -1,0 +1,3 @@
+• Fixat: Scrolless kraschade, och slutade ibland blockera, efter att en mycket lång webbsida öppnats i Facebook.
+• Fixat: Facebook Reels blockerades inte på vissa språk eller när kommentarer var avstängda.
+• Fixat: appen kraschade när telefonen säkerhetskopierades.

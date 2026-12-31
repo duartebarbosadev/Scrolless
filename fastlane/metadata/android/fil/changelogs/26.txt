@@ -1,0 +1,3 @@
+• Inayos: nagka-crash ang Scrolless, at minsan ay humihinto sa pag-block, matapos buksan ang napakahabang web page sa Facebook.
+• Inayos: hindi naba-block ang Facebook Reels sa ilang wika, o kapag naka-off ang mga komento.
+• Inayos: nagka-crash ang app kapag nagba-backup ang telepono mo.

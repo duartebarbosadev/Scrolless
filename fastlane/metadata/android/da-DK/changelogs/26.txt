@@ -1,0 +1,3 @@
+• Rettet: Scrolless gik ned og holdt nogle gange op med at blokere, når en meget lang webside blev åbnet i Facebook.
+• Rettet: Facebook Reels blev ikke blokeret på nogle sprog, eller når kommentarer var slået fra.
+• Rettet: appen gik ned, når telefonen tog en sikkerhedskopi.

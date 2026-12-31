@@ -1,0 +1,3 @@
+• Corrigido: o Scrolless travava e fechava, e às vezes parava de bloquear, depois que uma página da web muito longa era aberta no Facebook.
+• Corrigidos os Facebook Reels que não eram bloqueados em alguns idiomas ou com os comentários desativados.
+• Corrigida uma falha que fechava o app quando o celular fazia backup.

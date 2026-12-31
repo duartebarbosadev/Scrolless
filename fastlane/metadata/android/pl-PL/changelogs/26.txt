@@ -1,0 +1,3 @@
+• Naprawiono: Scrolless ulegał awarii, a czasem przestawał blokować, po otwarciu bardzo długiej strony internetowej w Facebooku.
+• Naprawiono: Facebook Reels nie były blokowane w niektórych językach lub przy wyłączonych komentarzach.
+• Naprawiono: awaria podczas tworzenia kopii zapasowej telefonu.
