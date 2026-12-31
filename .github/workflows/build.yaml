@@ -58,6 +58,17 @@ jobs:
       - name: Build debug APKs
         run: ./gradlew :app:assembleOssDebug :app:assemblePlayDebug
 
+      - name: Check that the APKs can't access the internet
+        run: |
+          aapt2="$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)"
+          for apk in app/build/outputs/apk/*/debug/*.apk; do
+            permissions="$("$aapt2" dump permissions "$apk")"
+            if grep -qF "'android.permission.INTERNET'" <<< "$permissions"; then
+              echo "::error::$apk asks for internet access"
+              exit 1
+            fi
+          done
+
       - name: Upload build outputs (APKs)
         uses: actions/upload-artifact@v7
         with:
