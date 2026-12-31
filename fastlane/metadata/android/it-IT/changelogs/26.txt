@@ -1,0 +1,3 @@
+• Corretto: Scrolless si arrestava, e a volte smetteva di bloccare, dopo l’apertura di una pagina web molto lunga in Facebook.
+• Corretti i Facebook Reels che non venivano bloccati in alcune lingue o con i commenti disattivati.
+• Corretto un arresto anomalo quando il telefono esegue un backup.

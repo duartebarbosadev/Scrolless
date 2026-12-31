@@ -1,0 +1,3 @@
+• Remediat: Scrolless se închidea neașteptat și uneori nu mai bloca, după deschiderea unei pagini web foarte lungi în Facebook.
+• Remediat: Facebook Reels nu erau blocate în unele limbi sau când comentariile erau dezactivate.
+• Remediat: aplicația se închidea neașteptat când telefonul făcea o copie de rezervă.

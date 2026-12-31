@@ -1,0 +1,3 @@
+• Pataisyta: „Scrolless“ netikėtai užsidarydavo ir kartais nustodavo blokuoti, kai „Facebook“ programėlėje būdavo atidaromas labai ilgas tinklalapis.
+• Pataisyta: „Facebook Reels“ nebuvo blokuojami, kai „Facebook“ rodoma kai kuriomis kalbomis arba kai komentarai išjungti.
+• Pataisyta: programėlė netikėtai užsidarydavo, kai telefonas kurdavo atsarginę kopiją.

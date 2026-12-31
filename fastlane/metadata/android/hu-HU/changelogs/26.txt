@@ -1,0 +1,3 @@
+• Javítva: a Scrolless összeomlott, és néha már nem is blokkolt, miután egy nagyon hosszú weboldal nyílt meg a Facebookban.
+• Javítva: a Facebook Reels nem blokkolódott egyes nyelveken, vagy ha a hozzászólások ki voltak kapcsolva.
+• Javítva: az alkalmazás összeomlott, amikor a telefon biztonsági mentést készített.

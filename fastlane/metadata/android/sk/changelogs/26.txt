@@ -1,0 +1,3 @@
+• Opravené: Scrolless spadol a niekedy prestal blokovať po otvorení veľmi dlhej webovej stránky vo Facebooku.
+• Opravené: Facebook Reels sa neblokovali v niektorých jazykoch alebo pri vypnutých komentároch.
+• Opravené: aplikácia spadla, keď telefón vytváral zálohu.

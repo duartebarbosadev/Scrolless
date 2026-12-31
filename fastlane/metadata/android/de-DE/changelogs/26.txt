@@ -1,0 +1,3 @@
+• Behoben: Scrolless stürzte ab und blockierte manchmal nicht mehr, nachdem in Facebook eine sehr lange Webseite geöffnet wurde.
+• Behoben: Facebook Reels wurden in manchen Sprachen oder bei deaktivierten Kommentaren nicht blockiert.
+• Behoben: Absturz, wenn dein Handy ein Backup erstellt.

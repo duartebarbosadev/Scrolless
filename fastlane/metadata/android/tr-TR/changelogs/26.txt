@@ -1,0 +1,3 @@
+• Düzeltildi: Facebook'ta çok uzun bir web sayfası açıldıktan sonra Scrolless çöküyor, bazen de engellemeyi bırakıyordu.
+• Düzeltildi: Facebook Reels bazı dillerde veya yorumlar kapalıyken engellenmiyordu.
+• Düzeltildi: telefonun yedekleme yaparken uygulama çöküyordu.

@@ -1,0 +1,3 @@
+• Diperbaiki: Scrolless mogok, dan kadang berhenti memblokir, setelah halaman web yang sangat panjang dibuka di Facebook.
+• Diperbaiki: Facebook Reels tidak diblokir dalam beberapa bahasa, atau saat komentar dinonaktifkan.
+• Diperbaiki: aplikasi mogok saat ponselmu membuat cadangan.

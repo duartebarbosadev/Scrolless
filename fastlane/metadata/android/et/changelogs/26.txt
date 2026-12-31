@@ -1,0 +1,3 @@
+• Parandatud: Scrolless jooksis kokku ja mõnikord lõpetas blokeerimise, kui Facebookis avati väga pikk veebileht.
+• Parandatud: Facebook Reelsi ei blokeeritud mõnes keeles või siis, kui kommentaarid olid välja lülitatud.
+• Parandatud: rakendus jooksis kokku, kui telefon tegi varukoopiat.
