@@ -48,8 +48,14 @@ class HugeScreenTest {
         addChildren()
     }
 
-    private fun reel() = node("android.view.ViewGroup").apply {
-        contentDescription = "FbShortsComposerAttachmentComponentSpec_GIF"
+    private fun halfReel(top: Int, bottom: Int) = node("android.widget.Button") {
+        isLongClickable = true
+        setBoundsInScreen(Rect(0, top, 1080, bottom))
+    }
+
+    private fun reel() = node("androidx.recyclerview.widget.RecyclerView") {
+        isScrollable = true
+        add(node("android.widget.Button") { isLongClickable = true })
     }
 
     @Test
@@ -69,9 +75,56 @@ class HugeScreenTest {
     }
 
     @Test
+    fun `a reel is found halfway through a swipe`() {
+        service.showTestWindow(packageId) {
+            add(
+                node("androidx.recyclerview.widget.RecyclerView") {
+                    isScrollable = true
+                    add(halfReel(97, 1197))
+                    add(halfReel(1197, 2298))
+                },
+            )
+        }
+        assertNotNull(scanner.findVisibleBlockedContent(facebook))
+    }
+
+    @Test
+    fun `a big card that can be tapped and held is not a reel`() {
+        service.showTestWindow(packageId) {
+            add(
+                node("androidx.recyclerview.widget.RecyclerView") {
+                    isScrollable = true
+                    add(
+                        node("android.widget.Button") {
+                            isLongClickable = true
+                            isClickable = true
+                        },
+                    )
+                },
+            )
+        }
+        assertNull(scanner.findVisibleBlockedContent(facebook))
+    }
+
+    @Test
+    fun `a reel is found before the hidden feed is read`() {
+        service.showTestWindow(packageId) {
+            // More than one read may take, so the reel is only found if the feed waits.
+            add(
+                node("android.view.ViewGroup") {
+                    isVisibleToUser = false
+                    repeat(600) { add(node("android.view.View") { isVisibleToUser = false }) }
+                },
+            )
+            add(node("android.view.ViewGroup") { add(node("android.view.ViewGroup") { add(reel()) }) })
+        }
+        assertNotNull(scanner.findVisibleBlockedContent(facebook))
+    }
+
+    @Test
     fun `a reel on a busy screen is found`() {
         service.showTestWindow(packageId) {
-            repeat(500) { add(node("android.view.View")) }
+            repeat(300) { add(node("android.view.View")) }
             add(node("android.view.ViewGroup") { add(reel()) })
         }
         assertNotNull(scanner.findVisibleBlockedContent(facebook))

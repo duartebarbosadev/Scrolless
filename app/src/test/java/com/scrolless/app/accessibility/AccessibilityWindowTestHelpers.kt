@@ -40,14 +40,13 @@ import org.robolectric.shadows.ShadowAccessibilityNodeInfo
 internal fun AccessibilityService.showTestWindow(
     packageId: String,
     viewId: String? = null,
-    contentDescription: String? = null,
     windowTitle: String? = null,
     visible: Boolean = true,
     windowId: Int = 1,
     childViewIds: List<String> = emptyList(),
     content: AccessibilityNodeInfo.() -> Unit = {},
 ) = showTestWindows(
-    testWindow(packageId, viewId, contentDescription, windowTitle, visible, windowId, childViewIds = childViewIds, content = content),
+    testWindow(packageId, viewId, windowTitle, visible, windowId, childViewIds = childViewIds, content = content),
 )
 
 /**
@@ -57,7 +56,6 @@ internal fun AccessibilityService.showTestWindow(
 internal fun AccessibilityService.testWindow(
     packageId: String,
     viewId: String? = null,
-    contentDescription: String? = null,
     windowTitle: String? = null,
     visible: Boolean = true,
     windowId: Int = 1,
@@ -69,7 +67,6 @@ internal fun AccessibilityService.testWindow(
         setSource(android.view.View(this@testWindow))
         packageName = packageId
         viewIdResourceName = viewId?.let { "$packageId:id/$it" }
-        this.contentDescription = contentDescription
         isVisibleToUser = visible
         setBoundsInScreen(Rect(0, 97, 1080, 2298))
     }

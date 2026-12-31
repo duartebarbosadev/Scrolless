@@ -17,6 +17,7 @@
 package com.scrolless.app.accessibility
 
 import android.content.ComponentName
+import android.graphics.Rect
 import com.scrolless.app.core.model.BlockableApp
 import com.scrolless.app.core.model.ResolvedBlockableApp
 import org.junit.Assert.assertEquals
@@ -26,6 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -72,7 +74,11 @@ class FacebookStoriesTest {
 
     @Test
     fun `Reels remain detected regardless of Stories preference`() {
-        showWindow(contentDescription = "FbShortsComposerAttachmentComponentSpec_STICKER")
+        service.showTestWindow(facebook.packageId) {
+            val list = view("androidx.recyclerview.widget.RecyclerView").apply { isScrollable = true }
+            shadowOf(list).addChild(view("android.widget.Button").apply { isLongClickable = true })
+            shadowOf(this).addChild(list)
+        }
         assertNotNull(scanner.findVisibleBlockedContent(facebook))
         includeStories = true
         assertNotNull(scanner.findVisibleBlockedContent(facebook))
@@ -125,6 +131,12 @@ class FacebookStoriesTest {
         assertEquals(packageScan.content, windowScan.content)
     }
 
-    private fun showWindow(windowTitle: String? = null, contentDescription: String? = null, packageId: String = facebook.packageId) =
-        service.showTestWindow(packageId, windowTitle = windowTitle, contentDescription = contentDescription)
+    private fun showWindow(windowTitle: String? = null, packageId: String = facebook.packageId) =
+        service.showTestWindow(packageId, windowTitle = windowTitle)
+
+    private fun view(className: String) = testNode().apply {
+        this.className = className
+        isVisibleToUser = true
+        setBoundsInScreen(Rect(0, 97, 1080, 2298))
+    }
 }

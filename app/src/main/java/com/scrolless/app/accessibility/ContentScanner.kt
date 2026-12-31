@@ -297,7 +297,7 @@ internal class ContentScanner(
         return ContentBounds(bounds.left, bounds.top, bounds.right, bounds.bottom)
     }
 
-    /** Checks if the screen matches a known video layout, view ID, or label for [blockableApp]. */
+    /** Checks if the screen matches a known video layout or view ID for [blockableApp]. */
     private fun AccessibilityNodeInfo.matchesBlockedContent(blockableApp: ResolvedBlockableApp, appWindows: AppWindows): Boolean {
         return matchesDetectionMethod(blockableApp, blockableApp.getDetectionMethod(includeStories()), appWindows)
     }
@@ -415,8 +415,8 @@ internal class ContentScanner(
     }
 
     /**
-     * Scans the view hierarchy for complex layout patterns. Returns immediately if a fast rule matches.
-     * Skips web pages and stops after [MAX_NODES_READ] nodes, then decides from what it has read.
+     * Scans the view hierarchy for complex layout patterns, and stops as soon as the rule matches.
+     * Skips web pages and views too small to hold what the rule looks for, and gives up after [MAX_NODES_READ] nodes.
      */
     private fun AccessibilityNodeInfo.matchesComplexBlockedContent(
         blockableApp: ResolvedBlockableApp,
@@ -428,15 +428,17 @@ internal class ContentScanner(
 
         val structuralNodes = mutableListOf<DetectionNode>()
         val structuralClassNames = blockableApp.getStructuralClassNames(detectionMethod)
-        val minTagHeight = (detectionMethod as? DetectionMethod.ComposeTag)?.minScreenHeightFraction ?: 0f
         val nodesToVisit = ArrayDeque<Pair<AccessibilityNodeInfo, Int?>>()
+        // Read last. Facebook keeps the feed loaded while the Reels tab is open, and a Reel is found long before we need that.
+        val hiddenNodesToVisit = ArrayDeque<Pair<AccessibilityNodeInfo, Int?>>()
         val rootBounds = android.graphics.Rect().also(::getBoundsInScreen)
         var nextStructuralNodeId = 0
         var nodesRead = 0
         nodesToVisit.add(this to null)
 
-        while (nodesToVisit.isNotEmpty()) {
-            val (node, parentStructuralNodeId) = nodesToVisit.removeFirst()
+        while (true) {
+            val (node, parentStructuralNodeId) =
+                nodesToVisit.removeFirstOrNull() ?: hiddenNodesToVisit.removeFirstOrNull() ?: break
             val isVisible = isNodeVisibleToTheUser(node)
             var structuralNodeId: Int? = null
 
@@ -444,20 +446,16 @@ internal class ContentScanner(
             // expose visible descendants below an invisible accessibility wrapper.
             if (isVisible) {
                 val nodeBounds = android.graphics.Rect().also(node::getBoundsInScreen)
-                val fastNode = DetectionNode(
-                    nodeId = -1,
-                    viewId = node.viewIdResourceName,
-                    contentDescription = node.contentDescription?.toString(),
-                    screenHeightFraction = nodeBounds.height().fractionOf(rootBounds.height()),
-                    isSelected = node.isSelected,
-                )
+                val widthFraction = nodeBounds.width().fractionOf(rootBounds.width())
+                val heightFraction = nodeBounds.height().fractionOf(rootBounds.height())
+                val fastNode = DetectionNode(nodeId = -1, viewId = node.viewIdResourceName, screenHeightFraction = heightFraction)
 
                 if (blockableApp.matchesFastDetectionNode(fastNode, detectionMethod)) {
                     return true
                 }
 
-                // The view we look for isn't inside a shorter one, so skip everything in it (most of X's feed).
-                if (fastNode.screenHeightFraction < minTagHeight) continue
+                // The view we look for isn't inside a smaller one, so skip everything in it (most of a feed).
+                if (!blockableApp.canHoldMatch(widthFraction, heightFraction, detectionMethod)) continue
 
                 val className = node.className?.toString()
                 if (className in structuralClassNames) {
@@ -467,12 +465,13 @@ internal class ContentScanner(
                         nodeId = nodeId,
                         parentNodeId = parentStructuralNodeId,
                         className = className,
-                        screenWidthFraction = nodeBounds.width().fractionOf(rootBounds.width()),
-                        screenHeightFraction = nodeBounds.height().fractionOf(rootBounds.height()),
+                        screenWidthFraction = widthFraction,
+                        screenHeightFraction = heightFraction,
                         isScrollable = node.isScrollable,
                         isLongClickable = node.isLongClickable,
                         isClickable = node.isClickable,
                     )
+                    if (blockableApp.matchesDetectionNodes(structuralNodes, detectionMethod)) return true
                 }
             }
 
@@ -483,11 +482,13 @@ internal class ContentScanner(
             val childStructuralParentId = structuralNodeId ?: parentStructuralNodeId
             for (index in 0 until node.childCount) {
                 if (nodesRead++ >= MAX_NODES_READ) break
-                node.getChild(index)?.let { child -> nodesToVisit.addLast(child to childStructuralParentId) }
+                val child = node.getChild(index) ?: continue
+                val queue = if (child.isVisibleToUser) nodesToVisit else hiddenNodesToVisit
+                queue.addLast(child to childStructuralParentId)
             }
         }
 
-        return blockableApp.matchesDetectionNodes(structuralNodes, detectionMethod)
+        return false
     }
 
     /**
@@ -606,9 +607,9 @@ internal class ContentScanner(
 
         /**
          * How many nodes one walk may read. The other app decides how many there are, and reading them all could freeze
-         * Scrolless or fill its memory. Facebook's busiest screens have about 130.
+         * Scrolless or fill its memory. The busiest Facebook screen we saw needs about 80.
          */
-        const val MAX_NODES_READ = 1_000
+        const val MAX_NODES_READ = 500
 
         /** How far from the player's center a button may sit, as a part of the player's width, and still count as centered. */
         const val CENTERED_TOLERANCE = 0.02f
